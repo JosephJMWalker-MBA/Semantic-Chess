@@ -89,7 +89,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  function makeLabel(text,kind,square,height){
   const el=document.createElement('span');el.className='label3d '+kind;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height});
  }
- function update(next,selection,flags,labelMode){
+ function update(next,selection,flags,labelMode,located=null){
   state=next;selected=selection;semantic=flags;mode=labelMode;hover=null;
   paintTiles();const seen=new Set();
   for(const s of state.squares){
@@ -98,8 +98,8 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    const last=state.history.at(-1)?.uci;
    const previous=last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square);
    const capture=legal&&(s.piece||state.squares.find(x=>x.square===selected)?.piece?.capability==='pawn'&&selected[0]!==s.square[0]);
-   mark.visible=Boolean(legal||selected===s.square||previous);
-   mark.material.color.set(selected===s.square?0xffd05a:legal?(capture?0xffb86b:0x55ffad):0x81c6ff);
+   mark.visible=Boolean(legal||selected===s.square||previous||located===s.square);
+   mark.material.color.set(selected===s.square?0xffd05a:legal?(capture?0xffb86b:0x55ffad):located===s.square?0xd7a5ff:0x81c6ff);
    if(!p)continue;seen.add(p.id);let entry=pieces.get(p.id);
    if(entry&&entry.symbol!==p.symbol){removePiece(entry);pieces.delete(p.id);entry=null}
    if(!entry){

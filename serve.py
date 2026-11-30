@@ -46,11 +46,16 @@ class Handler(BaseHTTPRequestHandler):
             data=json.loads(self.rfile.read(n))
             if not isinstance(data,dict):
                 raise ValueError("Expected JSON object")
+            if self.path=="/api/review":
+                self.reply(200,session.review(data.get("revision"),data.get("ply")))
+                return
             def operation(game):
                 if self.path=="/api/reset":
                     opponent=data.get("opponent","human")
                     if opponent=="stockfish" and not engine_path():
                         raise ValueError("Install Stockfish first (brew install stockfish)")
+                    if data.get("same_layout") is True:
+                        return game.fresh_layout(opponent,data.get("difficulty","standard"))
                     return Game(seed=data.get("seed"),opponent=opponent,difficulty=data.get("difficulty","standard"))
                 if self.path=="/api/undo":
                     return game.undo()

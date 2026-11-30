@@ -38,7 +38,13 @@ class Session:
                 temporary.unlink(missing_ok=True)
 
     def state(self):
-        return dict(self.game.state(), revision=self.revision)
+        return dict(self.game.state(), revision=self.revision, roster=self.game.roster())
+
+    def review(self, revision, ply):
+        if revision != self.revision:
+            raise StaleState("Game changed; return to live play and retry.")
+        game = self.game.at_ply(ply)
+        return dict(game.state(), revision=self.revision, roster=game.roster(), review_ply=ply)
 
     def transact(self, revision, operation):
         if revision != self.revision:

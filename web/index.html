@@ -41,9 +41,25 @@ main{max-width:none}section{grid-template-columns:minmax(0,1fr) minmax(220px,300
 .tile.last:before{content:"";position:absolute;inset:0;border:3px solid #81c6ff;pointer-events:none;z-index:4}
 .tile.capture.legal:after{border-color:#ffb86b}
 #activeSettings{font-size:13px;color:#d3c4a9;margin:4px 0}
-</style><main><h1>Semantic Chess</h1><p>Same game. Same mathematics. Different ontology.</p><div id="status" role="status"></div><section><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><aside><div class="controls"><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish (Black)</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="mode">Traditional board</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="top3d" hidden>Overhead camera</button><button class="action" id="home3d" hidden>Reset camera</button><div id="viewStatus" role="status"></div><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label></div><div id="seed"></div><div id="activeSettings"></div><div class="game-tools"><button class="action" id="undo">Undo</button><button class="action" id="sameSeed">Replay this layout</button><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a></div><h2>Voice control</h2><button class="action" id="listen">🎙 Listen</button><div id="heard" role="status"></div><form id="voiceform"><label for="command">Command preview (e.g. Eva to Japan)</label><input id="command" autocomplete="off"><button class="action" type="submit">Preview move</button></form><button class="action" id="confirm" disabled>Confirm move</button><button class="action" id="retry" hidden>Retry computer move</button><h2>World history</h2><ol id="log"></ol><small>Flags supplied by FlagCDN; internet required for flag artwork.</small></aside></section></main>
+
+.board-column{min-width:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.review-bar{width:min(100%,760px);display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid #665a46;border-radius:8px;background:#1f2530}
+.review-bar input[type=range]{flex:1;min-width:80px;padding:0;accent-color:#e6bd70}
+.review-bar output{font-size:12px;min-width:80px}
+.tile.located{box-shadow:inset 0 0 0 4px #d7a5ff}
+.tile:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+.atlas-panel{margin:12px 0;border:1px solid #4d5667;border-radius:8px;padding:10px;background:#1d2330}
+.atlas-panel summary{cursor:pointer;font-weight:700}
+.atlas-panel select{width:100%;margin:6px 0}
+#characterCard{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#characterCard strong{font-size:15px;color:#f5e9d0}
+#log button{background:none;color:inherit;border:0;font:inherit;text-align:left;cursor:pointer;padding:2px;width:100%}
+#log button:hover,#log button:focus-visible{color:#ffd05a}
+#log button[aria-current=true]{color:#ffd05a;font-weight:700}
+#reviewNote{width:min(100%,760px);font-size:13px;color:#ffd05a}
+</style><main><h1>Semantic Chess</h1><p>Same game. Same mathematics. Different ontology.</p><div id="status" role="status"></div><section><div class="board-column"><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div><aside><div class="controls"><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish (Black)</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="mode">Traditional board</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="top3d" hidden>Overhead camera</button><button class="action" id="home3d" hidden>Reset camera</button><div id="viewStatus" role="status"></div><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label></div><div id="seed"></div><div id="activeSettings"></div><div class="game-tools"><button class="action" id="undo">Undo</button><button class="action" id="sameSeed">Replay this layout</button><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a></div><h2>Voice control</h2><button class="action" id="listen">🎙 Listen</button><div id="heard" role="status"></div><form id="voiceform"><label for="command">Command preview (e.g. Eva to Japan)</label><input id="command" autocomplete="off"><button class="action" type="submit">Preview move</button></form><button class="action" id="confirm" disabled>Confirm move</button><button class="action" id="retry" hidden>Retry computer move</button><details class="atlas-panel" open><summary>World atlas &amp; characters</summary><label for="atlas">Locate a country</label><select id="atlas"><option value="">Choose a location…</option></select><label for="roster">Character passport</label><select id="roster"><option value="">Choose a character…</option></select><div id="characterCard" aria-live="polite">Explore a character's current capability, journeys and captures.</div></details><h2>World history</h2><ol id="log"></ol><small>Flags supplied by FlagCDN; internet required for flag artwork.</small></aside></section></main>
 <script>
-let state, selected=null, busy=false, semantic=true, pending=null, threeView=null, viewRequest=0;
+let state, selected=null, busy=false, semantic=true, pending=null, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2';
 const board=document.querySelector('#board'), status=document.querySelector('#status'), log=document.querySelector('#log');
 const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟',K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
 
@@ -66,22 +82,32 @@ function pieceToken(piece,square){
  token.append(svg);return token;
 }
 
-async function request(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:state?.revision})});const data=await r.json();if(!r.ok){if(r.status===409&&data.state){state=data.state;selected=null;syncSettings();render()}throw Error(data.error);}return data}
+async function request(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:state?.revision})});const data=await r.json();if(!r.ok){if(r.status===409&&data.state){state=data.state;reviewState=null;selected=null;located=null;syncSettings();render()}throw Error(data.error);}return data}
 function syncSettings(){document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty}
-function render(){pending=null;document.querySelector('#undo').disabled=!state.history.length;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!(state.opponent==='stockfish'&&state.turn==='black'&&!state.result);board.className='board '+(semantic?({hover:'hover-labels',none:'no-labels'}[document.querySelector('#labels').value]||''):'');board.classList.toggle('flat',document.querySelector('#pieceStyle').value==='flat');board.classList.toggle('plain',!semantic);board.replaceChildren();status.textContent=state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':'');for(const s of state.squares){const t=document.createElement('button');t.className='tile';t.type='button';t.title=s.square+' · '+s.name+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':'');t.setAttribute('aria-label',t.title);const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;t.style.backgroundColor=parity?'#a78158':'#e2d0ab';if(semantic)t.style.backgroundImage='url(https://flagcdn.com/w320/'+s.code+'.png)';const last=state.history.at(-1)?.uci;if(last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square))t.classList.add('last');if(selected===s.square)t.classList.add('selected');if(selected&&state.legal.some(m=>m.startsWith(selected+s.square))){t.classList.add('legal');if(s.piece||state.squares.find(x=>x.square===selected)?.piece?.capability==='pawn'&&selected[0]!==s.square[0])t.classList.add('capture')}if(s.piece){t.append(pieceToken(s.piece,s.square));if(semantic){const n=document.createElement('span');n.className='name';n.textContent=s.piece.name+(s.piece.self_actualized?' ★':'');t.append(n)}}const label=document.createElement('span');label.className='place';label.textContent=semantic?s.name:s.square;t.append(label);t.onclick=()=>choose(s.square);board.append(t)}log.replaceChildren();for(const e of state.history){const li=document.createElement('li');li.textContent=semantic?e.actor.name+' travels from '+e.origin+' to '+e.destination+(e.captured?', capturing '+e.captured.name:'')+(e.promotion?' · Self-actualized: '+e.promotion:'')+(e.rook?' · '+e.rook.actor.name+' travels to '+e.rook.destination:'')+' ('+e.san+')':e.san;log.append(li)}log.scrollTop=log.scrollHeight;syncThree()}
-async function choose(s){if(!state||busy||state.result||(state.opponent==='stockfish'&&state.turn==='black'))return;const moves=selected?state.legal.filter(m=>m.startsWith(selected+s)):[];if(moves.length){let move=moves[0];if(moves.length>1){const p=prompt('Self-actualization: q (queen), r (rook), b (bishop), n (knight)','q');if(!p)return;move=moves.find(m=>m[4]===p.toLowerCase());if(!move)return}await submitMove(move)}else{selected=state.legal.some(m=>m.startsWith(s))?s:null;render()}}
+function render(live=state){
+const stateView=reviewState||live;
+const wasFocused=board.contains(document.activeElement);
+pending=null;document.querySelector('#undo').disabled=!!reviewState||!live.history.length;
+for(const id of ['reset','sameSeed','retry','listen']){const el=document.getElementById(id);el.disabled=!!reviewState||(id==='listen'&&!Speech)}
+document.querySelector('#reviewNote').hidden=!reviewState;
+const slider=document.querySelector('#reviewSlider'), ply=reviewState?reviewState.review_ply:live.history.length;
+slider.max=live.history.length;slider.value=ply;document.querySelector('#reviewPosition').textContent=ply+' / '+live.history.length;
+document.querySelector('#firstPly').disabled=ply===0;document.querySelector('#prevPly').disabled=ply===0;document.querySelector('#nextPly').disabled=ply===live.history.length;document.querySelector('#livePly').disabled=!reviewState;
+renderAtlas(stateView);
+const state=stateView;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!(state.opponent==='stockfish'&&state.turn==='black'&&!state.result);board.className='board '+(semantic?({hover:'hover-labels',none:'no-labels'}[document.querySelector('#labels').value]||''):'');board.classList.toggle('flat',document.querySelector('#pieceStyle').value==='flat');board.classList.toggle('plain',!semantic);board.replaceChildren();status.textContent=(reviewState?'Review · ':'')+(state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':''));for(const s of state.squares){const t=document.createElement('button');t.className='tile';t.type='button';t.dataset.square=s.square;t.tabIndex=s.square===keyboardSquare?0:-1;t.title=s.square+(semantic&&document.querySelector('#labels').value!=='none'?' · '+s.name:'')+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':'');t.setAttribute('aria-label',s.square+' · '+s.name+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':''));if(s.square===located)t.classList.add('located');const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;t.style.backgroundColor=parity?'#a78158':'#e2d0ab';if(semantic)t.style.backgroundImage='url(https://flagcdn.com/w320/'+s.code+'.png)';const last=state.history.at(-1)?.uci;if(last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square))t.classList.add('last');if(selected===s.square)t.classList.add('selected');if(selected&&state.legal.some(m=>m.startsWith(selected+s.square))){t.classList.add('legal');if(s.piece||state.squares.find(x=>x.square===selected)?.piece?.capability==='pawn'&&selected[0]!==s.square[0])t.classList.add('capture')}if(s.piece){t.append(pieceToken(s.piece,s.square));if(semantic){const n=document.createElement('span');n.className='name';n.textContent=s.piece.name+(s.piece.self_actualized?' ★':'');t.append(n)}}const label=document.createElement('span');label.className='place';label.textContent=semantic?s.name:s.square;t.append(label);t.onclick=()=>{keyboardSquare=s.square;choose(s.square)};t.onfocus=()=>{keyboardSquare=s.square;for(const x of board.children)x.tabIndex=x===t?0:-1};board.append(t)}if(wasFocused&&!board.hidden)board.querySelector('[data-square="'+keyboardSquare+'"]')?.focus({preventScroll:true});log.replaceChildren();for(const [index,e] of live.history.entries()){const li=document.createElement('li'), entry=document.createElement('button');entry.type='button';entry.setAttribute('aria-current',String(index+1===ply));entry.onclick=()=>goReview(index+1);entry.textContent=semantic?e.actor.name+' travels from '+e.origin+' to '+e.destination+(e.captured?', capturing '+e.captured.name:'')+(e.promotion?' · Self-actualized: '+e.promotion:'')+(e.rook?' · '+e.rook.actor.name+' travels to '+e.rook.destination:'')+' ('+e.san+')':e.san;li.append(entry);log.append(li)}if(!reviewState)log.scrollTop=log.scrollHeight;syncThree()}
+async function choose(s){if(!state||busy||reviewState||state.result||(state.opponent==='stockfish'&&state.turn==='black'))return;const moves=selected?state.legal.filter(m=>m.startsWith(selected+s)):[];if(moves.length){let move=moves[0];if(moves.length>1){const p=prompt('Self-actualization: q (queen), r (rook), b (bishop), n (knight)','q');if(!p)return;move=moves.find(m=>m[4]===p.toLowerCase());if(!move)return}await submitMove(move)}else{selected=state.legal.some(m=>m.startsWith(s))?s:null;render()}}
 async function newGame(same=false){
- if(!state||busy)return;
+ if(!state||busy||reviewState)return;
  if(state.history.length&&!window.confirm('Replace the current saved game? Export it first if you want to keep it.'))return;
  busy=true;try{
   const options={opponent:document.querySelector('#opponent').value,difficulty:document.querySelector('#difficulty').value};
-  if(same)options.seed=state.seed;
-  state=await request('/api/reset',options);selected=null;syncSettings();render();
+  if(same)options.same_layout=true;
+  state=await request('/api/reset',options);located=null;selected=null;syncSettings();render();
  }catch(e){status.textContent=e.message}finally{busy=false}
 }
 document.querySelector('#reset').onclick=()=>newGame();
 document.querySelector('#sameSeed').onclick=()=>newGame(true);
-document.querySelector('#undo').onclick=async()=>{if(!state||busy||!state.history.length)return;busy=true;try{state=await request('/api/undo',{});selected=null;render()}catch(e){status.textContent=e.message}finally{busy=false}};
+document.querySelector('#undo').onclick=async()=>{if(!state||busy||reviewState||!state.history.length)return;busy=true;try{state=await request('/api/undo',{});selected=null;render()}catch(e){status.textContent=e.message}finally{busy=false}};
 document.querySelector('#mode').onclick=e=>{if(!state)return;semantic=!semantic;e.target.textContent=semantic?'Traditional board':'Flag board';render()};
 
 async function computerTurn(){
@@ -91,18 +117,18 @@ async function computerTurn(){
  }
 }
 async function submitMove(move){
- if(busy)return;busy=true;
+ if(busy||reviewState)return;busy=true;
  try{state=await request('/api/move',{uci:move});selected=null;render();await computerTurn()}
  catch(e){status.textContent=e.message}finally{busy=false}
 }
-document.querySelector('#retry').onclick=async()=>{if(busy)return;busy=true;try{await computerTurn()}catch(e){status.textContent=e.message}finally{busy=false}};
+document.querySelector('#retry').onclick=async()=>{if(busy||reviewState)return;busy=true;try{await computerTurn()}catch(e){status.textContent=e.message}finally{busy=false}};
 document.querySelector('#labels').onchange=()=>{if(state)render()};
 document.querySelector('#pieceStyle').onchange=()=>{if(state)render()};
 const heard=document.querySelector('#heard'), command=document.querySelector('#command'), confirm=document.querySelector('#confirm');
 const normalize=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/ +/g,' ').trim();
 function preview(raw){
  pending=null;confirm.disabled=true;
- if(!state||busy||state.result||(state.opponent==='stockfish'&&state.turn==='black')){heard.textContent='No human move due.';return}
+ if(!state||busy||reviewState||state.result||(state.opponent==='stockfish'&&state.turn==='black')){heard.textContent='No human move due.';return}
  const normalized=normalize(raw).replace(/^move /,'').replace(/\b(?:usa|united states(?: of america)?)\b/g,'america').replace(/\bcolumbia\b/g,'colombia');
  const m=normalized.match(/^(.+?) (?:to|two) (.+?)(?: (?:as|promote to) (queen|rook|bishop|knight))?$/);
  if(!m){heard.textContent='Use character name to country name, e.g. Eva to Japan.';return}
@@ -129,7 +155,7 @@ else{listen.onclick=()=>{const speech=new Speech();speech.lang='en-US';speech.in
 }}
 
 const boardView=document.querySelector('#boardView'), stage3d=document.querySelector('#threeStage'), viewStatus=document.querySelector('#viewStatus');
-function syncThree(){if(threeView&&boardView.value==='3d'&&state)threeView.update(state,selected,semantic,document.querySelector('#labels').value)}
+function syncThree(){if(threeView&&boardView.value==='3d'&&state)threeView.update(reviewState||state,selected,semantic,document.querySelector('#labels').value,located)}
 function show3d(on){
  board.hidden=on;stage3d.hidden=!on;
  for(const id of ['flip3d','top3d','home3d'])document.getElementById(id).hidden=!on;
@@ -154,5 +180,46 @@ boardView.onchange=async()=>{
 document.querySelector('#flip3d').onclick=()=>threeView?.flip();
 document.querySelector('#top3d').onclick=()=>threeView?.overhead();
 document.querySelector('#home3d').onclick=()=>threeView?.home();
+
+async function goReview(ply){
+ if(!state||busy)return;
+ if(ply===state.history.length){reviewState=null;selected=null;located=null;render();return}
+ busy=true;
+ try{reviewState=await request('/api/review',{ply});selected=null;located=null;render()}
+ catch(e){status.textContent=e.message}
+ finally{busy=false}
+}
+const currentPly=()=>reviewState?reviewState.review_ply:state?.history.length||0;
+document.querySelector('#firstPly').onclick=()=>goReview(0);
+document.querySelector('#prevPly').onclick=()=>goReview(Math.max(0,currentPly()-1));
+document.querySelector('#nextPly').onclick=()=>goReview(Math.min(state.history.length,currentPly()+1));
+document.querySelector('#livePly').onclick=()=>goReview(state.history.length);
+document.querySelector('#reviewSlider').onchange=e=>goReview(Number(e.target.value));
+board.addEventListener('keydown',e=>{
+ const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+ if(!delta)return;e.preventDefault();
+ const f=Math.max(0,Math.min(7,keyboardSquare.charCodeAt(0)-97+delta[0]));
+ const r=Math.max(1,Math.min(8,Number(keyboardSquare[1])+delta[1]));
+ board.querySelector('[data-square="'+String.fromCharCode(97+f)+r+'"]')?.focus();
+});
+const atlas=document.querySelector('#atlas'), roster=document.querySelector('#roster'), card=document.querySelector('#characterCard');
+function setOptions(select,items,placeholder){
+ const old=select.value;select.replaceChildren(new Option(placeholder,''));
+ for(const [value,label] of items)select.add(new Option(label,value));
+ select.value=items.some(([value])=>value===old)?old:'';
+}
+function renderAtlas(snapshot){
+ setOptions(atlas,[...snapshot.squares].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>[s.square,s.name]),'Choose a location…');
+ setOptions(roster,snapshot.roster.map(p=>[p.id,p.name+' · '+p.side+(p.active?'':' · captured')]),'Choose a character…');
+ const p=snapshot.roster.find(p=>p.id===roster.value);
+ card.replaceChildren();
+ if(!p){card.textContent="Explore a character's current capability, journeys and captures.";return}
+ const title=document.createElement('strong');title.textContent=p.name+' · '+p.capability+(p.self_actualized?' ★':'');card.append(title);
+ for(const line of [p.active?'Currently in '+p.location:'Captured by '+p.captured_by+' · last location '+p.location,p.moves+' journeys · '+p.captures+' captures',p.journey.join(' → ')]){
+  const div=document.createElement('div');div.textContent=line;card.append(div);
+ }
+}
+atlas.onchange=()=>{if(!state)return;located=atlas.value||null;roster.value='';render()};
+roster.onchange=()=>{if(!state)return;const p=(reviewState||state).roster.find(p=>p.id===roster.value);located=p?.square||null;atlas.value='';render()};
 request('/api/state').then(s=>{state=s;syncSettings();render()}).catch(e=>status.textContent=e.message);
 </script></html>

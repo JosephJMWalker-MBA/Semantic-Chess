@@ -124,6 +124,57 @@ class Game:
             game.move(move)
         return game
 
+    def at_ply(self, ply):
+        """Read-only historical position, preserving the exact flag layout."""
+        if type(ply) is not int or not 0 <= ply <= len(self.history):
+            raise ValueError("Invalid review ply")
+        record = self.record()
+        record["moves"] = record["moves"][:ply]
+        return self.from_record(record)
+
+    def fresh_layout(self, opponent, difficulty):
+        record = self.record()
+        record.update(moves=[], opponent=opponent, difficulty=difficulty)
+        return self.from_record(record)
+
+    def roster(self):
+        """All 32 original identities, including captured characters."""
+        result = {}
+        initial = chess.Board()
+        for rank, names in NAMES.items():
+            for file, name in enumerate(names.split()):
+                sq = chess.square(file, rank)
+                uid = chess.square_name(sq)
+                result[uid] = dict(id=uid, name=name,
+                    side="white" if rank < 2 else "black",
+                    capability=chess.piece_name(initial.piece_type_at(sq)),
+                    location=self.locations[sq]["name"], square=uid,
+                    active=True, moves=0, captures=0, self_actualized=False,
+                    captured_by=None, journey=[self.locations[sq]["name"]])
+        for e in self.history:
+            p = result[e["actor"]["id"]]
+            p["moves"] += 1
+            p["journey"].append(e["destination"])
+            p["location"] = e["destination"]
+            if e["promotion"]:
+                p.update(capability=e["promotion"], self_actualized=True)
+            if e["captured"]:
+                p["captures"] += 1
+                victim = result[e["captured"]["id"]]
+                victim.update(active=False, square=None, captured_by=p["name"])
+            if e.get("rook"):
+                rook = result[e["rook"]["actor"]["id"]]
+                rook["moves"] += 1
+                rook["location"] = e["rook"]["destination"]
+                rook["journey"].append(e["rook"]["destination"])
+        for sq, identity in self.ids.items():
+            # Custom test fixtures may intentionally supply noncanonical names.
+            p = result.get(identity["id"])
+            if p and p["name"] == identity["name"]:
+                p.update(square=chess.square_name(sq), active=True,
+                         location=self.locations[sq]["name"])
+        return sorted(result.values(), key=lambda p:(p["side"]!="white",p["name"]))
+
     def undo(self):
         if not self.history:
             raise ValueError("No moves to undo")

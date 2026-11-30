@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v0.4: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v0.5: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -27,3 +27,6 @@ Choose Board view → 3D tabletop. The original 2D view remains available withou
 - Last move blue, selection gold, legal destination green, capture destination amber. Both views use authoritative state.
 - Stale mutations from other tabs are rejected; the client refreshes state before retrying.
 - Run tests locally with `python3 -m unittest discover -v`. Browser/GPU and microphone testing remain manual.
+
+## v0.5 — world atlas and game review
+Use the timeline or click a history entry to inspect an earlier legal position. Review is read-only; return to Live to resume. The atlas locates a named flag and the character passport shows all 32 identities, including captured characters, their current capability, visits and captures. Highlighting is shared across the 2D and 3D boards. Arrow keys navigate the 2D board; Enter/Space selects. Replay this layout now preserves the exact saved layout rather than regenerating from seed. The atlas and passports are optional aids, not a measured learning intervention. Restart the server for this version.

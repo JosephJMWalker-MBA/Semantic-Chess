@@ -15,3 +15,6 @@
 
 ## Admission
 Committed code is not evidence of runtime correctness. Record test results and browser playtest observations before declaring releases validated. No telemetry or external publication by default.
+
+## v0.5 cycle
+Implemented read-only authoritative replay, atlas, character passports, exact-layout restart, and 2D arrow-key navigation. Next: validate browser interactions and improve 3D label legibility, then pilot optional geography recall.
