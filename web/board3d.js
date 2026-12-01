@@ -158,5 +158,5 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  canvas.addEventListener('pointerleave',()=>{hover=null;info.textContent='';draw()});
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance*Math.exp(e.deltaY*.001),11,23);draw()},{passive:false});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;fail('WebGL context lost; reload to retry 3D. 2D remains playable.')});
- return {update,isFailed:()=>failed,setActive(on){active=on&&!failed;if(active){resize();draw()}},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
+ return {update,isFailed:()=>failed,setActive(on){active=on&&!failed;if(active){resize();draw()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
 }

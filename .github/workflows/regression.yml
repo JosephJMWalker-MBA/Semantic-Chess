@@ -23,3 +23,18 @@ jobs:
           node --check /tmp/semantic-client.js
           cp web/board3d.js /tmp/semantic-board.mjs
           node --check /tmp/semantic-board.mjs
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        run: |
+          export SEMANTIC_SAVE_PATH="$RUNNER_TEMP/semantic-browser-save.json"
+          python serve.py > "$RUNNER_TEMP/semantic-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/api/state > /dev/null; then break; fi
+            sleep 1
+          done
+          node browser-tests/smoke.cjs

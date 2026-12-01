@@ -18,3 +18,6 @@ Committed code is not evidence of runtime correctness. Record test results and b
 
 ## v0.5 cycle
 Implemented read-only authoritative replay, atlas, character passports, exact-layout restart, and 2D arrow-key navigation. Next: validate browser interactions and improve 3D label legibility, then pilot optional geography recall.
+
+## v0.6 cycle
+Both allegiances, exact-layout side changes, perspective controls, optional opponent narration and browser smoke-test gate. Maintain legacy save compatibility; no changes to standard chess legality.

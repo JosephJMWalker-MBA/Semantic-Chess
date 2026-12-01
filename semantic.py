@@ -45,13 +45,16 @@ NAMES = {7:"Rex Blake Carter Diana Arthur Elliot Graham Harris",
          0:"Miles Noah Caleb Eliza Henry Victor Ethan Leo"}
 
 class Game:
-    def __init__(self, seed=None, opponent="human", difficulty="standard"):
+    def __init__(self, seed=None, opponent="human", difficulty="standard", human_side="white"):
         if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
             raise ValueError("Invalid lottery seed")
         if opponent not in ("human", "stockfish"):
             raise ValueError("Invalid opponent")
         if difficulty not in ("casual", "standard", "challenge"):
             raise ValueError("Invalid difficulty")
+        if human_side not in ("white", "black"):
+            raise ValueError("Invalid human side")
+        self.human_side = human_side
         self.difficulty = difficulty
         self.seed = secrets.randbits(32) if seed is None else seed
         self.locations = lottery(self.seed)
@@ -60,6 +63,11 @@ class Game:
         self.ids = {sq: {"id": chess.square_name(sq), "name": NAMES[chess.square_rank(sq)].split()[chess.square_file(sq)]}
                     for sq in self.board.piece_map()}
         self.history = []
+
+    def computer_due(self):
+        return (self.opponent == "stockfish"
+                and self.board.turn != (self.human_side == "white")
+                and not self.board.is_game_over())
 
     def move(self, uci):
         if not isinstance(uci, str):
@@ -98,7 +106,7 @@ class Game:
     def record(self):
         """Portable versioned record; history is derived by legal replay."""
         return dict(version=1, seed=self.seed, opponent=self.opponent,
-                    difficulty=self.difficulty,
+                    difficulty=self.difficulty, human_side=self.human_side,
                     layout={chess.square_name(s): v["code"] for s,v in self.locations.items()},
                     moves=[e["uci"] for e in self.history])
 
@@ -109,7 +117,7 @@ class Game:
         seed = record["seed"]
         if type(seed) is not int or not 0 <= seed < 2**32:
             raise ValueError("Invalid saved seed")
-        game = cls(seed, record["opponent"], record["difficulty"])
+        game = cls(seed, record["opponent"], record["difficulty"], record.get("human_side", "white"))
         layout = record["layout"]
         by_code = {v["code"]:v for v in LOCATIONS.values()}
         if (not isinstance(layout, dict) or set(layout) != set(chess.SQUARE_NAMES)
@@ -132,9 +140,9 @@ class Game:
         record["moves"] = record["moves"][:ply]
         return self.from_record(record)
 
-    def fresh_layout(self, opponent, difficulty):
+    def fresh_layout(self, opponent, difficulty, human_side="white"):
         record = self.record()
-        record.update(moves=[], opponent=opponent, difficulty=difficulty)
+        record.update(moves=[], opponent=opponent, difficulty=difficulty, human_side=human_side)
         return self.from_record(record)
 
     def roster(self):
@@ -179,23 +187,32 @@ class Game:
         if not self.history:
             raise ValueError("No moves to undo")
         record = self.record()
-        # Against Stockfish return to the previous human decision.
-        count = 2 if self.opponent == "stockfish" and self.board.turn and len(self.history)>1 else 1
-        record["moves"] = record["moves"][:-count]
+        # Undo the latest human decision plus its computer reply, if any.
+        # When the human is Black, preserve the computer's opening move.
+        if self.opponent == "stockfish":
+            human_parity = 0 if self.human_side == "white" else 1
+            last_human = next((i for i in range(len(self.history)-1, -1, -1)
+                               if i % 2 == human_parity), None)
+            if last_human is None:
+                raise ValueError("No human move to undo")
+            record["moves"] = record["moves"][:last_human]
+        else:
+            record["moves"] = record["moves"][:-1]
         return self.from_record(record)
 
     def pgn(self):
         game = chess.pgn.Game.from_board(self.board)
         game.headers["Event"] = "Semantic Chess"
-        game.headers["White"] = "Human / White"
-        game.headers["Black"] = "Stockfish" if self.opponent=="stockfish" else "Human / Black"
+        game.headers["White"] = "Stockfish" if self.opponent=="stockfish" and self.human_side=="black" else "Human / White"
+        game.headers["Black"] = "Stockfish" if self.opponent=="stockfish" and self.human_side=="white" else "Human / Black"
         game.headers["SemanticSeed"] = str(self.seed)
         return str(game) + "\n"
 
     def state(self):
         b = self.board
         outcome = b.outcome()
-        return dict(seed=self.seed, opponent=self.opponent, difficulty=self.difficulty, fen=b.fen(), turn="white" if b.turn else "black",
+        return dict(seed=self.seed, opponent=self.opponent, difficulty=self.difficulty, human_side=self.human_side,
+                    computer_due=self.computer_due(), can_undo=len(self.history) > (1 if self.opponent=="stockfish" and self.human_side=="black" else 0), fen=b.fen(), turn="white" if b.turn else "black",
                     check=b.is_check(), result=outcome.result() if outcome else None,
                     termination=outcome.termination.name.lower().replace("_"," ") if outcome else None,
                     legal=[m.uci() for m in b.legal_moves] if not outcome else [],
