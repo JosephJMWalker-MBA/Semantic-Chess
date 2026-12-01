@@ -63,7 +63,7 @@
    next.disabled=false;next.focus();
   }
   function start(){used=new Set();round=0;correct=0;question()}
-  next.onclick=()=>{if(round>=Math.min(10,items.length))start();else question()};
+  next.onclick=()=>{if(current===null&&round>=Math.min(10,items.length))start();else question()};
   q('quizClose').onclick=()=>dialog.close();
   q('quizReset').onclick=()=>{if(!root.confirm('Clear flag practice progress in this browser?'))return;stats=Object.create(null);save();totals();start()};
   dialog.addEventListener('close',()=>{active=false;serial++;flag.onload=null;flag.onerror=null});
