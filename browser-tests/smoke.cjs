@@ -26,6 +26,30 @@ const assert=require('node:assert/strict');
   await page.reload();await page.locator('#board [data-square="e4"] .token').waitFor();
   await page.locator('#undo').click();
   await page.locator('#board [data-square="e2"] .token').waitFor();
+  // Use a valid test-only image to exercise the quiz, without depending on CDN uptime.
+  await page.unroute('https://flagcdn.com/**');
+  const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP2sAAAAASUVORK5CYII=','base64');
+  await page.route('https://flagcdn.com/**',r=>r.fulfill({status:200,contentType:'image/png',body:pixel}));
+  const before=await (await page.request.get('http://127.0.0.1:8766/api/state')).json();
+  await page.locator('#flagPractice').click();
+  await page.locator('#geographyDialog').waitFor({state:'visible'});
+  await page.locator('#quizAnswers button:not([disabled])').first().waitFor();
+  for(let i=0;i<10;i++){
+   await page.locator('#quizAnswers button:not([disabled])').first().waitFor();
+   const code=await page.locator('#quizFlag').evaluate(img=>img.src.split('/').at(-1).replace('.png',''));
+   await page.locator('#quizAnswers button[data-code="'+code+'"]').click();
+   assert.match(await page.locator('#quizFeedback').textContent(),/^Correct/);
+   await page.locator('#quizNext').click();
+  }
+  assert.match(await page.locator('#quizFeedback').textContent(),/10 correct out of 10/);
+  await page.locator('#quizClose').click();
+  const after=await (await page.request.get('http://127.0.0.1:8766/api/state')).json();
+  assert.deepEqual(after,before);
+  await page.reload();await page.locator('#board [data-square="e2"] .token').waitFor();
+  await page.locator('#flagPractice').click();
+  assert.match(await page.locator('#quizTotals').textContent(),/10 \/ 64 flags practiced/);
+  await page.keyboard.press('Escape');
+  await page.locator('#geographyDialog').waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

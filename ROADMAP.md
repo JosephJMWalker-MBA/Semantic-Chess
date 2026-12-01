@@ -21,3 +21,6 @@ Implemented read-only authoritative replay, atlas, character passports, exact-la
 
 ## v0.6 cycle
 Both allegiances, exact-layout side changes, perspective controls, optional opponent narration and browser smoke-test gate. Maintain legacy save compatibility; no changes to standard chess legality.
+
+## v0.7 cycle
+Independent flag recognition practice with local progress, similar-flag distractors, adaptive selection and browser isolation checks. Validate first; animation and richer learning measures remain separate follow-ups.

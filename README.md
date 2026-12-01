@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v0.6: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v0.7: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -33,3 +33,6 @@ Use the timeline or click a history entry to inspect an earlier legal position. 
 
 ## v0.6 — both allegiances
 Play White or Black against Stockfish. When you choose Black, Stockfish opens and the board faces your side. Flip the 2D or 3D view at any time without modifying the game. Undo returns to the prior human decision and does not remove the computer's opening move when you play Black. Existing version-1 saves without a side field remain readable as White. Optional computer narration uses browser speech synthesis, is off by default, and is suppressed while speech recognition is active. Reopening a saved position where the computer is due attempts to resume its turn; failures remain retryable. The browser smoke tests exercise the 2D gameplay path against the actual local server; WebGL and microphone hardware remain manual.
+
+## v0.7 — flag practice
+Open World atlas & characters → Practice flags. Identify flags in ten-question rounds with four named choices. Similar-looking flags are preferred as distractors, unseen flags are prioritized, and previously weaker flags are selected first after coverage. Rounds avoid repeated flags. Practice statistics are local to this browser, can be cleared, and never alter the chess game, server save or layout. Flag artwork requires internet access; failed images can be retried without scoring. This is recognition practice, not a validated mastery measure or spaced repetition system. Restart the server for the new script route.

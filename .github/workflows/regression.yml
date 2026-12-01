@@ -23,6 +23,8 @@ jobs:
           node --check /tmp/semantic-client.js
           cp web/board3d.js /tmp/semantic-board.mjs
           node --check /tmp/semantic-board.mjs
+          node --check web/geography.js
+          node --test browser-tests/geography.test.cjs
       - name: Install browser test runner
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1
