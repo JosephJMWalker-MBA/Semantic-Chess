@@ -1,5 +1,6 @@
 // Presentation-only WebGL renderer. No legal move logic lives here.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js';
+import {planJourney,pose} from './journey.mjs';
 
 const profiles={
  p:[[.32,0],[.34,.06],[.30,.13],[.20,.18],[.13,.34],[.18,.40],[.13,.43]],
@@ -61,6 +62,8 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  const loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
  let state=null,selected=null,semantic=true,mode='always',active=false,hover=null,raf=0,failed=false;
  let azimuth=0,elevation=1.03,distance=16.5;
+ let motion=null;
+ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), projected=new THREE.Vector3();
  const tileGeo=new THREE.PlaneGeometry(.985,.985);
  function flag(code){
@@ -86,11 +89,11 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   }
  }
  function removePiece(entry){scene.remove(entry.group);entry.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
- function makeLabel(text,kind,square,height){
-  const el=document.createElement('span');el.className='label3d '+kind;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height});
+ function makeLabel(text,kind,square,height,id=null){
+  const el=document.createElement('span');el.className='label3d '+kind;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height,id});
  }
  function update(next,selection,flags,labelMode,located=null){
-  state=next;selected=selection;semantic=flags;mode=labelMode;hover=null;
+  cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;hover=null;
   paintTiles();const seen=new Set();
   for(const s of state.squares){
    const p=s.piece,{x,z}=coord(s.square),mark=marks.get(s.square);
@@ -105,15 +108,70 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    if(!entry){
     const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());scene.add(group);entry={group,symbol:p.symbol};pieces.set(p.id,entry);
    }
-   entry.group.position.set(x,.025,z);entry.group.userData.square=s.square;
+   entry.group.scale.setScalar(1);entry.group.position.set(x,.025,z);entry.group.userData.square=s.square;
   }
   for(const [id,entry] of pieces)if(!seen.has(id)){removePiece(entry);pieces.delete(id)}
   labels.replaceChildren();labelEntries.length=0;
   for(const s of state.squares){
-   if(semantic&&s.piece)makeLabel(s.piece.name+(s.piece.self_actualized?' ★':''),'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17);
+   if(semantic&&s.piece)makeLabel(s.piece.name+(s.piece.self_actualized?' ★':''),'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,s.piece.id);
    if(!semantic||mode!=='none')makeLabel(semantic?s.name:s.square,'country',s.square,.06);
   }
   info.textContent='';draw();
+ }
+ // A canceled transition always resolves; the controller can render the committed state.
+ function cancelMotion(){
+  if(!motion)return;
+  const m=motion;motion=null;cancelAnimationFrame(m.raf);clearTimeout(m.timer);
+  for(const entry of pieces.values())entry.group.scale.setScalar(1);
+  m.resolve();
+ }
+ function animate(next){
+  const plan=planJourney(state,next);
+  if(!active||failed||reducedMotion.matches||!plan||document.hidden)return Promise.resolve();
+  cancelMotion();
+  return new Promise(resolve=>{
+   const job={resolve,raf:0,timer:0};motion=job;
+   const start=performance.now();
+   const promotes=plan.movers.some(m=>m.promotion);
+   const total=plan.duration+(promotes?260:0);
+   // Bound completion even if requestAnimationFrame is throttled.
+   job.timer=setTimeout(()=>{if(motion===job)cancelMotion()},total+250);
+   let promoted=false;
+   function frame(now){
+    if(motion!==job)return;
+    if(!active||failed||document.hidden||reducedMotion.matches){cancelMotion();return}
+    const elapsed=now-start,t=Math.min(1,elapsed/plan.duration);
+    for(const m of plan.movers){
+     const entry=pieces.get(m.id);if(!entry)continue;
+     const a=coord(m.from),b=coord(m.to),p=pose(m,t);
+     entry.group.position.set(a.x+(b.x-a.x)*p.fraction,.025+p.lift,a.z+(b.z-a.z)*p.fraction);
+    }
+    for(const m of plan.captures){
+     const entry=pieces.get(m.id);if(entry)entry.group.scale.setScalar(Math.max(.001,1-Math.max(0,(t-.48)/.52)));
+    }
+    if(promotes&&t===1){
+     if(!promoted){
+      promoted=true;
+      for(const m of plan.movers.filter(m=>m.promotion)){
+       const p=next.squares.find(s=>s.piece?.id===m.id)?.piece;
+       if(!p)continue;
+       const old=pieces.get(m.id);if(old)removePiece(old);
+       const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());
+       const {x,z}=coord(m.to);group.position.set(x,.025,z);group.userData.square=m.to;
+       scene.add(group);pieces.set(m.id,{group,symbol:p.symbol});
+       const label=labelEntries.find(l=>l.id===m.id);
+       if(label){label.height=heights[p.symbol.toLowerCase()]+.17;label.el.textContent=p.name+' ★'}
+      }
+     }
+     const pulse=Math.min(1,(elapsed-plan.duration)/260);
+     for(const m of plan.movers.filter(m=>m.promotion))pieces.get(m.id)?.group.scale.setScalar(1+.23*Math.sin(Math.PI*pulse));
+    }
+    draw();
+    if(elapsed>=total){cancelMotion();return}
+    job.raf=requestAnimationFrame(frame);
+   }
+   job.raf=requestAnimationFrame(frame);
+  });
  }
  function placeCamera(){
   const r=distance*Math.cos(elevation);
@@ -125,8 +183,9 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   const w=stage.clientWidth,h=stage.clientHeight;
   for(const l of labelEntries){
    const {x,z}=coord(l.square);
-   projected.set(x,l.height,z+(l.kind==='country'?.36:0)).project(camera);
-   l.el.hidden=projected.z>1||projected.z< -1||(l.kind==='country'&&semantic&&mode==='hover'&&hover!==l.square);
+   const group=l.id?pieces.get(l.id)?.group:null;
+   projected.set(group?group.position.x:x,group?l.height+group.position.y-.025:l.height,group?group.position.z:z+(l.kind==='country'?.36:0)).project(camera);
+   l.el.hidden=Boolean(group&&group.scale.x<.15)||projected.z>1||projected.z< -1||(l.kind==='country'&&semantic&&mode==='hover'&&hover!==l.square);
    l.el.style.left=((projected.x*.5+.5)*w)+'px';l.el.style.top=((-.5*projected.y+.5)*h)+'px';
   }
  }
@@ -153,10 +212,10 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   info.textContent=s?(semantic?(mode==='none'?'':s.name+' · '):'')+s.square+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':''):'';
   canvas.style.cursor=hover?'pointer':'grab';draw();
  });
- canvas.addEventListener('pointerup',e=>{if(!pointers.has(e.pointerId))return;const tap=!drag&&pointers.size===1;pointers.delete(e.pointerId);if(!pointers.size){down=null;pinch=0}if(tap){const square=hit(e);if(square)choose(square)}});
+ canvas.addEventListener('pointerup',e=>{if(!pointers.has(e.pointerId))return;const tap=!drag&&pointers.size===1;pointers.delete(e.pointerId);if(!pointers.size){down=null;pinch=0}if(tap&&!motion){const square=hit(e);if(square)choose(square)}});
  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);drag=true;down=null;pinch=0});
  canvas.addEventListener('pointerleave',()=>{hover=null;info.textContent='';draw()});
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance*Math.exp(e.deltaY*.001),11,23);draw()},{passive:false});
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;fail('WebGL context lost; reload to retry 3D. 2D remains playable.')});
- return {update,isFailed:()=>failed,setActive(on){active=on&&!failed;if(active){resize();draw()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;cancelMotion();fail('WebGL context lost; reload to retry 3D. 2D remains playable.')});
+ return {update,animate,isFailed:()=>failed,setActive(on){active=on&&!failed;if(!active)cancelMotion();if(active){resize();draw()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
 }

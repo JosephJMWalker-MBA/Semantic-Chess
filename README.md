@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v0.7: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v0.8: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -36,3 +36,6 @@ Play White or Black against Stockfish. When you choose Black, Stockfish opens an
 
 ## v0.7 — flag practice
 Open World atlas & characters → Practice flags. Identify flags in ten-question rounds with four named choices. Similar-looking flags are preferred as distractors, unseen flags are prioritized, and previously weaker flags are selected first after coverage. Rounds avoid repeated flags. Practice statistics are local to this browser, can be cleared, and never alter the chess game, server save or layout. Flag artwork requires internet access; failed images can be retried without scoring. This is recognition practice, not a validated mastery measure or spaced repetition system. Restart the server for the new script route.
+
+## v0.8 — animated journeys
+In 3D tabletop mode confirmed moves glide across the board; knights use a higher arc, captured characters shrink away, both castling pieces travel, and promotion replaces the pawn geometry with a brief pulse without replacing its identity. Character labels follow moving pieces. The controller waits for each optional visual transition before requesting a computer reply. Review, undo, resets and view changes snap to authoritative state. Disable Animate journeys or use the operating system's reduced-motion preference. WebGL context loss falls back to 2D. No animation is required for legal play or saves. Pure motion-plan tests cover persistent identity, capture, castling, promotion and discontinuities; physical WebGL playtesting remains outstanding. Restart the server for the new module route.

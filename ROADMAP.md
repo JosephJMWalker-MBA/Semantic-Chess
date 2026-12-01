@@ -24,3 +24,6 @@ Both allegiances, exact-layout side changes, perspective controls, optional oppo
 
 ## v0.7 cycle
 Independent flag recognition practice with local progress, similar-flag distractors, adaptive selection and browser isolation checks. Validate first; animation and richer learning measures remain separate follow-ups.
+
+## v0.8 cycle
+Corrected final-score transition in flag practice, added presentation-only 3D journey animation and pure snapshot motion-plan tests. Follow-up: real GPU/browser rendering validation and polish before expanding the animation system.
