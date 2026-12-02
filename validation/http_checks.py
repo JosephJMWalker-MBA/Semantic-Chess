@@ -26,6 +26,8 @@ def protocol():
     start=state()
     call("/api/move",dict(revision=start["revision"],uci="e2e5"),400)
     call("/api/move",dict(revision=start["revision"],uci="e2e4"),400,origin="https://invalid.example")
+    call("/api/move",dict(uci="e2e4"),409)
+    call("/api/archive/load",dict(revision=start["revision"],id="../session"),400)
     assert state()==start
     after=post("/api/move",uci="e2e4")
     call("/api/move",dict(revision=start["revision"],uci="e7e5"),409)
@@ -48,6 +50,11 @@ def protocol():
     post("/api/archive/load",id=uid)
     assert call("/api/export/json")==record
     assert post("/api/report")==report
+    restored=state()
+    call("/api/archive/save",dict(revision=start["revision"]),409)
+    call("/api/report",dict(revision=start["revision"]),409)
+    call("/api/archive/load",dict(revision=restored["revision"],id="0"*64),400)
+    assert state()==restored
     print("HTTP legality, origin, revision, read-only review/report, import rejection, archive round trip passed")
 
 def stockfish():

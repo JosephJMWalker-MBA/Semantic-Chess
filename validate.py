@@ -74,6 +74,7 @@ def main():
     start=stamp()
     head=git("rev-parse","HEAD")
     dirty=bool(git("status","--porcelain","--untracked-files=no"))
+    untracked=bool(git("ls-files","--others","--exclude-standard"))
     entries=[]
     entries.append(run_gate("G01-python",[PY,"-m","unittest","discover","-v"],out))
     entries.append(run_gate("G02-invariants",[PY,"-m","unittest","validation.test_invariants","-v"],out))
@@ -97,17 +98,19 @@ def main():
             ("M01-physical-gpu","M02-real-microphone","M03-speaker-narration","M04-local-stockfish","M05-flag-artwork")]
     after=git("rev-parse","HEAD")
     dirty_after=bool(git("status","--porcelain","--untracked-files=no"))
+    untracked_after=bool(git("ls-files","--others","--exclude-standard"))
+    clean=head==after and not any((dirty,dirty_after,untracked,untracked_after))
     hashes={str(p.relative_to(out)):sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob("*")) if p.is_file()}
     automated=all(e["status"]=="PASS" for e in entries)
-    result=dict(schema=1,started_at=start,finished_at=stamp(),commit=head,
-      commit_after=after,tracked_dirty=dirty,tracked_dirty_after=dirty_after,profile=args.profile,
+    result=dict(schema=2,started_at=start,finished_at=stamp(),commit=head,
+      commit_after=after,tracked_dirty=dirty,tracked_dirty_after=dirty_after,untracked_dirty=untracked,untracked_dirty_after=untracked_after,profile=args.profile,
       environment=dict(python=sys.version,platform=platform.platform()),
       gates=entries,manual_gates=manual,artifacts_sha256=hashes,
-      automated_status="PASS" if automated and head==after and not dirty and not dirty_after else "INCOMPLETE" if args.profile=="core" and not any(e["status"]=="FAIL" for e in entries) else "FAIL",
+      automated_status="PASS" if automated and clean else "INCOMPLETE" if args.profile=="core" and clean and not any(e["status"]=="FAIL" for e in entries) else "FAIL",
       stable_release_admitted=False)
     (out/"summary.json").write_text(json.dumps(result,indent=2)+"\n")
     print("Evidence:",out/"summary.json",flush=True)
     # Core may pass its selected subset; it never admits a full release.
-    return 0 if all(e["status"]!="FAIL" for e in entries) and head==after and not dirty and not dirty_after else 1
+    return 0 if all(e["status"]!="FAIL" for e in entries) and clean else 1
 
 if __name__=="__main__":sys.exit(main())

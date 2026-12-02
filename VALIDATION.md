@@ -44,3 +44,6 @@ Physical acceptance must record commit, device/browser/OS, date, expected and ac
 | M05 | Real flag artwork: all 64 images render, similar-flag separation, hover/hidden modes, practice image failure recovery |
 
 Record these separately using validation/physical-acceptance.md. Do not mark a manual gate passed from a software screenshot or a code inspection. Stable 1.0 remains on HOLD until full automated pass and reviewed physical evidence. No claims about learning or intelligence follow from validation.
+
+## Evidence verification v2
+Run `python3 -m validation.evidence validation-results/<run-directory> --commit <expected-sha>` on a completed full bundle. CI invokes the same verifier before success. It checks exact gate inventory, full-profile success, unchanged commit, clean tracked and nonignored untracked files, required logs/screenshots, complete file inventory and hashes, and all manual gates remaining NOT RUN. Core evidence cannot pass this verifier. This detects missing or changed artifacts against the manifest; it is not a digital signature or proof against an actor rewriting both manifest and artifacts. Historical schema-1 bundles remain historical evidence, not v2-admitted bundles. Use the default ignored output or a directory outside the checkout. No player saves are touched.

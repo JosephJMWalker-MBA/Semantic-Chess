@@ -27,6 +27,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run full validation harness
         run: python validate.py --profile full --out "$RUNNER_TEMP/semantic-validation"
+      - name: Verify full evidence bundle
+        run: python -m validation.evidence "$RUNNER_TEMP/semantic-validation" --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
