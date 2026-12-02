@@ -40,3 +40,6 @@ Ten automated gates and five physical acceptance gates documented in VALIDATION.
 Validation v2 adds independent evidence verification and negative tests; stable release still requires reviewed physical acceptance.
 
 Validation v3 expands G10 to real canvas pointer picking, captures, castling, promotion, interrupted animation, reduced motion and context-loss continuity. No stable-release claim until new evidence passes.
+
+## v1.0-rc2
+Owner-directed visual refactor: layered neutral board, occupied flags, current-location shields, independent presets and compact tabbed shell. Preserve all existing game and research capabilities; run validation before further layers.

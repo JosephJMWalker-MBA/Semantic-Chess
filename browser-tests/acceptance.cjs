@@ -26,6 +26,7 @@ const mode=process.argv[2];
   const start=await get();
   if(mode==='voice'){
    // Typed commands exercise the same parser and confirmation path as speech recognition.
+   await page.locator('[data-panel="voice"]').click();
    const dst=start.squares.find(s=>s.square==='e4');
    await page.locator('#command').fill('Eva to '+dst.name);
    await page.locator('#voiceform button').click();
@@ -34,6 +35,7 @@ const mode=process.argv[2];
    await page.locator('#confirm').click();
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('black to move'));
    assert.equal((await get()).history[0].uci,'e2e4');
+   await page.locator('[data-panel="settings"]').click();
    await page.locator('#labels').selectOption('none');
    assert.equal(await page.locator('#board').evaluate(el=>el.classList.contains('no-labels')),true);
    await page.setViewportSize({width:390,height:844});
@@ -41,6 +43,7 @@ const mode=process.argv[2];
    await page.screenshot({path:path.join(evidence,'mobile-2d.png'),fullPage:true});
   }else if(mode==='webgl'){
    async function enter3d(){
+    await page.locator('#layerPreset').selectOption('research');
     await page.locator('#boardView').selectOption('3d');
     await page.waitForFunction(()=>document.querySelector('#viewStatus').textContent==='3D tabletop active',null,{timeout:25000});
     await page.locator('#top3d').click();

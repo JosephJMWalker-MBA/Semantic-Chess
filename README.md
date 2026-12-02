@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.0-rc1: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.0-rc2: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -48,3 +48,6 @@ Open Game report during live play or Report beside an archive snapshot. Compare 
 
 ## Validation harness
 See [VALIDATION.md](VALIDATION.md). Run `python3 validate.py --profile full` after installing validation dependencies. Evidence includes per-gate logs, screenshots and a commit-bound JSON summary. Test servers are disposable and isolated from the player save. Stable release admission remains manual.
+
+## v1.0-rc2 — layered tabletop
+Play is the quiet default: neutral squares, flags beneath occupied squares only, country shields, no persistent names. Shields indicate current location, not allegiance. Learn, Research and Classic presets are available; Settings exposes independently stackable square flags, shields, country names, character names and coordinates. The six sidebar panels separate inspection, history, atlas, learning, voice and settings. New game opens setup; the actual New game / lottery button commits the reset. The 3D shield is attached to the moving character, facing the camera; it adopts the destination flag when the committed move is rendered. No save or rules changes. Restart the server for the layer module route. Physical visual acceptance remains pending.

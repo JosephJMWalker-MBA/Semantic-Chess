@@ -66,34 +66,41 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), projected=new THREE.Vector3();
  const tileGeo=new THREE.PlaneGeometry(.985,.985);
+ const plates=new Map();let layers={...window.SemanticLayers.presets.play};
+ const shieldShape=new THREE.Shape();shieldShape.moveTo(-.18,.18);shieldShape.lineTo(.18,.18);shieldShape.lineTo(.16,-.07);shieldShape.quadraticCurveTo(.12,-.16,0,-.23);shieldShape.quadraticCurveTo(-.12,-.16,-.16,-.07);shieldShape.closePath();
+ function shieldGeometry(){const geometry=new THREE.ShapeGeometry(shieldShape);const p=geometry.attributes.position,uv=geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.18)/.36,(p.getY(i)+.23)/.41);return geometry}
+ function mountShield(entry){const group=new THREE.Group();const edge=new THREE.Mesh(shieldGeometry(),new THREE.MeshStandardMaterial({color:0xd4bc88,metalness:.35,roughness:.5,side:THREE.DoubleSide}));edge.scale.setScalar(1.1);const face=new THREE.Mesh(shieldGeometry(),new THREE.MeshBasicMaterial({color:0x38414b,side:THREE.DoubleSide}));face.position.z=.014;group.add(edge,face);entry.group.add(group);entry.shield=group;entry.face=face;}
+ function refreshShield(entry,code){if(!entry.shield)mountShield(entry);entry.code=code;entry.shield.visible=semantic&&layers.shields;const tex=entry.shield.visible?flag(code).texture:null;entry.face.material.map=tex||null;entry.face.material.color.set(tex?0xffffff:0x38414b);entry.face.material.needsUpdate=true;}
  function flag(code){
   if(!flagCache.has(code)){
    const record={texture:null,loading:true};flagCache.set(code,record);
    loader.load('https://flagcdn.com/w320/'+code+'.png',tex=>{
     tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());record.texture=tex;record.loading=false;
-    if(active&&state){paintTiles();draw()}
-   },undefined,()=>{record.loading=false;record.error=true;if(active&&state){paintTiles();draw()}});
+    if(active&&state){paintTiles();repaintShields();draw()}
+   },undefined,()=>{record.loading=false;record.error=true;if(active&&state){paintTiles();repaintShields();draw()}});
   }
   return flagCache.get(code);
  }
  for(let rank=1;rank<=8;rank++)for(let file=0;file<8;file++){
   const s=String.fromCharCode(97+file)+rank,{x,z}=coord(s);
   const tile=mesh(tileGeo,new THREE.MeshStandardMaterial({color:0xd5c4a5,roughness:.9}),x,0,z);tile.rotation.x=-Math.PI/2;tile.castShadow=false;tile.userData.square=s;scene.add(tile);tiles.set(s,tile);
+  const plate=new THREE.Mesh(tileGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:.36,depthWrite:false}));plate.rotation.x=-Math.PI/2;plate.position.set(x,.006,z);plate.visible=false;scene.add(plate);plates.set(s,plate);
   const mark=new THREE.Mesh(new THREE.RingGeometry(.36,.45,40),new THREE.MeshBasicMaterial({color:0x55ffad,side:THREE.DoubleSide,depthWrite:false}));mark.rotation.x=-Math.PI/2;mark.position.set(x,.022,z);mark.visible=false;scene.add(mark);marks.set(s,mark);
  }
  function paintTiles(){
   for(const s of state.squares){
-   const tile=tiles.get(s.square),record=semantic?flag(s.code):null;
+   const tile=tiles.get(s.square),plate=plates.get(s.square),record=semantic&&window.SemanticLayers.tileFlag(layers,s)?flag(s.code):null;
    const dark=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
-   tile.material.map=record?.texture||null;tile.material.color.set(record?.texture?0xffffff:dark?0x98744e:0xe0cda9);tile.material.needsUpdate=true;
+   tile.material.color.set(dark?0x65727c:0xc6c3b5);plate.material.map=record?.texture||null;plate.material.opacity=layers.flags==='all'?.58:.36;plate.material.needsUpdate=true;plate.visible=Boolean(record?.texture);
   }
  }
+ function repaintShields(){for(const entry of pieces.values())if(entry.code)refreshShield(entry,entry.code)}
  function removePiece(entry){scene.remove(entry.group);entry.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
  function makeLabel(text,kind,square,height,id=null){
   const el=document.createElement('span');el.className='label3d '+kind;el.dataset.square=square;if(id)el.dataset.characterId=id;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height,id});
  }
- function update(next,selection,flags,labelMode,located=null){
-  cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;hover=null;
+ function update(next,selection,flags,labelMode,located=null,nextLayers=window.SemanticLayers.presets.play){
+  cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;layers=nextLayers;hover=null;
   paintTiles();const seen=new Set();
   for(const s of state.squares){
    const p=s.piece,{x,z}=coord(s.square),mark=marks.get(s.square);
@@ -108,13 +115,13 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    if(!entry){
     const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());scene.add(group);entry={group,symbol:p.symbol};pieces.set(p.id,entry);
    }
-   entry.group.scale.setScalar(1);entry.group.position.set(x,.025,z);entry.group.userData.square=s.square;
+   entry.group.scale.setScalar(1);entry.group.position.set(x,.025,z);entry.group.userData.square=s.square;refreshShield(entry,s.code);
   }
   for(const [id,entry] of pieces)if(!seen.has(id)){removePiece(entry);pieces.delete(id)}
   labels.replaceChildren();labelEntries.length=0;
   for(const s of state.squares){
-   if(semantic&&s.piece)makeLabel(s.piece.name+(s.piece.self_actualized?' ★':''),'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,s.piece.id);
-   if(!semantic||mode!=='none')makeLabel(semantic?s.name:s.square,'country',s.square,.06);
+   if(semantic&&s.piece&&layers.characters!=='none')makeLabel(s.piece.name+(s.piece.self_actualized?' ★':''),'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,s.piece.id);
+   if(semantic&&mode!=='none')makeLabel(s.name,'country',s.square,.06);if(layers.coordinates)makeLabel(s.square,'coordinate',s.square,.04);
   }
   info.textContent='';draw();
  }
@@ -158,7 +165,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
        const old=pieces.get(m.id);if(old)removePiece(old);
        const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());
        const {x,z}=coord(m.to);group.position.set(x,.025,z);group.userData.square=m.to;
-       scene.add(group);pieces.set(m.id,{group,symbol:p.symbol});
+       scene.add(group);const entry={group,symbol:p.symbol};pieces.set(m.id,entry);refreshShield(entry,next.squares.find(s=>s.square===m.to).code);
        const label=labelEntries.find(l=>l.id===m.id);
        if(label){label.height=heights[p.symbol.toLowerCase()]+.17;label.el.textContent=p.name+' ★'}
       }
@@ -179,13 +186,13 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  }
  function draw(){
   if(!active||failed)return;
-  placeCamera();renderer.render(scene,camera);
+  placeCamera();for(const entry of pieces.values()){if(!entry.shield)continue;const shield=entry.shield;shield.position.set(.24*Math.cos(azimuth)+.25*Math.sin(azimuth),.27,-.24*Math.sin(azimuth)+.25*Math.cos(azimuth));shield.rotation.set(0,0,0);shield.quaternion.copy(camera.quaternion);}renderer.render(scene,camera);
   const w=stage.clientWidth,h=stage.clientHeight;
   for(const l of labelEntries){
    const {x,z}=coord(l.square);
    const group=l.id?pieces.get(l.id)?.group:null;
-   projected.set(group?group.position.x:x,group?l.height+group.position.y-.025:l.height,group?group.position.z:z+(l.kind==='country'?.36:0)).project(camera);
-   l.el.hidden=Boolean(group&&group.scale.x<.15)||projected.z>1||projected.z< -1||(l.kind==='country'&&semantic&&mode==='hover'&&hover!==l.square);
+   projected.set(group?group.position.x:x,group?l.height+group.position.y-.025:l.height,group?group.position.z:z+(l.kind==='country'?.36:l.kind==='coordinate'?-.35:0)).project(camera);
+   l.el.hidden=Boolean(group&&group.scale.x<.15)||projected.z>1||projected.z< -1||(l.kind==='country'&&!window.SemanticLayers.visible(mode,l.square,hover,selected))||(l.kind==='character'&&!window.SemanticLayers.visible(layers.characters,l.square,hover,selected));
    l.el.style.left=((projected.x*.5+.5)*w)+'px';l.el.style.top=((-.5*projected.y+.5)*h)+'px';
   }
  }
