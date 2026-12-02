@@ -1,0 +1,79 @@
+"""Run against a disposable server started by the harness, not a player's session."""
+import argparse
+import json
+import os
+from urllib.request import Request,urlopen
+from urllib.error import HTTPError
+
+BASE=os.environ["SEMANTIC_TEST_URL"]
+
+def call(path,body=None,expect=200,origin=None):
+    headers={"Content-Type":"application/json"}
+    if origin:headers["Origin"]=origin
+    req=Request(BASE+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
+    try:
+        with urlopen(req,timeout=20) as response:
+            status=response.status;raw=response.read()
+    except HTTPError as exc:
+        status=exc.code;raw=exc.read()
+    assert status==expect,(path,status,raw[:300])
+    return json.loads(raw)
+
+def state():return call("/api/state")
+def post(path,**body):return call(path,dict(revision=state()["revision"],**body))
+
+def protocol():
+    start=state()
+    call("/api/move",dict(revision=start["revision"],uci="e2e5"),400)
+    call("/api/move",dict(revision=start["revision"],uci="e2e4"),400,origin="https://invalid.example")
+    assert state()==start
+    after=post("/api/move",uci="e2e4")
+    call("/api/move",dict(revision=start["revision"],uci="e7e5"),409)
+    assert state()==after
+    prior=post("/api/review",ply=0)
+    assert prior["review_ply"]==0 and len(prior["history"])==0
+    call("/api/review",dict(revision=after["revision"],ply=2),400)
+    assert state()==after
+    report=post("/api/report")
+    assert report["plies"]==1 and state()==after
+    record=call("/api/export/json")
+    invalid=dict(record,moves=["e2e8"])
+    call("/api/import",dict(revision=after["revision"],record=invalid),400)
+    assert state()==after
+    archived=post("/api/archive/save")
+    uid=archived["id"]
+    assert post("/api/report",archive_id=uid)==report
+    fresh=post("/api/reset",seed=42)
+    assert not fresh["history"]
+    post("/api/archive/load",id=uid)
+    assert call("/api/export/json")==record
+    assert post("/api/report")==report
+    print("HTTP legality, origin, revision, read-only review/report, import rejection, archive round trip passed")
+
+def stockfish():
+    for side in ("white","black"):
+        s=post("/api/reset",seed=42,opponent="stockfish",human_side=side,difficulty="casual")
+        if side=="white":
+            assert not s["computer_due"]
+            s=post("/api/move",uci="e2e4")
+        assert s["computer_due"]
+        call("/api/move",dict(revision=s["revision"],uci=s["legal"][0]),400)
+        nxt=post("/api/computer")
+        assert nxt["history"][-1]["uci"] in s["legal"]
+        assert not nxt["computer_due"]
+        call("/api/computer",dict(revision=nxt["revision"]),400)
+        assert state()==nxt
+        if side=="black":
+            assert not nxt["can_undo"]
+            nxt=post("/api/move",uci=nxt["legal"][0])
+            nxt=post("/api/computer")
+        undo=post("/api/undo")
+        assert len(undo["history"])==(1 if side=="black" else 0)
+        assert undo["human_side"]==side
+    print("Real UCI engine round trips, both allegiances, turn enforcement and undo passed")
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("gate",choices=["protocol","stockfish"])
+    args=parser.parse_args()
+    globals()[args.gate]()

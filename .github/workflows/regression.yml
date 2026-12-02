@@ -1,43 +1,35 @@
-name: Semantic Chess regression
+name: Semantic Chess validation
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   regression:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -v
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check browser scripts
+      - run: python -m pip install -r requirements.txt
+      - name: Install validation-only dependencies
         run: |
-          python -c "from pathlib import Path; s=Path('web/index.html').read_text(); Path('/tmp/semantic-client.js').write_text(s.split('<script>')[1].split('</script>')[0])"
-          node --check /tmp/semantic-client.js
-          cp web/board3d.js /tmp/semantic-board.mjs
-          node --check /tmp/semantic-board.mjs
-          node --check web/geography.js
-          node --check web/journey.mjs
-          node --test browser-tests/geography.test.cjs browser-tests/journey.test.mjs
-      - name: Install browser test runner
-        run: |
-          npm install --no-save --no-package-lock playwright@1.51.1
+          sudo apt-get update
+          sudo apt-get install -y stockfish
+          echo "STOCKFISH_PATH=/usr/games/stockfish" >> "$GITHUB_ENV"
+          npm install --no-save --no-package-lock playwright@1.51.1 three@0.185.1
           npx playwright install --with-deps chromium
-      - name: Run browser smoke tests
-        run: |
-          export SEMANTIC_SAVE_PATH="$RUNNER_TEMP/semantic-browser-save.json"
-          python serve.py > "$RUNNER_TEMP/semantic-server.log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8766/api/state > /dev/null; then break; fi
-            sleep 1
-          done
-          node browser-tests/smoke.cjs
+      - name: Run full validation harness
+        run: python validate.py --profile full --out "$RUNNER_TEMP/semantic-validation"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/semantic-validation
+          if-no-files-found: warn

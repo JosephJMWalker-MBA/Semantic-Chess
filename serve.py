@@ -41,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            if self.headers.get("Origin") not in (None,"http://127.0.0.1:8766"):
+            if self.headers.get("Origin") not in (None,f"http://127.0.0.1:{self.server.server_port}"):
                 raise ValueError("Invalid origin")
             n=int(self.headers.get("Content-Length","0"))
             limit=MAX_RECORD_BYTES if self.path=='/api/import' else 1024
@@ -98,5 +98,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__=="__main__":
     session=Session(os.environ.get("SEMANTIC_SAVE_PATH") or ROOT/".semantic-chess"/"session.json")
-    print("Semantic Chess: http://127.0.0.1:8766")
-    HTTPServer(("127.0.0.1",8766),Handler).serve_forever()
+    port=int(os.environ.get("SEMANTIC_PORT","8766"))
+    with HTTPServer(("127.0.0.1",port),Handler) as server:
+        print(f"Semantic Chess: http://127.0.0.1:{server.server_port}",flush=True)
+        server.serve_forever()

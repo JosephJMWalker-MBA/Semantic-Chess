@@ -45,3 +45,6 @@ Open Game library to save or resume exact game snapshots, or import a previously
 
 ## v1.0-rc1 — descriptive game reports
 Open Game report during live play or Report beside an archive snapshot. Compare both allegiances' journeys, distinct landing locations, captures, checks, original minor-piece development, material and promotions. A material-balance timeline uses conventional piece values, not Stockfish evaluation. Reports are read-only and export as versioned JSON tied to the exact canonical record SHA-256. An archived report does not resume or alter the current game. No intelligence score, territory-control claim, learning-effect claim, or engine move-quality assessment is implied. Restart the server for the new route. Release candidate only: full regression and physical 3D, microphone and Stockfish playtesting must be recorded before a stable 1.0 claim.
+
+## Validation harness
+See [VALIDATION.md](VALIDATION.md). Run `python3 validate.py --profile full` after installing validation dependencies. Evidence includes per-gate logs, screenshots and a commit-bound JSON summary. Test servers are disposable and isolated from the player save. Stable release admission remains manual.

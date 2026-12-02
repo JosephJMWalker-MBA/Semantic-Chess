@@ -33,3 +33,6 @@ Durable local snapshot library, automatic archival before replacing games with m
 
 ## v1.0-rc1 cycle
 Read-only descriptive game reports for live and archived records, material balance timeline, transparent definitions and reproducible JSON exports. Stable 1.0 admission requires full regression plus recorded physical WebGL, voice and Stockfish acceptance. Research metrics are descriptive; no intelligence or learning claims.
+
+## Validation harness
+Ten automated gates and five physical acceptance gates documented in VALIDATION.md. Full automated evidence and reviewed physical acceptance are required before stable v1.0; no automatic release promotion.

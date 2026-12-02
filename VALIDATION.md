@@ -1,0 +1,46 @@
+# Semantic Chess validation contract v1
+
+## Invocation
+
+From a clean checkout, stop nothing: the harness starts disposable loopback servers on OS-assigned ports and never opens the player's save. Install Python requirements, Node 22, Stockfish (set STOCKFISH_PATH if needed), and validation-only browser packages:
+
+```sh
+python3 -m pip install -r requirements.txt
+npm install --no-save --no-package-lock playwright@1.51.1 three@0.185.1
+npx playwright install chromium
+python3 validate.py --profile full
+```
+
+On Linux install browser system dependencies with `npx playwright install --with-deps chromium`. `--profile core` omits engine and browser gates and cannot support a full release. Evidence defaults to ignored validation-results/<timestamp>; --out accepts a new directory only. CI uploads evidence even when a gate fails. Missing dependencies fail their gate, not silently pass.
+
+## Automated gates
+
+| ID | Required evidence |
+|---|---|
+| G01 | Existing Python unit regressions, including all promotions, en passant, castling, storage faults, archive integrity, reports and legacy saves |
+| G02 | 256 seeded lotteries and 16 deterministic paired games (up to 100 plies per pair), canonical legality, identities, fixed layouts, replay, automatic termination |
+| G03–04 | Client and 3D module syntax |
+| G05 | Geography selection and motion-plan tests |
+| G06 | HTTP invalid move/origin/stale revision, read-only review/report, invalid import, archive restoration |
+| G07 | Real Stockfish UCI over HTTP, both allegiances, turn enforcement, undo |
+| G08 | Existing full 2D browser interaction suite |
+| G09 | Typed voice-command parser and explicit confirmation, hidden flags, compact viewport |
+| G10 | Real Three.js software-WebGL initialization, controller move, view continuity, context-loss fallback, screenshots |
+
+The oracle in G02 is python-chess, the same rules library used in production; this is a differential representation test, not independent chess-engine certification. G10 substitutes a deterministic placeholder flag image and locally serves the exact pinned Three.js package in the test browser; it does not certify CDN availability, physical GPU performance, visual quality, or actual 3D pointer hit-testing. G09 does not certify real speech recognition. The engine test uses the installed Stockfish, not a calibrated strength benchmark.
+
+## Evidence and admission
+
+Each run records commit before and after, tracked worktree cleanliness, environment, profile, per-gate exit codes, times, logs, screenshots and SHA-256 hashes in summary.json. Full automated PASS requires all ten gates to pass against the same clean tracked revision. A core pass is incomplete. No run grants stable release approval automatically. CI setup failure is a blocked run, not successful validation; inspect workflow logs.
+
+Physical acceptance must record commit, device/browser/OS, date, expected and actual observations, evidence paths, and PASS/FAIL/NOT RUN for each item:
+
+| ID | Exercise |
+|---|---|
+| M01 | Physical GPU: orbit, zoom, flip, click piece/destination, capture, castling, promotion, reduced motion, view switch mid-animation; inspect frame pacing and label legibility |
+| M02 | Real microphone: recognized command, incorrect recognition, permission refusal, explicit confirmation, no mutation before confirmation |
+| M03 | Speakers: opponent narration, interruption, no self-recognition, disabled setting |
+| M04 | Local installed Stockfish: both sides, all difficulty settings, interruption and resume |
+| M05 | Real flag artwork: all 64 images render, similar-flag separation, hover/hidden modes, practice image failure recovery |
+
+Record these separately using validation/physical-acceptance.md. Do not mark a manual gate passed from a software screenshot or a code inspection. Stable 1.0 remains on HOLD until full automated pass and reviewed physical evidence. No claims about learning or intelligence follow from validation.
