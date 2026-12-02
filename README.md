@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v0.8: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v0.9: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -22,7 +22,7 @@ Choose Board view → 3D tabletop. The original 2D view remains available withou
 ## v0.4 — durable gameplay
 - The local server autosaves the current game after every successful mutation and resumes it on restart. The default save is .semantic-chess/session.json (ignored by Git); SEMANTIC_SAVE_PATH overrides it. Do not run multiple servers against one save. An invalid save blocks startup without overwriting the file.
 - Undo replays the prior legal history, preserving identities, promotions, captures and flag mapping. In Stockfish mode undo returns to the preceding human turn where possible.
-- Export standard PGN for conventional analysis or versioned JSON for exact semantic replay (layout, seed and moves). JSON import UI is not implemented. Reset replaces the current save; export first to archive. Replay this layout starts a new game with the same seed.
+- Export standard PGN for conventional analysis or versioned JSON for exact semantic replay (layout, seed and moves). JSON import and automatic snapshot archiving are available from v0.9. Replay this layout starts a new game with the same seed.
 - Stockfish presets: Casual skill 2 / 150 ms, Standard skill 10 / 250 ms, Challenge skill 20 / 750 ms. These are not calibrated Elo ratings. Settings apply on new game.
 - Last move blue, selection gold, legal destination green, capture destination amber. Both views use authoritative state.
 - Stale mutations from other tabs are rejected; the client refreshes state before retrying.
@@ -39,3 +39,6 @@ Open World atlas & characters → Practice flags. Identify flags in ten-question
 
 ## v0.8 — animated journeys
 In 3D tabletop mode confirmed moves glide across the board; knights use a higher arc, captured characters shrink away, both castling pieces travel, and promotion replaces the pawn geometry with a brief pulse without replacing its identity. Character labels follow moving pieces. The controller waits for each optional visual transition before requesting a computer reply. Review, undo, resets and view changes snap to authoritative state. Disable Animate journeys or use the operating system's reduced-motion preference. WebGL context loss falls back to 2D. No animation is required for legal play or saves. Pure motion-plan tests cover persistent identity, capture, castling, promotion and discontinuities; physical WebGL playtesting remains outstanding. Restart the server for the new module route.
+
+## v0.9 — game library
+Open Game library to save or resume exact game snapshots, or import a previously exported Semantic Chess JSON record. A game with moves is automatically archived before reset, import or archive resume replaces it. Import validates the full legal move history and exact 64-location bijection before replacing anything. Archive files are local, content-addressed by SHA-256, deduplicated and verified before loading. Corrupt snapshots remain untouched and are counted as unreadable. The default archive directory is .semantic-chess/session.json.archive; back up that directory and session.json separately. No cloud sync, deletion UI or PGN import. Identical snapshots share one entry; library entries are snapshots, not necessarily distinct games. Restoring a computer-due position leaves its next move pending until requested. Restart the server for the new routes.

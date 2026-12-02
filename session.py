@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 from uuid import uuid4
 from semantic import Game
+from archive import Archive
 
 class StaleState(ValueError):
     pass
@@ -13,6 +14,7 @@ class StaleState(ValueError):
 class Session:
     def __init__(self, path):
         self.path = Path(path)
+        self.archive = Archive(self.path.with_name(self.path.name+'.archive'))
         self.revision = uuid4().hex
         if self.path.exists():
             try:
@@ -45,6 +47,26 @@ class Session:
             raise StaleState("Game changed; return to live play and retry.")
         game = self.game.at_ply(ply)
         return dict(game.state(), revision=self.revision, roster=game.roster(), review_ply=ply)
+
+    def require_revision(self,revision):
+        if revision != self.revision:
+            raise StaleState("Game changed in another request; refreshed state. Retry your move.")
+
+    def archive_current(self, revision):
+        self.require_revision(revision)
+        uid=self.archive.save(self.game)
+        return dict(id=uid, **self.archive.listing())
+
+    def replace_game(self,revision,operation):
+        self.require_revision(revision)
+        # Validate candidate first. Preserve outgoing history before replacing live state.
+        candidate=operation(deepcopy(self.game))
+        if self.game.history:
+            self.archive.save(self.game)
+        self._save(candidate)
+        self.game=candidate
+        self.revision=uuid4().hex
+        return self.state()
 
     def transact(self, revision, operation):
         if revision != self.revision:

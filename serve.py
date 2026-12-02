@@ -5,6 +5,7 @@ import json
 import os
 from semantic import Game
 from session import Session, StaleState
+from archive import MAX_RECORD_BYTES
 from opponent import computer_move, engine_path
 
 ROOT=Path(__file__).parent
@@ -25,6 +26,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=="/api/state":
             self.reply(200,session.state())
+        elif self.path=="/api/archive":
+            self.reply(200,session.archive.listing())
         elif self.path=="/api/export/json":
             data=json.dumps(session.game.record(),indent=2).encode()
             self.reply(200,data,"application/json; charset=utf-8","semantic-chess.json")
@@ -41,13 +44,23 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Origin") not in (None,"http://127.0.0.1:8766"):
                 raise ValueError("Invalid origin")
             n=int(self.headers.get("Content-Length","0"))
-            if not 0<n<=1024:
+            limit=MAX_RECORD_BYTES if self.path=='/api/import' else 1024
+            if not 0<n<=limit:
                 raise ValueError("Invalid body size")
             data=json.loads(self.rfile.read(n))
             if not isinstance(data,dict):
                 raise ValueError("Expected JSON object")
             if self.path=="/api/review":
                 self.reply(200,session.review(data.get("revision"),data.get("ply")))
+                return
+            if self.path=="/api/archive/save":
+                self.reply(200,session.archive_current(data.get("revision")))
+                return
+            if self.path=="/api/archive/load":
+                self.reply(200,session.replace_game(data.get("revision"),lambda _:session.archive.read(data.get("id"))))
+                return
+            if self.path=="/api/import":
+                self.reply(200,session.replace_game(data.get("revision"),lambda _:Game.from_record(data.get("record"))))
                 return
             def operation(game):
                 if self.path=="/api/reset":
@@ -71,13 +84,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.path not in ("/api/reset","/api/undo","/api/move","/api/computer"):
                 self.reply(404,{"error":"Not found"})
                 return
-            self.reply(200,session.transact(data.get("revision"),operation))
+            mutate=session.replace_game if self.path=="/api/reset" else session.transact
+            self.reply(200,mutate(data.get("revision"),operation))
         except StaleState as e:
             self.reply(409,{"error":str(e),"state":session.state()})
         except (ValueError,KeyError,TypeError) as e:
             self.reply(400,{"error":str(e)})
         except OSError:
-            self.reply(500,{"error":"Could not save game; previous state retained."})
+            self.reply(500,{"error":"Could not access local game storage; previous live state retained."})
 
 if __name__=="__main__":
     session=Session(os.environ.get("SEMANTIC_SAVE_PATH") or ROOT/".semantic-chess"/"session.json")

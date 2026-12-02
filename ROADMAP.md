@@ -27,3 +27,6 @@ Independent flag recognition practice with local progress, similar-flag distract
 
 ## v0.8 cycle
 Corrected final-score transition in flag practice, added presentation-only 3D journey animation and pure snapshot motion-plan tests. Follow-up: real GPU/browser rendering validation and polish before expanding the animation system.
+
+## v0.9 cycle
+Durable local snapshot library, automatic archival before replacing games with moves, validated JSON import, content-addressed integrity and browser round-trip checks. No external sync or game-format change. Next: post-game descriptive reports and physical WebGL validation.
