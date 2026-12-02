@@ -1,4 +1,4 @@
-# Semantic Chess validation contract v1
+# Semantic Chess validation contract v3
 
 ## Invocation
 
@@ -25,9 +25,9 @@ On Linux install browser system dependencies with `npx playwright install --with
 | G07 | Real Stockfish UCI over HTTP, both allegiances, turn enforcement, undo |
 | G08 | Existing full 2D browser interaction suite |
 | G09 | Typed voice-command parser and explicit confirmation, hidden flags, compact viewport |
-| G10 | Real Three.js software-WebGL initialization, controller move, view continuity, context-loss fallback, screenshots |
+| G10 | Real Three.js software-WebGL initialization, canvas-pointer selection and moves, capture, castling, promotion, animation interruption, reduced motion, context-loss fallback, screenshots |
 
-The oracle in G02 is python-chess, the same rules library used in production; this is a differential representation test, not independent chess-engine certification. G10 substitutes a deterministic placeholder flag image and locally serves the exact pinned Three.js package in the test browser; it does not certify CDN availability, physical GPU performance, visual quality, or actual 3D pointer hit-testing. G09 does not certify real speech recognition. The engine test uses the installed Stockfish, not a calibrated strength benchmark.
+The oracle in G02 is python-chess, the same rules library used in production; this is a differential representation test, not independent chess-engine certification. G10 substitutes a deterministic placeholder flag image and locally serves the exact pinned Three.js package in the test browser; it does not certify CDN availability, physical GPU performance, or visual quality. Canvas raycasting is exercised with overhead-camera pointer events; arbitrary camera angles and touch gestures remain physical acceptance. G09 does not certify real speech recognition. The engine test uses the installed Stockfish, not a calibrated strength benchmark.
 
 ## Evidence and admission
 
@@ -47,3 +47,6 @@ Record these separately using validation/physical-acceptance.md. Do not mark a m
 
 ## Evidence verification v2
 Run `python3 -m validation.evidence validation-results/<run-directory> --commit <expected-sha>` on a completed full bundle. CI invokes the same verifier before success. It checks exact gate inventory, full-profile success, unchanged commit, clean tracked and nonignored untracked files, required logs/screenshots, complete file inventory and hashes, and all manual gates remaining NOT RUN. Core evidence cannot pass this verifier. This detects missing or changed artifacts against the manifest; it is not a digital signature or proof against an actor rewriting both manifest and artifacts. Historical schema-1 bundles remain historical evidence, not v2-admitted bundles. Use the default ignored output or a directory outside the checkout. No player saves are touched.
+
+## Validation v3 — actual canvas interaction
+G10 clicks projected character/location label centers through the pointer-transparent overlay into the real canvas raycaster. It asserts hover identification, selection without mutation, normal move and capture, exact identity destinations after castling and promotion, cancellation by view switch during the travel status transition, reduced-motion completion, and context-loss state preservation. Fixture histories are imported through the actual API in a disposable save. New required screenshots: webgl-capture.png, webgl-castling.png, webgl-promotion.png. Evidence schema 3 prevents a schema-2 bundle from silently satisfying the expanded gate. Tests check final state and synchronization, not frame-by-frame visual fidelity; actual artwork, physical GPU, orbit/zoom/touch and voice remain manual.

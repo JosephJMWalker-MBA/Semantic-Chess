@@ -14,7 +14,7 @@ class EvidenceTests(unittest.TestCase):
         names={g+".log" for g in GATES}|{g+"-server.log" for g in GATES[5:]}|set(SCREENSHOTS)|{"client.js","board3d.mjs"}
         for name in names:
             (self.root/name).write_bytes(b"\x89PNG\r\n\x1a\n" if name in SCREENSHOTS else b"test fixture")
-        self.summary=dict(schema=2,commit="a"*40,commit_after="a"*40,tracked_dirty=False,tracked_dirty_after=False,
+        self.summary=dict(schema=3,commit="a"*40,commit_after="a"*40,tracked_dirty=False,tracked_dirty_after=False,
             untracked_dirty=False,untracked_dirty_after=False,profile="full",automated_status="PASS",stable_release_admitted=False,
             gates=[dict(id=g,status="PASS",exit_code=0) for g in GATES],
             manual_gates=[dict(id=g,status="NOT_RUN") for g in MANUAL],

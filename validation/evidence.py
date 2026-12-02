@@ -10,14 +10,14 @@ GATES=("G01-python","G02-invariants","G03-client-syntax","G04-webgl-syntax",
        "G05-js-tests","G06-http","G07-stockfish","G08-browser","G09-commands-mobile","G10-webgl")
 MANUAL=("M01-physical-gpu","M02-real-microphone","M03-speaker-narration",
         "M04-local-stockfish","M05-flag-artwork")
-SCREENSHOTS=("mobile-2d.png","webgl-before.png","webgl-after.png")
+SCREENSHOTS=("mobile-2d.png","webgl-before.png","webgl-after.png","webgl-capture.png","webgl-castling.png","webgl-promotion.png")
 
 def verify(directory,expected_commit=None):
     root=Path(directory).resolve()
     summary=json.loads((root/"summary.json").read_text())
     def require(condition,message):
         if not condition:raise ValueError(message)
-    require(summary["schema"]==2,"Unsupported evidence schema")
+    require(summary["schema"]==3,"Unsupported evidence schema")
     commit=summary["commit"]
     require(isinstance(commit,str) and re.fullmatch(r"[0-9a-f]{40}",commit),"Invalid commit")
     require(commit==summary["commit_after"],"Commit changed during execution")

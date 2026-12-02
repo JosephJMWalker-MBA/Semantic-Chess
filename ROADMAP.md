@@ -38,3 +38,5 @@ Read-only descriptive game reports for live and archived records, material balan
 Ten automated gates and five physical acceptance gates documented in VALIDATION.md. Full automated evidence and reviewed physical acceptance are required before stable v1.0; no automatic release promotion.
 
 Validation v2 adds independent evidence verification and negative tests; stable release still requires reviewed physical acceptance.
+
+Validation v3 expands G10 to real canvas pointer picking, captures, castling, promotion, interrupted animation, reduced motion and context-loss continuity. No stable-release claim until new evidence passes.

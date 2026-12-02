@@ -40,32 +40,105 @@ const mode=process.argv[2];
    const box=await page.locator('#board').boundingBox();assert(box.width<=390&&Math.abs(box.width-box.height)<3);
    await page.screenshot({path:path.join(evidence,'mobile-2d.png'),fullPage:true});
   }else if(mode==='webgl'){
-   await page.locator('#boardView').selectOption('3d');
-   await page.waitForFunction(()=>document.querySelector('#viewStatus').textContent==='3D tabletop active',null,{timeout:25000});
+   async function enter3d(){
+    await page.locator('#boardView').selectOption('3d');
+    await page.waitForFunction(()=>document.querySelector('#viewStatus').textContent==='3D tabletop active',null,{timeout:25000});
+    await page.locator('#top3d').click();
+    await page.locator('#threeCanvas').scrollIntoViewIfNeeded();
+   }
+   const character=id=>page.locator('#threeLabels .character[data-character-id="'+id+'"]');
+   const country=square=>page.locator('#threeLabels .country[data-square="'+square+'"]');
+   async function clickSquare(square){
+    // The rendered overlay supplies screen coordinates, not a synthetic move.
+    // A genuine browser pointer must pass through it to the canvas raycaster.
+    const label=page.locator('#threeLabels .character[data-square="'+square+'"]');
+    const target=await label.count()?label:country(square);
+    const box=await target.boundingBox();assert(box,'Visible projected label for '+square);
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    await page.mouse.move(x,y);
+    assert.match(await page.locator('#threeInfo').textContent(),new RegExp('(?:^| · )'+square+'(?: · |$)'),'Raycast hover must identify '+square);
+    await page.mouse.click(x,y);
+   }
+   async function waitMove(uci,ply,turn){
+    await page.waitForFunction(({ply,turn})=>document.querySelector('#activeSettings').textContent.includes(ply+' plies')&&document.querySelector('#status').textContent.includes(turn+' to move'),{ply,turn});
+    const s=await get();assert.equal(s.history.length,ply);assert.equal(s.history.at(-1).uci,uci);return s;
+   }
+   async function move3d(uci,ply,turn){
+    await clickSquare(uci.slice(0,2));await clickSquare(uci.slice(2,4));return waitMove(uci,ply,turn);
+   }
+   async function fixture(moves){
+    const current=await get();
+    const record=await (await page.request.get(base+'/api/export/json')).json();
+    const response=await page.request.post(base+'/api/import',{data:{revision:current.revision,record:{...record,moves}}});
+    assert.equal(response.status(),200,await response.text());
+    await page.reload();await page.locator('#board .tile').first().waitFor();await enter3d();
+   }
+   await enter3d();
    assert.equal(await page.locator('#threeLabels .character').count(),32);
-   await page.locator('#top3d').click();
    await page.screenshot({path:path.join(evidence,'webgl-before.png')});
-   // Move via the shared command controller while the actual 3D view is active.
-   await page.locator('#command').fill('Eva to e4');await page.locator('#voiceform button').click();
-   await page.locator('#confirm').click();
-   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('black to move'));
-   assert.equal((await get()).history[0].uci,'e2e4');
-   assert.equal(await page.locator('#threeLabels .character').count(),32);
+   await clickSquare('e2');
+   assert.equal((await get()).history.length,0,'Selecting a character must not commit a move');
+   assert.equal(await page.locator('#board [data-square="e2"]').evaluate(el=>el.classList.contains('selected')),true);
+   await clickSquare('e4');await waitMove('e2e4',1,'black');
+   assert.equal(await character('e2').getAttribute('data-square'),'e4');
    await page.screenshot({path:path.join(evidence,'webgl-after.png')});
+   await move3d('d7d5',2,'white');
+   await move3d('e4d5',3,'black');
+   assert.equal(await character('e2').getAttribute('data-square'),'d5');
+   assert.equal(await character('d7').count(),0);
+   assert.equal(await page.locator('#threeLabels .character').count(),31);
+   await page.screenshot({path:path.join(evidence,'webgl-capture.png')});
+   // Deterministically interrupt the animation at the status transition,
+   // rather than depend on test-runner timing inside a 440 ms interval.
+   await page.evaluate(()=>{
+    window.__validationInterrupted=false;
+    const status=document.querySelector('#status');
+    const observer=new MutationObserver(()=>{
+     if(!status.textContent.includes('is traveling'))return;
+     observer.disconnect();window.__validationInterrupted=true;
+     const select=document.querySelector('#boardView');
+     select.value='2d';select.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    observer.observe(status,{childList:true,characterData:true,subtree:true});
+   });
+   await clickSquare('g8');await clickSquare('f6');await waitMove('g8f6',4,'white');
+   assert.equal(await page.evaluate(()=>window.__validationInterrupted),true);
+   await page.locator('#board [data-square="f6"] .token').waitFor({state:'visible'});
+   assert.equal(await page.locator('#boardView').inputValue(),'2d');
+   await enter3d();
+   assert.equal(await character('g8').getAttribute('data-square'),'f6');
+   // Castling: both persistent characters must land in their final squares.
+   await fixture(['e2e4','e7e5','g1f3','b8c6','f1c4','g8f6']);
+   await move3d('e1g1',7,'black');
+   assert.equal(await character('e1').getAttribute('data-square'),'g1');
+   assert.equal(await character('h1').getAttribute('data-square'),'f1');
+   await page.screenshot({path:path.join(evidence,'webgl-castling.png')});
+   // Promotion: choose a queen in the actual promotion prompt.
+   await fixture(['a2a4','h7h5','a4a5','h5h4','a5a6','h4h3','a6b7','h3g2']);
+   page.once('dialog',d=>d.accept('q'));
+   await move3d('b7a8q',9,'black');
+   assert.equal(await character('a2').getAttribute('data-square'),'a8');
+   assert.match(await character('a2').textContent(),/Alice ★/);
+   assert.equal((await get()).squares.find(s=>s.square==='a8').piece.capability,'queen');
+   await page.screenshot({path:path.join(evidence,'webgl-promotion.png')});
+   // Reduced motion still commits and synchronizes. Use a legal black move.
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await clickSquare('e7');await clickSquare('e6');await waitMove('e7e6',10,'white');
+   assert.equal(await character('e7').getAttribute('data-square'),'e6');
    await page.locator('#flip3d').click();
    await page.locator('#boardView').selectOption('2d');
-   await page.locator('#board [data-square="e4"] .token').waitFor();
-   assert.equal((await get()).history.length,1);
+   await page.locator('#board [data-square="a8"] .token').waitFor();
+   const final=await get();assert.equal(final.history.length,10);
+   await enter3d();
    // Force genuine browser context loss and verify graceful fallback.
-   await page.locator('#boardView').selectOption('3d');
-   await page.waitForFunction(()=>document.querySelector('#viewStatus').textContent==='3D tabletop active');
    await page.locator('#threeCanvas').evaluate(c=>{
     const gl=c.getContext('webgl2');const ext=gl?.getExtension('WEBGL_lose_context');
     if(!ext)throw Error('No WebGL context loss extension');
     ext.loseContext();
    });
    await page.waitForFunction(()=>document.querySelector('#boardView').value==='2d');
-   assert.equal((await get()).history.length,1);
+   assert.deepEqual(await get(),final);
+   console.log('WebGL pointer selection, normal move, capture, interrupted journey, castling, promotion, reduced motion and context loss passed');
   }else throw Error('Unknown test mode');
   assert.deepEqual(errors,[]);
   console.log(mode+' acceptance passed');

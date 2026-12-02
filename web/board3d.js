@@ -90,7 +90,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  }
  function removePiece(entry){scene.remove(entry.group);entry.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
  function makeLabel(text,kind,square,height,id=null){
-  const el=document.createElement('span');el.className='label3d '+kind;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height,id});
+  const el=document.createElement('span');el.className='label3d '+kind;el.dataset.square=square;if(id)el.dataset.characterId=id;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height,id});
  }
  function update(next,selection,flags,labelMode,located=null){
   cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;hover=null;
