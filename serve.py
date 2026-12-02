@@ -53,6 +53,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/api/review":
                 self.reply(200,session.review(data.get("revision"),data.get("ply")))
                 return
+            if self.path=="/api/report":
+                self.reply(200,session.report(data.get("revision"),data.get("archive_id")))
+                return
             if self.path=="/api/archive/save":
                 self.reply(200,session.archive_current(data.get("revision")))
                 return

@@ -78,7 +78,33 @@ main{max-width:none}section{grid-template-columns:minmax(0,1fr) minmax(220px,300
 .archive-row small{display:block;color:#c4c6ce;line-height:1.45}
 #archiveStatus{min-height:1.5em;color:#e8d5ab;overflow-wrap:anywhere}
 .archive-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-</style><main><h1>Semantic Chess</h1><p>Same game. Same mathematics. Different ontology.</p><div id="status" role="status"></div><section><div class="board-column"><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div><aside><div class="controls"><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish</option></select></label><label>Play as <select id="humanSide"><option value="white">White</option><option value="black">Black</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="mode">Traditional board</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead camera</button><button class="action" id="home3d" hidden>Reset camera</button><label id="motionControl" hidden><input type="checkbox" id="journeyMotion" checked> Animate journeys</label><div id="viewStatus" role="status"></div><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label></div><div id="seed"></div><div id="activeSettings"></div><div class="game-tools"><button class="action" id="undo">Undo</button><button class="action" id="sameSeed">Replay this layout</button><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a><button class="action" id="openArchive" type="button">Game library</button></div><h2>Voice control</h2><label><input type="checkbox" id="narrate"> Narrate computer moves</label><button class="action" id="listen">🎙 Listen</button><div id="heard" role="status"></div><form id="voiceform"><label for="command">Command preview (e.g. Eva to Japan)</label><input id="command" autocomplete="off"><button class="action" type="submit">Preview move</button></form><button class="action" id="confirm" disabled>Confirm move</button><button class="action" id="retry" hidden>Retry computer move</button><details class="atlas-panel" open><summary>World atlas &amp; characters</summary><button class="action" id="flagPractice" type="button">Practice flags</button><label for="atlas">Locate a country</label><select id="atlas"><option value="">Choose a location…</option></select><label for="roster">Character passport</label><select id="roster"><option value="">Choose a character…</option></select><div id="characterCard" aria-live="polite">Explore a character's current capability, journeys and captures.</div></details><h2>World history</h2><ol id="log"></ol><small>Flags supplied by FlagCDN; internet required for flag artwork.</small></aside></section></main>
+
+#reportDialog{width:min(94vw,780px);max-height:90dvh;overflow:auto;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}
+#reportDialog::backdrop{background:#080b10bb}
+.report-table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+.report-table th,.report-table td{padding:8px 6px;border-bottom:1px solid #4d5667;text-align:right}
+.report-table th:first-child,.report-table td:first-child{text-align:left}
+.report-table th{color:#e6d4ac}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.report-block{background:#171c25;padding:12px;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.report-block h3{margin:0 0 8px;font-size:15px}
+.report-block p{font-size:13px;line-height:1.5;margin:5px 0}
+#reportChart{width:100%;height:auto;display:block;background:#151923;border-radius:8px}
+#reportStatus{min-height:1.5em;color:#e8d5ab}
+@media(max-width:480px){.report-grid{grid-template-columns:1fr}.report-table{font-size:12px}}
+</style><main><h1>Semantic Chess</h1><p>Same game. Same mathematics. Different ontology.</p><div id="status" role="status"></div><section><div class="board-column"><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div><aside><div class="controls"><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish</option></select></label><label>Play as <select id="humanSide"><option value="white">White</option><option value="black">Black</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="mode">Traditional board</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead camera</button><button class="action" id="home3d" hidden>Reset camera</button><label id="motionControl" hidden><input type="checkbox" id="journeyMotion" checked> Animate journeys</label><div id="viewStatus" role="status"></div><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label></div><div id="seed"></div><div id="activeSettings"></div><div class="game-tools"><button class="action" id="undo">Undo</button><button class="action" id="sameSeed">Replay this layout</button><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a><button class="action" id="openArchive" type="button">Game library</button><button class="action" id="openReport" type="button">Game report</button></div><h2>Voice control</h2><label><input type="checkbox" id="narrate"> Narrate computer moves</label><button class="action" id="listen">🎙 Listen</button><div id="heard" role="status"></div><form id="voiceform"><label for="command">Command preview (e.g. Eva to Japan)</label><input id="command" autocomplete="off"><button class="action" type="submit">Preview move</button></form><button class="action" id="confirm" disabled>Confirm move</button><button class="action" id="retry" hidden>Retry computer move</button><details class="atlas-panel" open><summary>World atlas &amp; characters</summary><button class="action" id="flagPractice" type="button">Practice flags</button><label for="atlas">Locate a country</label><select id="atlas"><option value="">Choose a location…</option></select><label for="roster">Character passport</label><select id="roster"><option value="">Choose a character…</option></select><div id="characterCard" aria-live="polite">Explore a character's current capability, journeys and captures.</div></details><h2>World history</h2><ol id="log"></ol><small>Flags supplied by FlagCDN; internet required for flag artwork.</small></aside></section></main>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+ <div class="quiz-head"><h2 id="reportTitle">Game report</h2><button class="action" id="reportClose" type="button">Close</button></div>
+ <p id="reportStatus" role="status"></p><div id="reportBody" hidden>
+ <table class="report-table"><thead><tr><th scope="col">Activity</th><th scope="col">White</th><th scope="col">Black</th></tr></thead><tbody id="reportRows"></tbody></table>
+ <h3>Material balance</h3><svg id="reportChart" viewBox="0 0 600 180" role="img" aria-label="White minus Black material balance over the game"></svg>
+ <p>Positive values favor White in material only; negative values favor Black. This is not engine evaluation.</p>
+ <div id="reportSides" class="report-grid"></div>
+ <h3>Self-actualizations</h3><div id="reportPromotions"></div>
+ <details><summary>Metric definitions and provenance</summary><div id="reportDefinitions"></div></details>
+ <div class="archive-tools"><button class="action" id="reportExport" type="button">Export report JSON</button></div>
+ </div>
+</dialog>
 <dialog id="archiveDialog" aria-labelledby="archiveTitle">
  <div class="quiz-head"><h2 id="archiveTitle">Game library</h2><button class="action" id="archiveClose" type="button">Close</button></div>
  <p>Save exact game snapshots, including flag layout and character histories. Games with moves are automatically archived before replacement.</p>
@@ -286,7 +312,7 @@ function displayArchive(data){
   const info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');
   title.textContent=(item.result==='*'?'In progress':item.result)+' · '+item.plies+' plies';
   detail.textContent=new Date(item.saved_at).toLocaleString()+' · '+(item.opponent==='stockfish'?'Stockfish / '+item.human_side:'Two players')+' · Seed '+item.seed;
-  info.append(title,detail);const load=document.createElement('button');load.type='button';load.className='action';load.textContent='Resume';load.dataset.archiveId=item.id;load.onclick=()=>restoreArchive('/api/archive/load',{id:item.id});row.append(info,load);archiveList.append(row);
+  info.append(title,detail);const load=document.createElement('button');load.type='button';load.className='action';load.textContent='Resume';load.dataset.archiveId=item.id;load.onclick=()=>restoreArchive('/api/archive/load',{id:item.id});const reportButton=document.createElement('button');reportButton.type='button';reportButton.className='action';reportButton.textContent='Report';reportButton.dataset.reportId=item.id;reportButton.onclick=()=>{if(!archiveBusy){archiveDialog.close();openReport(item.id)}};const actions=document.createElement('div');actions.className='archive-tools';actions.append(reportButton,load);row.append(info,actions);archiveList.append(row);
  }
  if(!data.entries.length)archiveList.textContent='No archived games yet.';
  archiveStatus.textContent=data.entries.length+' saved snapshots'+(data.unreadable?' · '+data.unreadable+' unreadable files preserved':'');
@@ -319,6 +345,60 @@ archiveFile.onchange=async()=>{
  if(!file||archiveBusy||busy)return;
  try{if(file.size>500*1024)throw Error('Game file exceeds 500 KiB.');const record=JSON.parse(await file.text());await restoreArchive('/api/import',{record})}
  catch(e){archiveStatus.textContent=e.message}
+};
+const reportDialog=document.querySelector('#reportDialog'), reportStatus=document.querySelector('#reportStatus'), reportBody=document.querySelector('#reportBody');
+let reportData=null, reportSerial=0;
+function addText(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function drawReportChart(points){
+ const svg=document.querySelector('#reportChart');svg.replaceChildren();
+ const ns='http://www.w3.org/2000/svg',make=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el};
+ const max=Math.max(5,...points.map(p=>Math.abs(p.balance))),last=Math.max(1,points.at(-1).ply);
+ const x=p=>32+552*p/last,y=v=>90-68*v/max;
+ for(const v of [max,0,-max]){
+  make('line',{x1:32,x2:584,y1:y(v),y2:y(v),stroke:'#556174','stroke-dasharray':v===0?'none':'3 4'});
+  const label=make('text',{x:4,y:y(v)+4,fill:'#c4c6ce','font-size':10});label.textContent=(v>0?'+':'')+v;
+ }
+ make('polyline',{points:points.map(p=>x(p.ply)+','+y(p.balance)).join(' '),fill:'none',stroke:'#e6bd70','stroke-width':2.5,'stroke-linejoin':'round'});
+ make('circle',{cx:x(points.at(-1).ply),cy:y(points.at(-1).balance),r:3,fill:'#e6bd70'});
+ const start=make('text',{x:32,y:172,fill:'#c4c6ce','font-size':11});start.textContent='Start';
+ const end=make('text',{x:584,y:172,fill:'#c4c6ce','font-size':11,'text-anchor':'end'});end.textContent=points.at(-1).ply+' plies';
+ svg.setAttribute('aria-label','Material balance, White minus Black: starts at zero, ends at '+points.at(-1).balance+' after '+points.at(-1).ply+' plies');
+}
+function displayReport(data){
+ reportData=data;reportStatus.textContent=(data.result==='*'?'In progress':data.result+' · '+data.termination)+' · '+data.plies+' plies · Seed '+data.seed;
+ const rows=document.querySelector('#reportRows');rows.replaceChildren();
+ for(const [key,label] of [['plies','Turns taken'],['journeys','Character journeys'],['characters_moved','Characters moved (of 16)'],['distinct_destinations','Distinct destinations'],['captures','Captures'],['checks','Checks delivered'],['castles','Castling moves'],['minor_developed','Original minor pieces moved (of 4)'],['active_characters','Characters remaining'],['remaining_material','Remaining material'],['promotions','Self-actualizations']]){
+  const tr=document.createElement('tr'),th=addText(tr,'th',label);th.scope='row';addText(tr,'td',data.sides.white[key]);addText(tr,'td',data.sides.black[key]);rows.append(tr);
+ }
+ drawReportChart(data.material_timeline);
+ const sides=document.querySelector('#reportSides');sides.replaceChildren();
+ for(const name of ['white','black']){
+  const metric=data.sides[name],block=document.createElement('div');block.className='report-block';
+  addText(block,'h3',name==='white'?'White journeys':'Black journeys');
+  addText(block,'p','Most traveled: '+(metric.most_traveled.map(p=>p.name+' ('+p.journeys+')').join(', ')||'None yet'));
+  addText(block,'p','Most visited: '+(metric.destinations.slice(0,5).map(p=>p.location+' ('+p.count+')').join(', ')||'None yet'));
+  sides.append(block);
+ }
+ const promotions=document.querySelector('#reportPromotions');promotions.replaceChildren();
+ if(!data.promotions.length)addText(promotions,'p','No self-actualizations in this record.');
+ for(const p of data.promotions)addText(promotions,'p','Ply '+p.ply+' · '+p.name+' in '+p.location+' → '+p.capability+' capability');
+ const definitions=document.querySelector('#reportDefinitions');definitions.replaceChildren();
+ for(const definition of Object.values(data.definitions))addText(definitions,'p',definition);
+ addText(definitions,'p','Report schema v'+data.version+' · Record SHA-256: '+data.record_sha256);
+ reportBody.hidden=false;
+}
+async function openReport(archiveId=null){
+ if(!state||busy||reviewState||reportDialog.open)return;
+ const serial=++reportSerial;reportData=null;reportBody.hidden=true;reportStatus.textContent='Analyzing recorded moves…';reportDialog.showModal();
+ try{const data=await request('/api/report',archiveId?{archive_id:archiveId}:{});if(serial===reportSerial&&reportDialog.open)displayReport(data)}
+ catch(e){if(serial===reportSerial&&reportDialog.open)reportStatus.textContent=e.message}
+}
+document.querySelector('#openReport').onclick=()=>openReport();
+document.querySelector('#reportClose').onclick=()=>reportDialog.close();
+reportDialog.addEventListener('close',()=>{reportSerial++;reportData=null});
+document.querySelector('#reportExport').onclick=()=>{
+ if(!reportData)return;const url=URL.createObjectURL(new Blob([JSON.stringify(reportData,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='semantic-report-'+reportData.record_sha256.slice(0,12)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 const practice=window.SemanticGeography?.attach(document.querySelector('#geographyDialog'),()=>state.squares,()=>!!state&&!busy);
 document.querySelector('#flagPractice').disabled=!practice;

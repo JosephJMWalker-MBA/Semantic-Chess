@@ -52,6 +52,11 @@ class Session:
         if revision != self.revision:
             raise StaleState("Game changed in another request; refreshed state. Retry your move.")
 
+    def report(self, revision, archive_id=None):
+        from report import build_report
+        self.require_revision(revision)
+        return build_report(self.archive.read(archive_id) if archive_id is not None else self.game)
+
     def archive_current(self, revision):
         self.require_revision(revision)
         uid=self.archive.save(self.game)

@@ -30,3 +30,6 @@ Corrected final-score transition in flag practice, added presentation-only 3D jo
 
 ## v0.9 cycle
 Durable local snapshot library, automatic archival before replacing games with moves, validated JSON import, content-addressed integrity and browser round-trip checks. No external sync or game-format change. Next: post-game descriptive reports and physical WebGL validation.
+
+## v1.0-rc1 cycle
+Read-only descriptive game reports for live and archived records, material balance timeline, transparent definitions and reproducible JSON exports. Stable 1.0 admission requires full regression plus recorded physical WebGL, voice and Stockfish acceptance. Research metrics are descriptive; no intelligence or learning claims.

@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v0.9: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.0-rc1: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -42,3 +42,6 @@ In 3D tabletop mode confirmed moves glide across the board; knights use a higher
 
 ## v0.9 — game library
 Open Game library to save or resume exact game snapshots, or import a previously exported Semantic Chess JSON record. A game with moves is automatically archived before reset, import or archive resume replaces it. Import validates the full legal move history and exact 64-location bijection before replacing anything. Archive files are local, content-addressed by SHA-256, deduplicated and verified before loading. Corrupt snapshots remain untouched and are counted as unreadable. The default archive directory is .semantic-chess/session.json.archive; back up that directory and session.json separately. No cloud sync, deletion UI or PGN import. Identical snapshots share one entry; library entries are snapshots, not necessarily distinct games. Restoring a computer-due position leaves its next move pending until requested. Restart the server for the new routes.
+
+## v1.0-rc1 — descriptive game reports
+Open Game report during live play or Report beside an archive snapshot. Compare both allegiances' journeys, distinct landing locations, captures, checks, original minor-piece development, material and promotions. A material-balance timeline uses conventional piece values, not Stockfish evaluation. Reports are read-only and export as versioned JSON tied to the exact canonical record SHA-256. An archived report does not resume or alter the current game. No intelligence score, territory-control claim, learning-effect claim, or engine move-quality assessment is implied. Restart the server for the new route. Release candidate only: full regression and physical 3D, microphone and Stockfish playtesting must be recorded before a stable 1.0 claim.
