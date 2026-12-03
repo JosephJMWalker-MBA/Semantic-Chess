@@ -76,6 +76,12 @@ const mode=process.argv[2];
     assert.equal(response.status(),200,await response.text());
     await page.reload();await page.locator('#board .tile').first().waitFor();await enter3d();
    }
+   await page.locator('#boardView').selectOption('3d');
+   await page.waitForFunction(()=>document.querySelector('#viewStatus').textContent==='3D tabletop active',null,{timeout:25000});
+   assert.equal(await page.locator('#threeLabels .character').count(),0);
+   assert.equal(await page.locator('#threeLabels .country').count(),0);
+   await page.screenshot({path:path.join(evidence,'webgl-play.png')});
+   await page.locator('#boardView').selectOption('2d');
    await enter3d();
    assert.equal(await page.locator('#threeLabels .character').count(),32);
    await page.screenshot({path:path.join(evidence,'webgl-before.png')});

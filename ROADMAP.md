@@ -43,3 +43,6 @@ Validation v3 expands G10 to real canvas pointer picking, captures, castling, pr
 
 ## v1.0-rc2
 Owner-directed visual refactor: layered neutral board, occupied flags, current-location shields, independent presets and compact tabbed shell. Preserve all existing game and research capabilities; run validation before further layers.
+
+## v1.0-rc3
+Persist display preferences, adjustable tile intensity, focused inspector and latest journey card, 3D check feedback. Expand regression checks before further semantic layers.

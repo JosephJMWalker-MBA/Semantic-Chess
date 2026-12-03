@@ -53,3 +53,5 @@ G10 clicks projected character/location label centers through the pointer-transp
 
 ## Layered UI regression
 G05 includes layer-policy unit checks. G08 asserts 32 occupied plates and shields at startup, hidden default names, 64 plates in Research, no flags/shields in Classic, no server-state changes from presets, and transfer of occupied plate and shield code after a move. G09 uses the Voice and Settings panels; G10 explicitly selects Research to keep projected label centers available for pointer tests. Physical visual acceptance is still required.
+
+RC3 adds G05 negative controls for malformed/unavailable layer storage, G08 custom layer reload/reset and inspector checks, and G10 a Play-mode WebGL screenshot (additional hashed evidence, not a new schema requirement). The physical visual review remains outstanding.

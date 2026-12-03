@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.0-rc2: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.0-rc3: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -51,3 +51,6 @@ See [VALIDATION.md](VALIDATION.md). Run `python3 validate.py --profile full` aft
 
 ## v1.0-rc2 — layered tabletop
 Play is the quiet default: neutral squares, flags beneath occupied squares only, country shields, no persistent names. Shields indicate current location, not allegiance. Learn, Research and Classic presets are available; Settings exposes independently stackable square flags, shields, country names, character names and coordinates. The six sidebar panels separate inspection, history, atlas, learning, voice and settings. New game opens setup; the actual New game / lottery button commits the reset. The 3D shield is attached to the moving character, facing the camera; it adopts the destination flag when the committed move is rendered. No save or rules changes. Restart the server for the layer module route. Physical visual acceptance remains pending.
+
+## v1.0-rc3 — presentation refinement
+Custom layer combinations and named presets persist in local browser storage. Adjust flag intensity from 10–85% independently of shield visibility; both renderers share the value. Reset layers restores Play without affecting the game. The inspector includes the selected location flag and follows the last committed destination; the latest journey card reflects the displayed historical or live position. Check is highlighted in both renderers. No changes to game records, rules or server persistence. Browser storage refusal falls back to in-page preferences.

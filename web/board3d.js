@@ -91,7 +91,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   for(const s of state.squares){
    const tile=tiles.get(s.square),plate=plates.get(s.square),record=semantic&&window.SemanticLayers.tileFlag(layers,s)?flag(s.code):null;
    const dark=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
-   tile.material.color.set(dark?0x65727c:0xc6c3b5);plate.material.map=record?.texture||null;plate.material.opacity=layers.flags==='all'?.58:.36;plate.material.needsUpdate=true;plate.visible=Boolean(record?.texture);
+   tile.material.color.set(dark?0x65727c:0xc6c3b5);plate.material.map=record?.texture||null;plate.material.opacity=layers.intensity/100;plate.material.needsUpdate=true;plate.visible=Boolean(record?.texture);
   }
  }
  function repaintShields(){for(const entry of pieces.values())if(entry.code)refreshShield(entry,entry.code)}
@@ -108,8 +108,9 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    const last=state.history.at(-1)?.uci;
    const previous=last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square);
    const capture=legal&&(s.piece||state.squares.find(x=>x.square===selected)?.piece?.capability==='pawn'&&selected[0]!==s.square[0]);
-   mark.visible=Boolean(legal||selected===s.square||previous||located===s.square);
-   mark.material.color.set(selected===s.square?0xffd05a:legal?(capture?0xffb86b:0x55ffad):located===s.square?0xd7a5ff:0x81c6ff);
+   const checked=state.check&&p?.symbol===(state.turn==='white'?'K':'k');
+   mark.visible=Boolean(checked||legal||selected===s.square||previous||located===s.square);
+   mark.material.color.set(checked?0xef6b68:selected===s.square?0xffd05a:legal?(capture?0xffb86b:0x55ffad):located===s.square?0xd7a5ff:0x81c6ff);
    if(!p)continue;seen.add(p.id);let entry=pieces.get(p.id);
    if(entry&&entry.symbol!==p.symbol){removePiece(entry);pieces.delete(p.id);entry=null}
    if(!entry){

@@ -151,17 +151,29 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 #viewStatus{min-height:0}
 @media(max-width:850px){section.workspace{grid-template-columns:1fr}.board,.three-stage{width:min(100%,680px)}.sidebar-nav{grid-template-columns:repeat(6,1fr)}}
 @media(max-width:480px){.sidebar-nav{grid-template-columns:repeat(3,1fr)}.commandbar{gap:5px}.commandbar button.action{padding:7px 9px}.board,.three-stage{width:100%}.piece-shield{padding:2px}}
+
+.board .tile-flag,.board.flags-all .tile-flag{opacity:var(--flag-intensity,.36)}
+#flagIntensity{width:100%;display:block;padding:0;accent-color:#d6bf8d;margin:8px 0}
+#flagIntensityValue{float:right;font-variant-numeric:tabular-nums;color:#f4e1b3}
+.inspector-heading{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.inspector-heading img{width:42px;height:28px;object-fit:contain;background:#303b4a;border:1px solid #596270;border-radius:4px;flex:none}
+#inspectorCard .inspector-heading strong{margin:0;overflow-wrap:anywhere}
+.journey-card{background:#161c25;border:1px solid #3c4755;border-radius:8px;padding:12px;font-size:13px;color:#b8c0cb;overflow-wrap:anywhere}
+.journey-card strong{display:block;color:#f5e4c2;margin-bottom:5px}
+.journey-card p{margin:4px 0}
+.board.hover-labels .tile.selected .place{visibility:visible}
+.sidebar-nav button:focus-visible,.commandbar button:focus-visible{outline:2px solid #e4c887;outline-offset:2px}
 </style><main>
 <header class="app-header"><div class="brand"><h1>Semantic Chess</h1><p>Same game. Different ontology.</p></div>
 <nav class="commandbar" aria-label="Game actions"><button class="action primary" id="newSetup">New game</button><button class="action" id="undo">Undo</button><button class="action" id="openArchive">Library</button><button class="action" id="openReport">Report</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><label>Layers <select id="layerPreset"><option value="play">Play</option><option value="learn">Learn</option><option value="research">Research</option><option value="classic">Classic</option><option value="custom">Custom</option></select></label></nav></header>
 <section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead camera</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div>
 <aside class="sidebar"><nav class="sidebar-nav" aria-label="Board tools"><button type="button" data-panel="inspect" aria-pressed="true">Inspect</button><button type="button" data-panel="history" aria-pressed="false">History</button><button type="button" data-panel="atlas" aria-pressed="false">Atlas</button><button type="button" data-panel="learn" aria-pressed="false">Learn</button><button type="button" data-panel="voice" aria-pressed="false">Voice</button><button type="button" data-panel="settings" aria-pressed="false">Settings</button></nav>
-<div class="sidebar-panel" data-pane="inspect"><h2>Inspector</h2><div id="inspectorCard" aria-live="polite">Select a character or square to inspect.</div><p>Country shields show the location currently occupied by a character. Names are available without crowding the board.</p></div>
+<div class="sidebar-panel" data-pane="inspect"><h2>Inspector</h2><div id="inspectorCard" aria-live="polite">Select a character or square to inspect.</div><h3>Latest journey</h3><div id="journeyCard" class="journey-card">No moves yet.</div><p>Country shields show the location currently occupied by a character. Names are available without crowding the board.</p></div>
 <div class="sidebar-panel" data-pane="history" hidden><h2>World history</h2><ol id="log"></ol><div class="game-tools"><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a></div></div>
 <div class="sidebar-panel" data-pane="atlas" hidden><h2>World atlas</h2><div class="atlas-panel"><label for="atlas">Locate a country</label><select id="atlas"><option value="">Choose a location…</option></select><label for="roster">Character passport</label><select id="roster"><option value="">Choose a character…</option></select><div id="characterCard" aria-live="polite">Explore a character's current capability, journeys and captures.</div></div></div>
 <div class="sidebar-panel" data-pane="learn" hidden><h2>Flag practice</h2><p>Recognize countries independently of your chess game.</p><button class="action" id="flagPractice" type="button">Practice flags</button><p>Choose Learn layers to reveal names on hover.</p></div>
 <div class="sidebar-panel" data-pane="voice" hidden><h2>Voice control</h2><label><input type="checkbox" id="narrate"> Narrate computer moves</label><button class="action" id="listen">🎙 Listen</button><div id="heard" role="status"></div><form id="voiceform"><label for="command">Command preview (e.g. Eva to Japan)</label><input id="command" autocomplete="off"><button class="action" type="submit">Preview move</button></form><button class="action" id="confirm" disabled>Confirm move</button></div>
-<div class="sidebar-panel" data-pane="settings" hidden><h2>Game setup</h2><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish</option></select></label><label>Play as <select id="humanSide"><option value="white">White</option><option value="black">Black</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="sameSeed">Replay this layout</button><div id="seed"></div><h3>Stacked overlays</h3><label>Square flags <select id="flagLayer"><option value="none">Off</option><option value="occupied">Occupied only</option><option value="all">All squares</option></select></label><label><input type="checkbox" id="shieldLayer" checked> Country shields</label><label>Character names <select id="characterLayer"><option value="none">Hidden</option><option value="hover">Hover / selection</option><option value="always">Always visible</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label><label><input type="checkbox" id="coordinateLayer"> Coordinates</label><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><label id="motionControl" hidden><input type="checkbox" id="journeyMotion" checked> Animate journeys</label><button class="action" id="mode">Traditional board</button><small>Flag artwork by FlagCDN. Visual layers do not change chess rules.</small></div>
+<div class="sidebar-panel" data-pane="settings" hidden><h2>Game setup</h2><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish</option></select></label><label>Play as <select id="humanSide"><option value="white">White</option><option value="black">Black</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="sameSeed">Replay this layout</button><div id="seed"></div><h3>Stacked overlays</h3><label>Square flags <select id="flagLayer"><option value="none">Off</option><option value="occupied">Occupied only</option><option value="all">All squares</option></select></label><label><input type="checkbox" id="shieldLayer" checked> Country shields</label><label for="flagIntensity">Flag intensity <output id="flagIntensityValue">36%</output><input id="flagIntensity" type="range" min="10" max="85" step="1" value="36"></label><label>Character names <select id="characterLayer"><option value="none">Hidden</option><option value="hover">Hover / selection</option><option value="always">Always visible</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label><label><input type="checkbox" id="coordinateLayer"> Coordinates</label><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><label id="motionControl" hidden><input type="checkbox" id="journeyMotion" checked> Animate journeys</label><button class="action" id="mode">Traditional board</button><button class="action" id="resetLayers" type="button">Reset layers</button><p id="layerStorage" role="status">Display preferences stay in this browser.</p><small>Flag artwork by FlagCDN. Visual layers do not change chess rules.</small></div>
 </aside></section></main>
 <dialog id="reportDialog" aria-labelledby="reportTitle">
  <div class="quiz-head"><h2 id="reportTitle">Game report</h2><button class="action" id="reportClose" type="button">Close</button></div>
@@ -194,7 +206,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <script>
 let state, selected=null, busy=false, semantic=true, pending=null, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2', flipped=false, listening=false;
 const board=document.querySelector('#board'), status=document.querySelector('#status'), log=document.querySelector('#log');
-const layerModel=window.SemanticLayers;let layers={...layerModel.presets.play},inspected=null,lastPreset='play';
+const layerModel=window.SemanticLayers;let preference=layerModel.normalize(null);try{preference=layerModel.load(window.localStorage)}catch{}let layers=preference.layers,inspected=null,lastPreset=preference.preset;semantic=lastPreset!=='classic';
 const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟',K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
 
 const shapes={
@@ -219,7 +231,7 @@ function pieceToken(piece,square,code){
  return token;
 }
 
-async function request(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:state?.revision})});const data=await r.json();if(!r.ok){if(r.status===409&&data.state){state=data.state;reviewState=null;selected=null;located=null;syncSettings();render()}throw Error(data.error);}return data}
+async function request(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:state?.revision})});const data=await r.json();if(!r.ok){if(r.status===409&&data.state){state=data.state;reviewState=null;selected=null;located=null;inspected=null;syncSettings();render()}throw Error(data.error);}return data}
 function syncSettings(){document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty;document.querySelector('#humanSide').value=state.human_side;updateSetup()}
 function updateSetup(){document.querySelector('#humanSide').disabled=document.querySelector('#opponent').value!=='stockfish';document.querySelector('#difficulty').disabled=document.querySelector('#opponent').value!=='stockfish'}
 document.querySelector('#opponent').onchange=updateSetup;
@@ -232,26 +244,26 @@ document.querySelector('#reviewNote').hidden=!reviewState;
 const slider=document.querySelector('#reviewSlider'), ply=reviewState?reviewState.review_ply:live.history.length;
 slider.max=live.history.length;slider.value=ply;document.querySelector('#reviewPosition').textContent=ply+' / '+live.history.length;
 document.querySelector('#firstPly').disabled=ply===0;document.querySelector('#prevPly').disabled=ply===0;document.querySelector('#nextPly').disabled=ply===live.history.length;document.querySelector('#livePly').disabled=!reviewState;
-renderAtlas(stateView);renderInspector(stateView);
-const state=stateView;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty+' · You: '+state.human_side:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!live.computer_due||!!reviewState;board.className='board '+(semantic?({hover:'hover-labels',none:'no-labels'}[document.querySelector('#labels').value]||''):'');board.classList.toggle('flat',document.querySelector('#pieceStyle').value==='flat');board.classList.toggle('plain',!semantic);board.classList.add('characters-'+layers.characters,'flags-'+layers.flags);board.replaceChildren();status.textContent=(reviewState?'Review · ':'')+(state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':''));for(const s of (flipped?[...state.squares].reverse():state.squares)){const t=document.createElement('button');t.className='tile';t.type='button';t.dataset.square=s.square;t.tabIndex=s.square===keyboardSquare?0:-1;t.title=s.square+(semantic&&document.querySelector('#labels').value!=='none'?' · '+s.name:'')+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':'');t.setAttribute('aria-label',s.square+' · '+s.name+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':''));if(s.square===located)t.classList.add('located');const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;t.style.backgroundColor=parity?'#65727c':'#c6c3b5';if(semantic&&layerModel.tileFlag(layers,s)){const plate=document.createElement('span');plate.className='tile-flag';plate.dataset.code=s.code;plate.style.backgroundImage='url(https://flagcdn.com/w320/'+s.code+'.png)';t.append(plate)}if(layers.coordinates){const c=document.createElement('span');c.className='coordinate';c.textContent=s.square;t.append(c)}if(state.check&&s.piece?.symbol===(state.turn==='white'?'K':'k'))t.classList.add('in-check');const last=state.history.at(-1)?.uci;if(last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square))t.classList.add('last');if(selected===s.square)t.classList.add('selected');if(selected&&state.legal.some(m=>m.startsWith(selected+s.square))){t.classList.add('legal');if(s.piece||state.squares.find(x=>x.square===selected)?.piece?.capability==='pawn'&&selected[0]!==s.square[0])t.classList.add('capture')}if(s.piece){t.append(pieceToken(s.piece,s.square,s.code));if(semantic){const n=document.createElement('span');n.className='name';n.textContent=s.piece.name+(s.piece.self_actualized?' ★':'');t.append(n)}}const label=document.createElement('span');label.className='place';label.textContent=semantic?s.name:'';if(!semantic)label.hidden=true;t.append(label);t.onclick=()=>{keyboardSquare=s.square;choose(s.square)};t.onfocus=()=>{keyboardSquare=s.square;for(const x of board.children)x.tabIndex=x===t?0:-1};board.append(t)}if(wasFocused&&!board.hidden)board.querySelector('[data-square="'+keyboardSquare+'"]')?.focus({preventScroll:true});log.replaceChildren();for(const [index,e] of live.history.entries()){const li=document.createElement('li'), entry=document.createElement('button');entry.type='button';entry.setAttribute('aria-current',String(index+1===ply));entry.onclick=()=>goReview(index+1);entry.textContent=semantic?e.actor.name+' travels from '+e.origin+' to '+e.destination+(e.captured?', capturing '+e.captured.name:'')+(e.promotion?' · Self-actualized: '+e.promotion:'')+(e.rook?' · '+e.rook.actor.name+' travels to '+e.rook.destination:'')+' ('+e.san+')':e.san;li.append(entry);log.append(li)}if(!reviewState)log.scrollTop=log.scrollHeight;syncThree()}
-async function choose(s){if(!state||busy)return;inspected=s;renderInspector(reviewState||state);if(reviewState||state.result||state.computer_due)return;const moves=selected?state.legal.filter(m=>m.startsWith(selected+s)):[];if(moves.length){let move=moves[0];if(moves.length>1){const p=prompt('Self-actualization: q (queen), r (rook), b (bishop), n (knight)','q');if(!p)return;move=moves.find(m=>m[4]===p.toLowerCase());if(!move)return}await submitMove(move)}else{selected=state.legal.some(m=>m.startsWith(s))?s:null;render()}}
+renderAtlas(stateView);renderInspector(stateView);renderJourney(stateView);
+const state=stateView;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty+' · You: '+state.human_side:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!live.computer_due||!!reviewState;board.className='board '+(semantic?({hover:'hover-labels',none:'no-labels'}[document.querySelector('#labels').value]||''):'');board.classList.toggle('flat',document.querySelector('#pieceStyle').value==='flat');board.classList.toggle('plain',!semantic);board.classList.add('characters-'+layers.characters,'flags-'+layers.flags);board.style.setProperty('--flag-intensity',layers.intensity/100);board.replaceChildren();status.textContent=(reviewState?'Review · ':'')+(state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':''));for(const s of (flipped?[...state.squares].reverse():state.squares)){const t=document.createElement('button');t.className='tile';t.type='button';t.dataset.square=s.square;t.tabIndex=s.square===keyboardSquare?0:-1;t.title=s.square+(semantic&&document.querySelector('#labels').value!=='none'?' · '+s.name:'')+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':'');t.setAttribute('aria-label',s.square+' · '+s.name+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':''));if(s.square===located)t.classList.add('located');const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;t.style.backgroundColor=parity?'#65727c':'#c6c3b5';if(semantic&&layerModel.tileFlag(layers,s)){const plate=document.createElement('span');plate.className='tile-flag';plate.dataset.code=s.code;plate.style.backgroundImage='url(https://flagcdn.com/w320/'+s.code+'.png)';t.append(plate)}if(layers.coordinates){const c=document.createElement('span');c.className='coordinate';c.textContent=s.square;t.append(c)}if(state.check&&s.piece?.symbol===(state.turn==='white'?'K':'k'))t.classList.add('in-check');const last=state.history.at(-1)?.uci;if(last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square))t.classList.add('last');if(selected===s.square)t.classList.add('selected');if(selected&&state.legal.some(m=>m.startsWith(selected+s.square))){t.classList.add('legal');if(s.piece||state.squares.find(x=>x.square===selected)?.piece?.capability==='pawn'&&selected[0]!==s.square[0])t.classList.add('capture')}if(s.piece){t.append(pieceToken(s.piece,s.square,s.code));if(semantic){const n=document.createElement('span');n.className='name';n.textContent=s.piece.name+(s.piece.self_actualized?' ★':'');t.append(n)}}const label=document.createElement('span');label.className='place';label.textContent=semantic?s.name:'';if(!semantic)label.hidden=true;t.append(label);t.onclick=()=>{keyboardSquare=s.square;choose(s.square)};t.onfocus=()=>{keyboardSquare=s.square;for(const x of board.children)x.tabIndex=x===t?0:-1};board.append(t)}if(wasFocused&&!board.hidden)board.querySelector('[data-square="'+keyboardSquare+'"]')?.focus({preventScroll:true});log.replaceChildren();for(const [index,e] of live.history.entries()){const li=document.createElement('li'), entry=document.createElement('button');entry.type='button';entry.setAttribute('aria-current',String(index+1===ply));entry.onclick=()=>goReview(index+1);entry.textContent=semantic?e.actor.name+' travels from '+e.origin+' to '+e.destination+(e.captured?', capturing '+e.captured.name:'')+(e.promotion?' · Self-actualized: '+e.promotion:'')+(e.rook?' · '+e.rook.actor.name+' travels to '+e.rook.destination:'')+' ('+e.san+')':e.san;li.append(entry);log.append(li)}if(!reviewState)log.scrollTop=log.scrollHeight;syncThree()}
+async function choose(s){if(!state||busy)return;inspected=s;located=null;renderInspector(reviewState||state);if(reviewState||state.result||state.computer_due)return;const moves=selected?state.legal.filter(m=>m.startsWith(selected+s)):[];if(moves.length){let move=moves[0];if(moves.length>1){const p=prompt('Self-actualization: q (queen), r (rook), b (bishop), n (knight)','q');if(!p)return;move=moves.find(m=>m[4]===p.toLowerCase());if(!move)return}await submitMove(move)}else{selected=state.legal.some(m=>m.startsWith(s))?s:null;render()}}
 async function newGame(same=false){
  if(!state||busy||reviewState)return;
  if(state.history.length&&!window.confirm('Start a new game? Your current game will be archived automatically.'))return;
  busy=true;window.speechSynthesis?.cancel();try{
   const options={opponent:document.querySelector('#opponent').value,difficulty:document.querySelector('#difficulty').value,human_side:document.querySelector('#humanSide').value};
   if(same)options.same_layout=true;
-  state=await request('/api/reset',options);located=null;selected=null;orientForSide();syncSettings();render();await computerTurn();
+  state=await request('/api/reset',options);located=null;selected=null;inspected=null;orientForSide();syncSettings();render();await computerTurn();
  }catch(e){status.textContent=e.message}finally{busy=false}
 }
 document.querySelector('#reset').onclick=()=>newGame();
 document.querySelector('#sameSeed').onclick=()=>newGame(true);
-document.querySelector('#undo').onclick=async()=>{if(!state||busy||reviewState||!state.can_undo)return;busy=true;try{state=await request('/api/undo',{});selected=null;render()}catch(e){status.textContent=e.message}finally{busy=false}};
+document.querySelector('#undo').onclick=async()=>{if(!state||busy||reviewState||!state.can_undo)return;busy=true;try{state=await request('/api/undo',{});selected=null;located=null;inspected=null;render()}catch(e){status.textContent=e.message}finally{busy=false}};
 document.querySelector('#mode').onclick=()=>applyPreset(semantic?'classic':'play');
 
 async function presentMove(next){
  // The server has already committed the move. Animation is optional, never authoritative.
- state=next;selected=null;
+ state=next;selected=null;located=null;inspected=next.history.at(-1)?.uci.slice(2,4)||null;
  try{
   if(threeView&&!stage3d.hidden&&document.querySelector('#journeyMotion').checked){
    status.textContent=next.history.at(-1).actor.name+' is traveling…';
@@ -335,9 +347,9 @@ document.querySelector('#home3d').onclick=()=>{threeView?.home();threeView?.setO
 
 async function goReview(ply){
  if(!state||busy)return;
- if(ply===state.history.length){reviewState=null;selected=null;located=null;render();return}
+ if(ply===state.history.length){reviewState=null;selected=null;located=null;inspected=null;render();return}
  busy=true;
- try{reviewState=await request('/api/review',{ply});selected=null;located=null;render()}
+ try{reviewState=await request('/api/review',{ply});selected=null;located=null;inspected=null;render()}
  catch(e){status.textContent=e.message}
  finally{busy=false}
 }
@@ -371,8 +383,8 @@ function renderAtlas(snapshot){
   const div=document.createElement('div');div.textContent=line;card.append(div);
  }
 }
-atlas.onchange=()=>{if(!state)return;located=atlas.value||null;roster.value='';render()};
-roster.onchange=()=>{if(!state)return;const p=(reviewState||state).roster.find(p=>p.id===roster.value);located=p?.square||null;atlas.value='';render()};
+atlas.onchange=()=>{if(!state)return;located=atlas.value||null;inspected=null;selected=null;roster.value='';render()};
+roster.onchange=()=>{if(!state)return;const p=(reviewState||state).roster.find(p=>p.id===roster.value);located=p?.square||null;inspected=null;selected=null;atlas.value='';render()};
 const archiveDialog=document.querySelector('#archiveDialog'), archiveStatus=document.querySelector('#archiveStatus'), archiveList=document.querySelector('#archiveList'), archiveFile=document.querySelector('#archiveFile');
 let archiveBusy=false;
 function setArchiveBusy(value){
@@ -398,7 +410,7 @@ async function restoreArchive(path,payload){
  if(!window.confirm('Replace the current game with this snapshot? Any game with moves will be archived first.'))return;
  setArchiveBusy(true);busy=true;
  try{
-  state=await request(path,payload);selected=null;located=null;orientForSide();syncSettings();render();archiveDialog.close();
+  state=await request(path,payload);selected=null;located=null;inspected=null;orientForSide();syncSettings();render();archiveDialog.close();
   if(state.computer_due)status.textContent='Saved position restored. Use Retry computer move to resume.';
  }catch(e){archiveStatus.textContent=e.message}finally{busy=false;setArchiveBusy(false)}
 }
@@ -486,29 +498,47 @@ for(const el of document.querySelectorAll('[data-panel]'))el.onclick=()=>openPan
 document.querySelector('#newSetup').onclick=()=>{openPanel('settings');document.querySelector('#opponent').focus()};
 function renderInspector(snapshot){
  const card=document.querySelector('#inspectorCard');card.replaceChildren();
- const s=snapshot.squares.find(x=>x.square===(selected||located||inspected));
+ const s=snapshot.squares.find(x=>x.square===(inspected||located||selected));
  if(!s){card.textContent='Select a character or square to inspect.';return}
  const p=s.piece,profile=p?snapshot.roster.find(x=>x.id===p.id):null;
- addText(card,'strong',p?p.name:s.name);
+ const heading=document.createElement('div');heading.className='inspector-heading';
+ if(semantic){const flag=document.createElement('img');flag.src='https://flagcdn.com/w160/'+s.code+'.png';flag.alt='';heading.append(flag)}
+ addText(heading,'strong',p?p.name:s.name);card.append(heading);
  addText(card,'p',s.name+' · '+s.square+(p?' · '+p.capability:' · Unoccupied'));
  if(profile){addText(card,'p',profile.side+' allegiance · '+profile.moves+' journeys · '+profile.captures+' captures');if(p.self_actualized)addText(card,'p','★ Self-actualized');}
+}
+function renderJourney(snapshot){
+ const card=document.querySelector('#journeyCard'),event=snapshot.history.at(-1);card.replaceChildren();
+ if(!event){card.textContent='No moves yet.';return}
+ addText(card,'strong',semantic?event.actor.name+' · '+event.san:event.san);
+ addText(card,'p',semantic?event.origin+' → '+event.destination:event.uci.slice(0,2)+' → '+event.uci.slice(2,4));
+ if(event.captured&&semantic)addText(card,'p','Captured '+event.captured.name);
+ if(event.promotion)addText(card,'p','Promotion: '+event.promotion+(semantic?' · identity retained':''));
+ if(event.rook&&semantic)addText(card,'p',event.rook.actor.name+' → '+event.rook.destination);
+}
+function storeLayers(){
+ let ok=false;try{ok=layerModel.save(window.localStorage,lastPreset,layers)}catch{}
+ document.querySelector('#layerStorage').textContent=ok?'Display preferences saved in this browser.':'Browser storage unavailable; changes apply to this page.';
 }
 function writeLayers(){
  document.querySelector('#flagLayer').value=layers.flags;document.querySelector('#shieldLayer').checked=layers.shields;
  document.querySelector('#characterLayer').value=layers.characters;document.querySelector('#labels').value=layers.countries;
  document.querySelector('#coordinateLayer').checked=layers.coordinates;document.querySelector('#layerPreset').value=lastPreset;
  document.querySelector('#mode').textContent=semantic?'Traditional board':'Flag board';
+ document.querySelector('#flagIntensity').value=layers.intensity;document.querySelector('#flagIntensityValue').textContent=layers.intensity+'%';
 }
 function applyPreset(name){
  if(!layerModel.presets[name])return;
- layers={...layerModel.presets[name]};lastPreset=name;semantic=name!=='classic';writeLayers();if(state)render();
+ layers={...layerModel.presets[name]};lastPreset=name;semantic=name!=='classic';writeLayers();storeLayers();if(state)render();
 }
 function updateLayers(){
- layers={flags:document.querySelector('#flagLayer').value,shields:document.querySelector('#shieldLayer').checked,characters:document.querySelector('#characterLayer').value,countries:document.querySelector('#labels').value,coordinates:document.querySelector('#coordinateLayer').checked};
- lastPreset='custom';semantic=true;writeLayers();if(state)render();
+ layers={flags:document.querySelector('#flagLayer').value,shields:document.querySelector('#shieldLayer').checked,characters:document.querySelector('#characterLayer').value,countries:document.querySelector('#labels').value,coordinates:document.querySelector('#coordinateLayer').checked,intensity:Number(document.querySelector('#flagIntensity').value)};
+ lastPreset='custom';semantic=true;writeLayers();storeLayers();if(state)render();
 }
-for(const id of ['flagLayer','shieldLayer','characterLayer','coordinateLayer'])document.getElementById(id).onchange=updateLayers;
-document.querySelector('#layerPreset').onchange=e=>{if(e.target.value==='custom')openPanel('settings');else applyPreset(e.target.value)};
+for(const id of ['flagLayer','shieldLayer','characterLayer','coordinateLayer','flagIntensity'])document.getElementById(id).onchange=updateLayers;
+document.querySelector('#layerPreset').onchange=e=>{if(e.target.value==='custom'){lastPreset='custom';semantic=true;writeLayers();storeLayers();if(state)render();openPanel('settings')}else applyPreset(e.target.value)};
+document.querySelector('#resetLayers').onclick=()=>applyPreset('play');
+document.querySelector('#flagIntensity').oninput=e=>{document.querySelector('#flagIntensityValue').textContent=e.target.value+'%'};
 writeLayers();
 const narration=document.querySelector('#narrate');
 if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)narration.disabled=true;
