@@ -130,6 +130,53 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.match(await page.locator('#reportStatus').textContent(),/1 plies/);
   await page.locator('#reportClose').click();
   assert.deepEqual(await (await page.request.get(base+'/api/state')).json(),liveBefore);
+  // Drag interaction: no server mutation until legal release; illegal release is harmless.
+  await page.locator('#newSetup').click();await page.locator('#reset').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('white to move'));
+  await page.locator('[data-panel="inspect"]').click();
+  const get=async()=>await (await page.request.get(base+'/api/state')).json();
+  const dragStart=await get();
+  async function dragMove(from,to,commit=false){
+   const a=await page.locator('#board [data-square="'+from+'"]').boundingBox(),b=await page.locator('#board [data-square="'+to+'"]').boundingBox();
+   await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+   await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:8});
+   assert.equal(await page.locator('.drag-ghost').count(),1);
+   assert.equal((await get()).history.length,dragStart.history.length);
+   assert.equal(await page.locator('.drag-target.legal').count(),commit?1:0);
+   await page.mouse.up();
+   assert.equal(await page.locator('.drag-ghost').count(),0);
+  }
+  await dragMove('e2','e5');
+  assert.deepEqual(await get(),dragStart);
+  await dragMove('e2','e4',true);
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('black to move'));
+  assert.equal((await get()).history.at(-1).uci,'e2e4');
+  await page.locator('[data-panel="settings"]').click();
+  await page.locator('#motion2d').check();
+  await page.locator('#board [data-square="e7"]').click();
+  await page.locator('#board [data-square="e5"]').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('white to move'));
+  assert.equal((await get()).history.at(-1).uci,'e7e5');
+  assert.equal(await page.locator('.journey-ghost').count(),0);
+  // Promotion modal can cancel without mutation and then select a capability.
+  const record=await (await page.request.get(base+'/api/export/json')).json();
+  const current=await get();
+  const response=await page.request.post(base+'/api/import',{data:{revision:current.revision,record:{...record,moves:['a2a4','h7h5','a4a5','h5h4','a5a6','h4h3','a6b7','h3g2']}}});
+  assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#board .tile').first().waitFor();
+  const prePromotion=await get();
+  await page.locator('#board [data-square="b7"]').click();
+  await page.locator('#board [data-square="a8"]').click();
+  await page.locator('#promotionDialog').waitFor({state:'visible'});
+  await page.locator('#promotionCancel').click();
+  assert.deepEqual(await get(),prePromotion);
+  await page.locator('#board [data-square="a8"]').click();
+  await page.locator('#promotionDialog [data-promote="n"]').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('black to move'));
+  const promoted=await get();
+  assert.equal(promoted.history.at(-1).uci,'b7a8n');
+  assert.equal(promoted.squares.find(s=>s.square==='a8').piece.id,'a2');
+  assert.equal(promoted.squares.find(s=>s.square==='a8').piece.capability,'knight');
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

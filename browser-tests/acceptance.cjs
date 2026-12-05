@@ -134,8 +134,11 @@ const mode=process.argv[2];
    await page.screenshot({path:path.join(evidence,'webgl-castling.png')});
    // Promotion: choose a queen in the actual promotion prompt.
    await fixture(['a2a4','h7h5','a4a5','h5h4','a5a6','h4h3','a6b7','h3g2']);
-   page.once('dialog',d=>d.accept('q'));
-   await move3d('b7a8q',9,'black');
+   await clickSquare('b7');await clickSquare('a8');
+   await page.locator('#promotionDialog').waitFor({state:'visible'});
+   assert.equal((await get()).history.length,8);
+   await page.locator('#promotionDialog [data-promote="q"]').click();
+   await waitMove('b7a8q',9,'black');
    assert.equal(await character('a2').getAttribute('data-square'),'a8');
    assert.match(await character('a2').textContent(),/Alice ★/);
    assert.equal((await get()).squares.find(s=>s.square==='a8').piece.capability,'queen');

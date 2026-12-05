@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.0-rc4: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.0-rc5: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -57,3 +57,6 @@ Custom layer combinations and named presets persist in local browser storage. Ad
 
 ## v1.0-rc4 — tabletop craftsmanship
 Beveled shield frames with an inset aspect-preserving flag in 3D, smaller inset shields in 2D, restrained metallic board trim, tabletop and overhead camera buttons and bounded zoom controls. Switching back to 2D preserves perspective after a 3D flip, including fallback. Texture arrival repaint is coalesced per animation frame; static camera/hover changes reuse existing shadows and hover updates only labels. Hidden shield meshes are excluded from pointer hits. These are presentation-only changes. Physical appearance and performance still require local observation.
+
+## v1.0-rc5 — direct manipulation
+Drag a movable 2D character onto a highlighted legal destination, or continue using click/tap and keyboard selection. Invalid releases never submit a move; Escape clears selection. Settings can disable dragging or enable optional 2D movement animation (off by default); system reduced-motion is respected. The server still commits every move before animation. Both renderers use a visual promotion chooser with cancel and all four legal capabilities. Selection feedback gives the number of distinct legal destinations. No chess or save-format changes. Touch-device and physical visual acceptance remain pending.

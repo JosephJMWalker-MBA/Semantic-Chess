@@ -49,3 +49,6 @@ Persist display preferences, adjustable tile intensity, focused inspector and la
 
 ## v1.0-rc4
 Shield geometry/flag fit, camera and perspective continuity, static shadow reuse, coalesced texture arrivals, hidden-mesh pick rejection. Added browser camera/perspective assertions; no new semantic layer introduced.
+
+## v1.0-rc5
+2D pointer drag with threshold, legal-only release, optional committed-move animation, visual capability selection across views, selection feedback. Extend existing browser gates rather than replace them.
