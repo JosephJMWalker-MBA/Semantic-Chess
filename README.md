@@ -87,3 +87,6 @@ Open Inspector → Layer diagnostics to examine a square's declared inputs and v
 
 ## v1.0-rc14 — renderer conformance
 The existing WebGL acceptance gate now compares both renderers' actual settled inventories against an independently calculated expectation for all 64 squares. Includes Play/Learn/Research/Classic, custom controls, ordinary moves, capture, review, castling, promotion and view re-entry. Retains `renderer-conformance.json` as hashed evidence. No new player-facing feature, rules or save changes.
+
+## v1.0-rc15 — extension admission
+A source-controlled channel extension contract and an isolated executable fixture demonstrate registration, projection, trace, detached 2D/3D adapters and activation lifecycle. No new production layer. See [EXTENSION_ADMISSION.md](EXTENSION_ADMISSION.md). Full evidence schema 4 now requires and independently checks conformance and extension artifacts; previous schema 3 bundles use their matching historical verifier.

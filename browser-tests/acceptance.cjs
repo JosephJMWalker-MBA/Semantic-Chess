@@ -6,6 +6,7 @@ const base=process.env.SEMANTIC_TEST_URL;
 const evidence=process.env.SEMANTIC_EVIDENCE_DIR;
 const mode=process.argv[2];
 const conformance=require('./conformance.cjs');
+const extensionFixture=require('./extension-fixture.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
@@ -176,7 +177,10 @@ const conformance=require('./conformance.cjs');
    const final=await get();assert.equal(final.history.length,10);
    await enter3d();
    await verify(final,'research','reentered-3d');
-   fs.writeFileSync(path.join(evidence,'renderer-conformance.json'),JSON.stringify({schema:1,cases},null,2)+'\n');
+   fs.writeFileSync(path.join(evidence,'renderer-conformance.json'),JSON.stringify({schema:2,cases},null,2)+'\n');
+   const extension=await extensionFixture.exercise(page);
+   fs.writeFileSync(path.join(evidence,'extension-admission.json'),JSON.stringify(extension,null,2)+'\n');
+   assert.deepEqual(await get(),final);
    // Force genuine browser context loss and verify graceful fallback.
    await page.locator('#threeCanvas').evaluate(c=>{
     const gl=c.getContext('webgl2');const ext=gl?.getExtension('WEBGL_lose_context');

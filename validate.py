@@ -102,7 +102,7 @@ def main():
     clean=head==after and not any((dirty,dirty_after,untracked,untracked_after))
     hashes={str(p.relative_to(out)):sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob("*")) if p.is_file()}
     automated=all(e["status"]=="PASS" for e in entries)
-    result=dict(schema=3,started_at=start,finished_at=stamp(),commit=head,
+    result=dict(schema=4,started_at=start,finished_at=stamp(),commit=head,
       commit_after=after,tracked_dirty=dirty,tracked_dirty_after=dirty_after,untracked_dirty=untracked,untracked_dirty_after=untracked_after,profile=args.profile,
       environment=dict(python=sys.version,platform=platform.platform()),
       gates=entries,manual_gates=manual,artifacts_sha256=hashes,

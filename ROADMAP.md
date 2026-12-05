@@ -79,3 +79,6 @@ Shared evaluation trace, read-only per-square inspector, projected board counts 
 
 ## v1.0-rc14
 Independent preset and per-square renderer conformance with actual DOM and 3D scene inventory, projected label policy propagation, local hashed evidence. Next: formal extension admission process and a minimal example channel in an isolated test fixture, not a new production creative layer.
+
+## v1.0-rc15
+Document extension admission; demonstrate a separate fixture-only channel and adapters. Require and independently reconstruct full conformance evidence from game records. Next: consolidate release readiness, physical acceptance and a baseline before owner-defined semantic expansion.

@@ -70,3 +70,20 @@ test('inspection fails closed using same output validator as normal rendering',(
  const r=createRegistry([{id:'bad',channel:'plate',inputs:['code'],project:()=>({code:'../bad',opacity:.4})}]);
  assert.throws(()=>r.inspect({code:'us'}),/Invalid projection/);
 });
+
+test('explicit additional channel schema is isolated from the production registry',()=>{
+ const schema={id:'fixture-marker',keys:['id','square'],validate:x=>typeof x.id==='string'&&/^[a-h][1-8]$/.test(x.square)};
+ const layer={id:'fixture-only',channel:'fixture-marker',inputs:['occupied','characterId','square'],project:x=>x.occupied?{id:x.characterId,square:x.square}:null};
+ const r=createRegistry([layer],{extraChannels:[schema]});
+ assert.equal(r.channels.at(-1),'fixture-marker');
+ assert.equal(registry.channels.includes('fixture-marker'),false);
+ const input={occupied:true,characterId:'e2',square:'e4'};
+ const t=r.inspect(input);
+ assert.deepEqual(t.projection['fixture-marker'],{id:'e2',square:'e4'});
+ assert.deepEqual(t.layers[0].inputs,input);
+ assert.equal(r.project({...input,occupied:false})['fixture-marker'],null);
+ assert.throws(()=>createRegistry([layer]),/declaration/);
+ assert.throws(()=>createRegistry([layer],{extraChannels:[schema,schema]}),/channel schema/);
+ assert.throws(()=>createRegistry([],{extraChannels:[{...schema,id:'plate'}]}),/channel schema/);
+ assert.throws(()=>createRegistry([{...layer,project:()=>({id:{nested:true},square:'e4'})}],{extraChannels:[{...schema,validate:()=>true}]}).project(input),/Invalid projection/);
+});

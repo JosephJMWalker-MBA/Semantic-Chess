@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from validation.conformance import verify_renderers,verify_extension
 
 GATES=("G01-python","G02-invariants","G03-client-syntax","G04-webgl-syntax",
        "G05-js-tests","G06-http","G07-stockfish","G08-browser","G09-commands-mobile","G10-webgl")
@@ -17,7 +18,7 @@ def verify(directory,expected_commit=None):
     summary=json.loads((root/"summary.json").read_text())
     def require(condition,message):
         if not condition:raise ValueError(message)
-    require(summary["schema"]==3,"Unsupported evidence schema")
+    require(summary["schema"]==4,"Unsupported evidence schema")
     commit=summary["commit"]
     require(isinstance(commit,str) and re.fullmatch(r"[0-9a-f]{40}",commit),"Invalid commit")
     require(commit==summary["commit_after"],"Commit changed during execution")
@@ -36,12 +37,14 @@ def verify(directory,expected_commit=None):
     require(not any(p.is_symlink() for p in paths),"Symlinks prohibited in evidence")
     actual={str(p.relative_to(root)) for p in paths if p.is_file()}-{"summary.json"}
     require(set(manifest)==actual,"Evidence inventory mismatch")
-    required={g+".log" for g in GATES}|{g+"-server.log" for g in GATES[5:]}|set(SCREENSHOTS)|{"client.js","board3d.mjs"}
+    required={g+".log" for g in GATES}|{g+"-server.log" for g in GATES[5:]}|set(SCREENSHOTS)|{"client.js","board3d.mjs","renderer-conformance.json","extension-admission.json"}
     require(required<=actual,"Required evidence missing")
     for name,digest in manifest.items():
         require(sha256((root/name).read_bytes()).hexdigest()==digest,"Hash mismatch: "+name)
     for name in SCREENSHOTS:
         require((root/name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),"Invalid screenshot: "+name)
+    verify_renderers(json.loads((root/"renderer-conformance.json").read_text()))
+    verify_extension(json.loads((root/"extension-admission.json").read_text()))
     return commit
 
 def main():

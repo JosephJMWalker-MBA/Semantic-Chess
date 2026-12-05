@@ -49,6 +49,8 @@ async function check(page,snapshot,preset,caseName,evidence){
  },{plates:counts.plate,shields:counts.shield},{timeout:15000});
  const scene=await page.evaluate(()=>threeView.inspectScene());
  assert.deepEqual(scene,want,caseName+' 3D scene inventory');
- evidence.push({case:caseName,preset,ply:snapshot.history.length,checkedSquares:64,counts,dom,scene});
+ const record={version:1,seed:snapshot.seed,opponent:snapshot.opponent,difficulty:snapshot.difficulty,human_side:snapshot.human_side,
+  layout:Object.fromEntries(snapshot.squares.map(s=>[s.square,s.code])),moves:snapshot.history.map(e=>e.uci)};
+ evidence.push({case:caseName,preset,ply:snapshot.history.length,checkedSquares:64,counts,record,dom,scene});
 }
 module.exports={check,expected};

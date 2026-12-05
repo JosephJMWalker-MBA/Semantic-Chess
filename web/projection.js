@@ -16,33 +16,46 @@ const validators=Object.freeze({
  coordinate:x=>typeof x.text==='string'&&/^[a-h][1-8]$/.test(x.text)
 });
 const outputFields=Object.freeze({plate:['code','opacity'],shield:['code'],character:['text','id','visibility'],country:['text','visibility'],coordinate:['text']});
-function createRegistry(definitions){
+function createRegistry(definitions,{extraChannels=[]}={}){
+ // Explicit source-controlled channel schemas, never runtime/user registration.
+ // Extra channels append to the canonical composition order and cannot replace
+ // built-ins. Their output must be a flat, validated scalar object.
+ const order=[...channels],schemas=new Map(channels.map(k=>[k,{keys:outputFields[k],validate:validators[k]}]));
+ for(const spec of extraChannels){
+  if(!spec||typeof spec.id!=='string'||! /^[a-z][a-z0-9-]*$/.test(spec.id)||schemas.has(spec.id)||
+     !Array.isArray(spec.keys)||!spec.keys.length||new Set(spec.keys).size!==spec.keys.length||
+     spec.keys.some(k=>typeof k!=='string'||! /^[a-z][a-zA-Z0-9]*$/.test(k)||['constructor','prototype'].includes(k))||
+     typeof spec.validate!=='function')throw new TypeError('Invalid or duplicate channel schema');
+  order.push(spec.id);schemas.set(spec.id,{keys:Object.freeze([...spec.keys]),validate:spec.validate});
+ }
  const ids=new Set(),used=new Set();
  const entries=definitions.map(d=>{
   if(!d||typeof d.id!=='string'||!/^[a-z][a-z0-9-]*$/.test(d.id)||ids.has(d.id)||
-    !channels.includes(d.channel)||used.has(d.channel)||!Array.isArray(d.inputs)||
+    !schemas.has(d.channel)||used.has(d.channel)||!Array.isArray(d.inputs)||
     new Set(d.inputs).size!==d.inputs.length||d.inputs.some(k=>!fields.includes(k))||typeof d.project!=='function')
    throw new TypeError('Invalid or duplicate semantic layer declaration');
   ids.add(d.id);used.add(d.channel);
   return Object.freeze({id:d.id,channel:d.channel,inputs:Object.freeze([...d.inputs]),project:d.project});
- }).sort((a,b)=>channels.indexOf(a.channel)-channels.indexOf(b.channel));
+ }).sort((a,b)=>order.indexOf(a.channel)-order.indexOf(b.channel));
  function evaluate(source,trace){
-  const result=Object.fromEntries(channels.map(k=>[k,null]));
+  const result=Object.fromEntries(order.map(k=>[k,null]));
   for(const entry of entries){
    const input={};
    for(const key of entry.inputs){
     const value=source[key];
-    if(value!==null&&!['string','boolean','number'].includes(typeof value))throw new TypeError('Layer input must be a declared scalar: '+key);
+    if(value!==null&&(!['string','boolean','number'].includes(typeof value)||(typeof value==='number'&&!Number.isFinite(value))))throw new TypeError('Layer input must be a declared scalar: '+key);
     input[key]=value;
    }
    Object.freeze(input);
    const value=entry.project(input);
    if(value!==null){
-    const keys=outputFields[entry.channel];
-    if(!value||typeof value!=='object'||Object.keys(value).length!==keys.length||
-       keys.some(k=>!Object.hasOwn(value,k))||!validators[entry.channel](value))
-     throw new TypeError('Invalid projection: '+entry.id);
-    result[entry.channel]=Object.freeze(Object.fromEntries(keys.map(k=>[k,value[k]])));
+    const {keys,validate}=schemas.get(entry.channel);
+    if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||
+       keys.some(k=>!Object.hasOwn(value,k)))throw new TypeError('Invalid projection: '+entry.id);
+    const clean=Object.freeze(Object.fromEntries(keys.map(k=>[k,value[k]])));
+    if(Object.values(clean).some(v=>v!==null&&(!['string','boolean','number'].includes(typeof v)||(typeof v==='number'&&!Number.isFinite(v))))||
+       !validate(clean))throw new TypeError('Invalid projection: '+entry.id);
+    result[entry.channel]=clean;
    }
    if(trace)trace.push(Object.freeze({id:entry.id,channel:entry.channel,inputs:input,output:result[entry.channel]}));
   }
@@ -53,7 +66,7 @@ function createRegistry(definitions){
   const trace=[],projection=evaluate(source,trace);
   return Object.freeze({projection,layers:Object.freeze(trace)});
  }
- return Object.freeze({version:VERSION,descriptors:Object.freeze(entries.map(({id,channel,inputs})=>Object.freeze({id,channel,inputs}))),project,inspect});
+ return Object.freeze({version:VERSION,channels:Object.freeze(order),descriptors:Object.freeze(entries.map(({id,channel,inputs})=>Object.freeze({id,channel,inputs}))),project,inspect});
 }
 const registry=createRegistry([
  {id:'location-plate',channel:'plate',inputs:['semantic','flags','occupied','code','intensity'],project:x=>x.semantic&&(x.flags==='all'||x.flags==='occupied'&&x.occupied)?{code:x.code,opacity:x.intensity/100}:null},
