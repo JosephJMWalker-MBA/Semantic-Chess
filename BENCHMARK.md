@@ -1,0 +1,23 @@
+# Performance observation protocol v1
+
+Run from a clean checkout after installing the validation dependencies documented in VALIDATION.md:
+
+```sh
+python3 benchmark.py
+python3 benchmark.py --backend-only
+```
+
+The default output directory is ignored by Git. The harness never opens the player's live save. It records a fixed seed-77, 100-ply fixture with SHA-256 provenance, commit before/after, environment, raw samples, median, nearest-rank p95, range and per-artifact hashes. Use --out with a new directory outside the checkout if desired.
+
+| Workload | Sample count | Boundary |
+|---|---:|---|
+| State projection, replay, descriptive report | 20 each at 0/40/80 plies | Python monotonic elapsed time; 3 warmups |
+| Transaction | 20 each at 0/40/80 plies | Copy, move, autosave/fsync, resulting state; reset outside measurement |
+| Archive listing (10 snapshots) | 10 cold / 10 warm | New process-local cache object vs primed cache; both hash every file; OS disk cache not flushed |
+| 2D selection dispatch | 30 at 0/40/80 plies | Synchronous programmatic DOM click; excludes paint/network |
+| Move to visible commit | 10 consecutive moves at each prefix | In-page dispatch through real server and DOM history count; sampled by animation frame |
+| 3D camera dispatch | 20 | Synchronous software-WebGL camera button dispatch; not GPU frame-completion time |
+
+Browser uses fixed viewport, reduced motion, placeholder flags and pinned Three.js. CPU scheduling, storage, browser timer precision, warm caches and hardware affect observations. Compare only matching protocol, fixture and environment; repeat runs and retain raw evidence. No universal threshold, no FPS or human interaction-latency claim, no telemetry, no stable-release approval. CI records a separate performance artifact after the functional validation attempt; benchmark errors fail the benchmark step but timing values alone do not fail it. Core validation remains unchanged.
+
+Results: backend.json, browser.json (full mode only), fixture.json, benchmark-summary.json and browser runner logs. The latter is a hash inventory, not independently signed provenance.

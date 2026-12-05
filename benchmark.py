@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Opt-in, isolated performance observations. Never a release or FPS gate."""
+import argparse
+from datetime import datetime, timezone
+from hashlib import sha256
+from importlib.metadata import version
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import random
+import statistics
+import sys
+import tempfile
+from time import perf_counter_ns
+
+from archive import Archive, canonical
+from semantic import Game
+from session import Session
+from report import build_report
+from validate import ROOT, git, server_gate
+
+def summarize(samples):
+    if not samples or any(not math.isfinite(x) or x<0 for x in samples):
+        raise ValueError("Expected finite nonnegative timings")
+    ordered=sorted(samples)
+    return dict(count=len(samples),median_ms=statistics.median(samples),
+                p95_ms=ordered[math.ceil(.95*len(ordered))-1],
+                min_ms=ordered[0],max_ms=ordered[-1],samples_ms=samples)
+
+def measure(operation,count=20,warmup=3):
+    for _ in range(warmup):operation()
+    timings=[]
+    for _ in range(count):
+        t=perf_counter_ns()
+        operation()
+        timings.append((perf_counter_ns()-t)/1e6)
+    return summarize(timings)
+
+def fixture():
+    # Same deterministic seed/move policy as the RC6 endurance workload.
+    g=Game(seed=77)
+    rng=random.Random(77)
+    for _ in range(100):
+        if g.board.is_game_over():raise RuntimeError("Benchmark fixture ended prematurely")
+        g.move(rng.choice(sorted(m.uci() for m in g.board.legal_moves)))
+    return g.record()
+
+def backend(record):
+    results={}
+    with tempfile.TemporaryDirectory(prefix="semantic-benchmark-") as directory:
+        root=Path(directory)
+        for ply in (0,40,80):
+            prefix=dict(record,moves=record["moves"][:ply])
+            game=Game.from_record(prefix)
+            session=Session(root/f"session-{ply}.json")
+            session.replace_game(session.revision,lambda _:Game.from_record(prefix))
+            move=record["moves"][ply]
+            def commit():
+                # Reset outside each timed transaction below.
+                session.transact(session.revision,lambda candidate:apply(candidate,move))
+            timings=[]
+            for index in range(23):
+                session.replace_game(session.revision,lambda _:Game.from_record(prefix))
+                t=perf_counter_ns();commit();elapsed=(perf_counter_ns()-t)/1e6
+                if index>=3:timings.append(elapsed)
+            results[str(ply)]={
+                "state_projection":measure(lambda:(game.state(),game.roster())),
+                "record_replay":measure(lambda:Game.from_record(prefix)),
+                "report":measure(lambda:build_report(game)),
+                "transaction_with_fsync":summarize(timings)}
+        archive=Archive(root/"library")
+        for ply in range(10,101,10):
+            archive.save(Game.from_record(dict(record,moves=record["moves"][:ply])))
+        results["archive_10"]={
+            "cold_metadata":measure(lambda:Archive(archive.path).listing(),count=10,warmup=0),
+            "warm_metadata":measure(archive.listing,count=10),
+        }
+    return results
+
+def apply(game,move):
+    game.move(move)
+    return game
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out",type=Path)
+    parser.add_argument("--backend-only",action="store_true")
+    args=parser.parse_args()
+    out=(args.out or ROOT/"validation-results"/("benchmark-"+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))).resolve()
+    out.mkdir(parents=True,exist_ok=False)
+    commit=git("rev-parse","HEAD")
+    dirty=bool(git("status","--porcelain"))
+    record=fixture()
+    (out/"fixture.json").write_text(json.dumps(record,indent=2)+"\n")
+    observations=backend(record)
+    (out/"backend.json").write_text(json.dumps(observations,indent=2)+"\n")
+    browser=None
+    if not args.backend_only:
+        browser=server_gate("B01-browser",["node","browser-tests/benchmark.cjs"],out)
+    after=git("rev-parse","HEAD")
+    dirty_after=bool(git("status","--porcelain"))
+    result=dict(schema=1,protocol="semantic-chess-benchmark-v1",commit=commit,commit_after=after,
+                dirty=dirty,dirty_after=dirty_after,record_sha256=sha256(canonical(record)).hexdigest(),
+                environment=dict(python=sys.version,platform=platform.platform(),machine=platform.machine(),
+                    processor=platform.processor(),logical_cpus=os.cpu_count(),chess=version("chess")),
+                backend="backend.json",browser=browser,
+                scope="Local isolated observations; no latency threshold, hardware FPS or release claim.",
+                artifacts_sha256={p.name:sha256(p.read_bytes()).hexdigest() for p in out.iterdir() if p.is_file()})
+    (out/"benchmark-summary.json").write_text(json.dumps(result,indent=2)+"\n")
+    print("Benchmark evidence:",out/"benchmark-summary.json")
+    for ply,metrics in observations.items():
+        for name,values in metrics.items():
+            print(f"{ply:>10} {name:>24}: median {values['median_ms']:.3f} ms, p95 {values['p95_ms']:.3f} ms")
+    return int(dirty or dirty_after or commit!=after or (browser is not None and browser["status"]!="PASS"))
+
+if __name__=="__main__":sys.exit(main())

@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.0-rc6: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.0-rc7: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -63,3 +63,6 @@ Drag a movable 2D character onto a highlighted legal destination, or continue us
 
 ## v1.0-rc6 — endurance and continuity
 The 2D board retains its square buttons and only replaces changed square content. History entries and atlas options are reused where possible. Archive listings still read and verify every snapshot digest, but keep a bounded process-local cache of validated metadata to avoid repeated replay. Restoring a snapshot always performs full legal replay. New tests cover a deterministic prolonged session, periodic reopen/review/archive/report checks, forced server process termination after an acknowledged move and competing HTTP writes with a shared revision. No save format changes. These checks are not proof against sudden power loss or filesystem failure; multi-server access to the same save remains unsupported.
+
+## v1.0-rc7 — performance observability
+Run `python3 benchmark.py` after installing validation dependencies, or add `--backend-only`. See [BENCHMARK.md](BENCHMARK.md). A fixed workload measures Python state/replay/report/transaction time, cold and warm archive metadata listing, browser selection and committed move latency, and software-WebGL camera dispatch. Raw timings, fixture and environment are retained separately from functional admission. No live saves, telemetry, universal latency budgets or FPS claims.

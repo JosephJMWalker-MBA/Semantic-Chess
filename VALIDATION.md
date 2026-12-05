@@ -61,3 +61,5 @@ RC4 extends G10 with camera zoom projection changes, angled-tabletop evidence, n
 RC5 extends G08 with illegal drag state preservation, legal drag submission, optional 2D animation completion and promotion cancellation/underpromotion identity checks. G10 uses the actual visual promotion chooser rather than a browser prompt. Mouse events are automated; real touch ergonomics and physical motion quality are not certified.
 
 RC6 adds G01 process-kill recovery and prolonged-session reopen, archive and report checks; G06 races two HTTP clients sharing one revision and requires one success and one stale rejection; G08 verifies stable square/token/atlas/history node identities. Cache tests corrupt a snapshot without changing its size or mtime and require detection. This is not a power-loss simulation or cross-process locking certification. No measured latency or memory improvement is claimed.
+
+RC7 adds statistical/fixture unit tests to G01 and a separate post-validation performance observation step. See BENCHMARK.md for boundaries. Functional admission remains distinct from timing observations; no latency threshold or physical rendering claim.

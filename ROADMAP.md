@@ -55,3 +55,6 @@ Shield geometry/flag fit, camera and perspective continuity, static shadow reuse
 
 ## v1.0-rc6
 Incremental 2D board/history/atlas reconciliation, bounded verified archive metadata cache, competing-client and killed-server recovery tests, deterministic long-session regression. Preserve current save and evidence formats.
+
+## v1.0-rc7
+Isolated deterministic performance observations with raw timing distributions, workload and revision provenance, separate CI artifact. Establish baselines before setting regression budgets or changing algorithms.

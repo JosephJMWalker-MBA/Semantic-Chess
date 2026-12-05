@@ -35,3 +35,12 @@ jobs:
           name: semantic-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/semantic-validation
           if-no-files-found: warn
+      - name: Record performance baseline
+        if: success()
+        run: python benchmark.py --out "$RUNNER_TEMP/semantic-benchmark"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/semantic-benchmark
+          if-no-files-found: warn
