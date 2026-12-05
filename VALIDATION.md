@@ -59,3 +59,5 @@ RC3 adds G05 negative controls for malformed/unavailable layer storage, G08 cust
 RC4 extends G10 with camera zoom projection changes, angled-tabletop evidence, no state mutation from camera controls and cross-view orientation continuity. These are functional checks; no measured FPS improvement or physical visual approval is claimed.
 
 RC5 extends G08 with illegal drag state preservation, legal drag submission, optional 2D animation completion and promotion cancellation/underpromotion identity checks. G10 uses the actual visual promotion chooser rather than a browser prompt. Mouse events are automated; real touch ergonomics and physical motion quality are not certified.
+
+RC6 adds G01 process-kill recovery and prolonged-session reopen, archive and report checks; G06 races two HTTP clients sharing one revision and requires one success and one stale rejection; G08 verifies stable square/token/atlas/history node identities. Cache tests corrupt a snapshot without changing its size or mtime and require detection. This is not a power-loss simulation or cross-process locking certification. No measured latency or memory improvement is claimed.

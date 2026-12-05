@@ -1,5 +1,7 @@
 """Run against a disposable server started by the harness, not a player's session."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 import json
 import os
 from urllib.request import Request,urlopen
@@ -55,7 +57,26 @@ def protocol():
     call("/api/report",dict(revision=start["revision"]),409)
     call("/api/archive/load",dict(revision=restored["revision"],id="0"*64),400)
     assert state()==restored
-    print("HTTP legality, origin, revision, read-only review/report, import rejection, archive round trip passed")
+    # Two clients racing with one revision: exactly one legal commit is allowed.
+    fresh=post("/api/reset",seed=99)
+    barrier=Barrier(2)
+    def competing(uci):
+        barrier.wait(timeout=5)
+        body=dict(revision=fresh["revision"],uci=uci)
+        req=Request(BASE+"/api/move",data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
+        try:
+            with urlopen(req,timeout=20) as response:
+                return response.status,json.loads(response.read())
+        except HTTPError as exc:
+            return exc.code,json.loads(exc.read())
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results=list(pool.map(competing,["e2e4","d2d4"]))
+    assert sorted(code for code,_ in results)==[200,409],results
+    winner=next(payload for code,payload in results if code==200)
+    loser=next(payload for code,payload in results if code==409)
+    assert state()==winner==loser["state"]
+    assert len(winner["history"])==1
+    print("HTTP legality, origin, revision, read-only review/report, import rejection, archive round trip and competing writers passed")
 
 def stockfish():
     for side in ("white","black"):

@@ -52,3 +52,6 @@ Shield geometry/flag fit, camera and perspective continuity, static shadow reuse
 
 ## v1.0-rc5
 2D pointer drag with threshold, legal-only release, optional committed-move animation, visual capability selection across views, selection feedback. Extend existing browser gates rather than replace them.
+
+## v1.0-rc6
+Incremental 2D board/history/atlas reconciliation, bounded verified archive metadata cache, competing-client and killed-server recovery tests, deterministic long-session regression. Preserve current save and evidence formats.
