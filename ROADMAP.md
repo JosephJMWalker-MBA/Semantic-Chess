@@ -64,3 +64,6 @@ First measured optimization: remove discarded lottery generation during authorit
 
 ## v1.0-rc9
 Extract board2d, commands and history presentation boundaries; syntax-check modules and add pure interpretation/history tests. Preserve browser integration and benchmark protocol. Subsequent slices: request transport, interaction lifecycle and report/archive panels.
+
+## v1.0-rc10
+Extract transport and read-only panels, test exact revision and conflict contracts, preserve modal/request coordination. Next slice: interaction lifecycle and explicit transition boundaries.

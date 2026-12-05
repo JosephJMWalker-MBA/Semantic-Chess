@@ -230,6 +230,8 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <script src="/web/board2d.js"></script>
 <script src="/web/history.js"></script>
 <script src="/web/commands.js"></script>
+<script src="/web/transport.js"></script>
+<script src="/web/panels.js"></script>
 <script>
 let state, selected=null, busy=false, semantic=true, pending=null, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2', flipped=false, listening=false;
 const board=document.querySelector('#board'), status=document.querySelector('#status'), log=document.querySelector('#log');
@@ -238,7 +240,14 @@ let drag=null,suppressClick=false,motion2dJob=null,promotionPending=null;
 const board2d=window.SemanticBoard2D.create({board,tileFlag:layerModel.tileFlag,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>!suppressClick});
 
 
-async function request(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:state?.revision})});const data=await r.json();if(!r.ok){if(r.status===409&&data.state){state=data.state;reviewState=null;selected=null;located=null;inspected=null;syncSettings();render()}throw Error(data.error);}return data}
+const request=window.SemanticTransport.create({
+ fetch:(path,options)=>fetch(path,options),getRevision:()=>state?.revision,
+ onConflict:(snapshot,attemptedRevision)=>{
+  // A delayed conflict cannot replace a newer locally adopted revision.
+  if(state?.revision!==attemptedRevision)return;
+  state=snapshot;reviewState=null;selected=null;located=null;inspected=null;syncSettings();render();
+ }
+});
 function syncSettings(){document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty;document.querySelector('#humanSide').value=state.human_side;updateSetup()}
 function updateSetup(){document.querySelector('#humanSide').disabled=document.querySelector('#opponent').value!=='stockfish';document.querySelector('#difficulty').disabled=document.querySelector('#opponent').value!=='stockfish'}
 document.querySelector('#opponent').onchange=updateSetup;
@@ -522,16 +531,10 @@ function setArchiveBusy(value){
  for(const el of archiveList.querySelectorAll('button'))el.disabled=value;
 }
 function displayArchive(data){
- archiveList.replaceChildren();
- for(const item of data.entries){
-  const row=document.createElement('div');row.className='archive-row';
-  const info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');
-  title.textContent=(item.result==='*'?'In progress':item.result)+' · '+item.plies+' plies';
-  detail.textContent=new Date(item.saved_at).toLocaleString()+' · '+(item.opponent==='stockfish'?'Stockfish / '+item.human_side:'Two players')+' · Seed '+item.seed;
-  info.append(title,detail);const load=document.createElement('button');load.type='button';load.className='action';load.textContent='Resume';load.dataset.archiveId=item.id;load.onclick=()=>restoreArchive('/api/archive/load',{id:item.id});const reportButton=document.createElement('button');reportButton.type='button';reportButton.className='action';reportButton.textContent='Report';reportButton.dataset.reportId=item.id;reportButton.onclick=()=>{if(!archiveBusy){archiveDialog.close();openReport(item.id)}};const actions=document.createElement('div');actions.className='archive-tools';actions.append(reportButton,load);row.append(info,actions);archiveList.append(row);
- }
- if(!data.entries.length)archiveList.textContent='No archived games yet.';
- archiveStatus.textContent=data.entries.length+' saved snapshots'+(data.unreadable?' · '+data.unreadable+' unreadable files preserved':'');
+ window.SemanticPanels.renderArchive(archiveList,archiveStatus,data,{
+  onResume:id=>restoreArchive('/api/archive/load',{id}),
+  onReport:id=>{if(!archiveBusy){archiveDialog.close();openReport(id)}}
+ });
 }
 async function refreshArchive(){displayArchive(await request('/api/archive'))}
 async function restoreArchive(path,payload){
@@ -564,44 +567,10 @@ archiveFile.onchange=async()=>{
 };
 const reportDialog=document.querySelector('#reportDialog'), reportStatus=document.querySelector('#reportStatus'), reportBody=document.querySelector('#reportBody');
 let reportData=null, reportSerial=0;
-function addText(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
-function drawReportChart(points){
- const svg=document.querySelector('#reportChart');svg.replaceChildren();
- const ns='http://www.w3.org/2000/svg',make=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el};
- const max=Math.max(5,...points.map(p=>Math.abs(p.balance))),last=Math.max(1,points.at(-1).ply);
- const x=p=>32+552*p/last,y=v=>90-68*v/max;
- for(const v of [max,0,-max]){
-  make('line',{x1:32,x2:584,y1:y(v),y2:y(v),stroke:'#556174','stroke-dasharray':v===0?'none':'3 4'});
-  const label=make('text',{x:4,y:y(v)+4,fill:'#c4c6ce','font-size':10});label.textContent=(v>0?'+':'')+v;
- }
- make('polyline',{points:points.map(p=>x(p.ply)+','+y(p.balance)).join(' '),fill:'none',stroke:'#e6bd70','stroke-width':2.5,'stroke-linejoin':'round'});
- make('circle',{cx:x(points.at(-1).ply),cy:y(points.at(-1).balance),r:3,fill:'#e6bd70'});
- const start=make('text',{x:32,y:172,fill:'#c4c6ce','font-size':11});start.textContent='Start';
- const end=make('text',{x:584,y:172,fill:'#c4c6ce','font-size':11,'text-anchor':'end'});end.textContent=points.at(-1).ply+' plies';
- svg.setAttribute('aria-label','Material balance, White minus Black: starts at zero, ends at '+points.at(-1).balance+' after '+points.at(-1).ply+' plies');
-}
+const reportElements={reportStatus,reportBody,rows:document.querySelector('#reportRows'),chart:document.querySelector('#reportChart'),sides:document.querySelector('#reportSides'),promotions:document.querySelector('#reportPromotions'),definitions:document.querySelector('#reportDefinitions')};
 function displayReport(data){
- reportData=data;reportStatus.textContent=(data.result==='*'?'In progress':data.result+' · '+data.termination)+' · '+data.plies+' plies · Seed '+data.seed;
- const rows=document.querySelector('#reportRows');rows.replaceChildren();
- for(const [key,label] of [['plies','Turns taken'],['journeys','Character journeys'],['characters_moved','Characters moved (of 16)'],['distinct_destinations','Distinct destinations'],['captures','Captures'],['checks','Checks delivered'],['castles','Castling moves'],['minor_developed','Original minor pieces moved (of 4)'],['active_characters','Characters remaining'],['remaining_material','Remaining material'],['promotions','Self-actualizations']]){
-  const tr=document.createElement('tr'),th=addText(tr,'th',label);th.scope='row';addText(tr,'td',data.sides.white[key]);addText(tr,'td',data.sides.black[key]);rows.append(tr);
- }
- drawReportChart(data.material_timeline);
- const sides=document.querySelector('#reportSides');sides.replaceChildren();
- for(const name of ['white','black']){
-  const metric=data.sides[name],block=document.createElement('div');block.className='report-block';
-  addText(block,'h3',name==='white'?'White journeys':'Black journeys');
-  addText(block,'p','Most traveled: '+(metric.most_traveled.map(p=>p.name+' ('+p.journeys+')').join(', ')||'None yet'));
-  addText(block,'p','Most visited: '+(metric.destinations.slice(0,5).map(p=>p.location+' ('+p.count+')').join(', ')||'None yet'));
-  sides.append(block);
- }
- const promotions=document.querySelector('#reportPromotions');promotions.replaceChildren();
- if(!data.promotions.length)addText(promotions,'p','No self-actualizations in this record.');
- for(const p of data.promotions)addText(promotions,'p','Ply '+p.ply+' · '+p.name+' in '+p.location+' → '+p.capability+' capability');
- const definitions=document.querySelector('#reportDefinitions');definitions.replaceChildren();
- for(const definition of Object.values(data.definitions))addText(definitions,'p',definition);
- addText(definitions,'p','Report schema v'+data.version+' · Record SHA-256: '+data.record_sha256);
- reportBody.hidden=false;
+ window.SemanticPanels.renderReport(reportElements,data);
+ reportData=data;
 }
 async function openReport(archiveId=null){
  if(!state||busy||reviewState||reportDialog.open)return;
@@ -625,26 +594,8 @@ function openPanel(name){
 }
 for(const el of document.querySelectorAll('[data-panel]'))el.onclick=()=>openPanel(el.dataset.panel);
 document.querySelector('#newSetup').onclick=()=>{openPanel('settings');document.querySelector('#opponent').focus()};
-function renderInspector(snapshot){
- const card=document.querySelector('#inspectorCard');card.replaceChildren();
- const s=snapshot.squares.find(x=>x.square===(inspected||located||selected));
- if(!s){card.textContent='Select a character or square to inspect.';return}
- const p=s.piece,profile=p?snapshot.roster.find(x=>x.id===p.id):null;
- const heading=document.createElement('div');heading.className='inspector-heading';
- if(semantic){const flag=document.createElement('img');flag.src='https://flagcdn.com/w160/'+s.code+'.png';flag.alt='';heading.append(flag)}
- addText(heading,'strong',p?p.name:s.name);card.append(heading);
- addText(card,'p',s.name+' · '+s.square+(p?' · '+p.capability:' · Unoccupied'));
- if(profile){addText(card,'p',profile.side+' allegiance · '+profile.moves+' journeys · '+profile.captures+' captures');if(p.self_actualized)addText(card,'p','★ Self-actualized');}
-}
-function renderJourney(snapshot){
- const card=document.querySelector('#journeyCard'),event=snapshot.history.at(-1);card.replaceChildren();
- if(!event){card.textContent='No moves yet.';return}
- addText(card,'strong',semantic?event.actor.name+' · '+event.san:event.san);
- addText(card,'p',semantic?event.origin+' → '+event.destination:event.uci.slice(0,2)+' → '+event.uci.slice(2,4));
- if(event.captured&&semantic)addText(card,'p','Captured '+event.captured.name);
- if(event.promotion)addText(card,'p','Promotion: '+event.promotion+(semantic?' · identity retained':''));
- if(event.rook&&semantic)addText(card,'p',event.rook.actor.name+' → '+event.rook.destination);
-}
+function renderInspector(snapshot){window.SemanticPanels.renderInspector(document.querySelector('#inspectorCard'),snapshot,{square:inspected||located||selected,semantic})}
+function renderJourney(snapshot){window.SemanticPanels.renderJourney(document.querySelector('#journeyCard'),snapshot,semantic)}
 function storeLayers(){
  let ok=false;try{ok=layerModel.save(window.localStorage,lastPreset,layers)}catch{}
  document.querySelector('#layerStorage').textContent=ok?'Display preferences saved in this browser.':'Browser storage unavailable; changes apply to this page.';

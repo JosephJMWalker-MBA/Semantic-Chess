@@ -72,3 +72,6 @@ Saved records already contain an explicit country permutation. Restoring, undoin
 
 ## v1.0-rc9 — architectural modularity
 Extracted 2D rendering, move-command parsing and history presentation into explicit modules. See [ARCHITECTURE.md](ARCHITECTURE.md). The controller retains authoritative request/confirmation flow; modules receive snapshots and callbacks. No new game rules, save changes, dependencies or semantic layers.
+
+## v1.0-rc10 — controller decomposition
+Transport now has an explicit injected revision/conflict interface and no automatic retry. Archive, report, inspector and journey DOM presentation live in a separate module. Modal lifecycle and mutation remain controller-owned. Restart the server after updating to serve the new modules. No save or chess-rule changes.
