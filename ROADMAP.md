@@ -76,3 +76,6 @@ Shared read-only semantic projection contract v1; integrate both renderers, test
 
 ## v1.0-rc13
 Shared evaluation trace, read-only per-square inspector, projected board counts and local diagnostic export. Next: systematic renderer conformance for the declared channels and extension admission documentation, before introducing another creative layer.
+
+## v1.0-rc14
+Independent preset and per-square renderer conformance with actual DOM and 3D scene inventory, projected label policy propagation, local hashed evidence. Next: formal extension admission process and a minimal example channel in an isolated test fixture, not a new production creative layer.

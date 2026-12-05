@@ -5,6 +5,7 @@ const path=require('node:path');
 const base=process.env.SEMANTIC_TEST_URL;
 const evidence=process.env.SEMANTIC_EVIDENCE_DIR;
 const mode=process.argv[2];
+const conformance=require('./conformance.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
@@ -42,6 +43,8 @@ const mode=process.argv[2];
    const box=await page.locator('#board').boundingBox();assert(box.width<=390&&Math.abs(box.width-box.height)<3);
    await page.screenshot({path:path.join(evidence,'mobile-2d.png'),fullPage:true});
   }else if(mode==='webgl'){
+   const cases=[];
+   const verify=(snapshot,preset,name)=>conformance.check(page,snapshot,preset,name,cases);
    async function enter3d(){
     await page.locator('#layerPreset').selectOption('research');
     await page.locator('#boardView').selectOption('3d');
@@ -81,6 +84,16 @@ const mode=process.argv[2];
    assert.equal(await page.locator('#threeLabels .character').count(),0);
    assert.equal(await page.locator('#threeLabels .country').count(),0);
    await page.screenshot({path:path.join(evidence,'webgl-play.png')});
+   await verify(start,'play','initial-play');
+   for(const preset of ['learn','classic','research']){
+    await page.locator('#layerPreset').selectOption(preset);await verify(start,preset,'initial-'+preset);
+   }
+   await page.locator('#layerPreset').selectOption('custom');
+   await page.locator('#shieldLayer').uncheck();await page.locator('#labels').selectOption('none');
+   await page.locator('#flagIntensity').fill('24');await page.locator('#flagIntensity').dispatchEvent('change');
+   await verify(start,'custom','initial-custom');
+   assert.deepEqual(await get(),start);
+   await page.locator('[data-panel="inspect"]').click();
    await page.locator('#boardView').selectOption('2d');
    await enter3d();
    assert.equal(await page.locator('#threeLabels .character').count(),32);
@@ -100,12 +113,19 @@ const mode=process.argv[2];
    assert.equal(await page.locator('#board [data-square="e2"]').evaluate(el=>el.classList.contains('selected')),true);
    await clickSquare('e4');await waitMove('e2e4',1,'black');
    assert.equal(await character('e2').getAttribute('data-square'),'e4');
+   await verify(await get(),'research','ordinary-move');
    await page.screenshot({path:path.join(evidence,'webgl-after.png')});
    await move3d('d7d5',2,'white');
    await move3d('e4d5',3,'black');
    assert.equal(await character('e2').getAttribute('data-square'),'d5');
    assert.equal(await character('d7').count(),0);
    assert.equal(await page.locator('#threeLabels .character').count(),31);
+   const captureState=await get();await verify(captureState,'research','capture');
+   await page.locator('#firstPly').click();await page.locator('#reviewNote').waitFor({state:'visible'});
+   const historicalResponse=await page.request.post(base+'/api/review',{data:{revision:captureState.revision,ply:0}});
+   assert.equal(historicalResponse.status(),200);await verify(await historicalResponse.json(),'research','review-initial');
+   await page.locator('#livePly').click();await page.locator('#reviewNote').waitFor({state:'hidden'});
+   await verify(captureState,'research','return-live');assert.deepEqual(await get(),captureState);
    await page.screenshot({path:path.join(evidence,'webgl-capture.png')});
    // Deterministically interrupt the animation at the status transition,
    // rather than depend on test-runner timing inside a 440 ms interval.
@@ -131,6 +151,7 @@ const mode=process.argv[2];
    await move3d('e1g1',7,'black');
    assert.equal(await character('e1').getAttribute('data-square'),'g1');
    assert.equal(await character('h1').getAttribute('data-square'),'f1');
+   await verify(await get(),'research','castling');
    await page.screenshot({path:path.join(evidence,'webgl-castling.png')});
    // Promotion: choose a queen in the actual promotion prompt.
    await fixture(['a2a4','h7h5','a4a5','h5h4','a5a6','h4h3','a6b7','h3g2']);
@@ -142,6 +163,7 @@ const mode=process.argv[2];
    assert.equal(await character('a2').getAttribute('data-square'),'a8');
    assert.match(await character('a2').textContent(),/Alice ★/);
    assert.equal((await get()).squares.find(s=>s.square==='a8').piece.capability,'queen');
+   await verify(await get(),'research','promotion');
    await page.screenshot({path:path.join(evidence,'webgl-promotion.png')});
    // Reduced motion still commits and synchronizes. Use a legal black move.
    await page.emulateMedia({reducedMotion:'reduce'});
@@ -153,6 +175,8 @@ const mode=process.argv[2];
    assert.equal(await page.locator('#board .tile').first().getAttribute('data-square'),'h1','3D flip carries into 2D');
    const final=await get();assert.equal(final.history.length,10);
    await enter3d();
+   await verify(final,'research','reentered-3d');
+   fs.writeFileSync(path.join(evidence,'renderer-conformance.json'),JSON.stringify({schema:1,cases},null,2)+'\n');
    // Force genuine browser context loss and verify graceful fallback.
    await page.locator('#threeCanvas').evaluate(c=>{
     const gl=c.getContext('webgl2');const ext=gl?.getExtension('WEBGL_lose_context');

@@ -12,7 +12,7 @@ const shapes={
 };
 function pieceToken(piece,square,shieldSpec){
  const white=piece.symbol===piece.symbol.toUpperCase(), id='shade-'+square;
- const token=document.createElement('span');token.className='token '+(white?'light':'dark');
+ const token=document.createElement('span');token.className='token '+(white?'light':'dark');token.dataset.characterId=piece.id;token.dataset.symbol=piece.symbol;
  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
  svg.setAttribute('viewBox','0 0 64 66');svg.setAttribute('class','piece-art');svg.setAttribute('aria-hidden','true');
  const fill=white?['#ffffff','#e8d9b8','#9f896a']:['#788391','#26313e','#090e17'];
@@ -68,9 +68,9 @@ function create({board,projectBoard,onChoose,onFocus,canClick}){
     if(visual.coordinate){const c=document.createElement('span');c.className='coordinate';c.textContent=visual.coordinate.text;t.append(c)}
     if(s.piece){
      t.append(pieceToken(s.piece,s.square,visual.shield));
-     if(visual.character){const n=document.createElement('span');n.className='name';n.textContent=visual.character.text;t.append(n)}
+     if(visual.character){const n=document.createElement('span');n.className='name';n.dataset.characterId=visual.character.id;n.dataset.visibility=visual.character.visibility;n.textContent=visual.character.text;t.append(n)}
     }
-    const label=document.createElement('span');label.className='place';label.textContent=visual.country?.text||'';label.hidden=!visual.country;t.append(label);
+    const label=document.createElement('span');label.className='place';label.textContent=visual.country?.text||'';label.hidden=!visual.country;if(visual.country)label.dataset.visibility=visual.country.visibility;t.append(label);
     contentKeys.set(t,key);
    }
    if(snapshot.check&&s.piece?.symbol===(snapshot.turn==='white'?'K':'k'))t.classList.add('in-check');

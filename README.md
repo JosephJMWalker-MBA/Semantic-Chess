@@ -84,3 +84,6 @@ Both 2D and 3D now consume a versioned semantic projection for location plates, 
 
 ## v1.0-rc13 — semantic observability
 Open Inspector → Layer diagnostics to examine a square's declared inputs and validated outputs, including inactive channels, and the projected count for each channel across the board. The independent selector works without moving characters and follows the displayed historical or live snapshot. Export a local JSON evidence file. Diagnostics are collapsed by default and do not send telemetry or modify a save. Projected counts are not pixel-visibility claims. Restart the server after updating.
+
+## v1.0-rc14 — renderer conformance
+The existing WebGL acceptance gate now compares both renderers' actual settled inventories against an independently calculated expectation for all 64 squares. Includes Play/Learn/Research/Classic, custom controls, ordinary moves, capture, review, castling, promotion and view re-entry. Retains `renderer-conformance.json` as hashed evidence. No new player-facing feature, rules or save changes.

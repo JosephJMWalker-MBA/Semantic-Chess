@@ -127,8 +127,8 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  }
  function repaintShields(){for(const entry of pieces.values())if(entry.shieldSpec)refreshShield(entry,entry.shieldSpec)}
  function removePiece(entry){scene.remove(entry.group);const geometries=new Set(),materials=new Set();entry.group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material)}});for(const geo of geometries)geo.dispose();for(const mat of materials)mat.dispose()}
- function makeLabel(text,kind,square,height,id=null){
-  const el=document.createElement('span');el.className='label3d '+kind;el.dataset.square=square;if(id)el.dataset.characterId=id;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height,id});
+ function makeLabel(text,kind,square,height,id=null,visibility='always'){
+  const el=document.createElement('span');el.className='label3d '+kind;el.dataset.square=square;if(id)el.dataset.characterId=id;el.textContent=text;el.dataset.visibility=visibility;labels.append(el);labelEntries.push({el,kind,square,height,id,visibility});
  }
  function update(next,selection,flags,labelMode,located=null,nextLayers=window.SemanticLayers.presets.play){
   cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;layers=nextLayers;hover=null;projection=window.SemanticProjection.projectBoard(state,{semantic,layers});
@@ -153,8 +153,8 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   labels.replaceChildren();labelEntries.length=0;
   for(const s of state.squares){
    const visual=projection[s.square];
-   if(visual.character)makeLabel(visual.character.text,'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,visual.character.id);
-   if(visual.country)makeLabel(visual.country.text,'country',s.square,.06);if(visual.coordinate)makeLabel(visual.coordinate.text,'coordinate',s.square,.04);
+   if(visual.character)makeLabel(visual.character.text,'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,visual.character.id,visual.character.visibility);
+   if(visual.country)makeLabel(visual.country.text,'country',s.square,.06,null,visual.country.visibility);if(visual.coordinate)makeLabel(visual.coordinate.text,'coordinate',s.square,.04);
   }
   renderer.shadowMap.needsUpdate=true;info.textContent='';draw();
  }
@@ -229,7 +229,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    const {x,z}=coord(l.square);
    const group=l.id?pieces.get(l.id)?.group:null;
    projected.set(group?group.position.x:x,group?l.height+group.position.y-.025:l.height,group?group.position.z:z+(l.kind==='country'?.36:l.kind==='coordinate'?-.35:0)).project(camera);
-   l.el.hidden=Boolean(group&&group.scale.x<.15)||projected.z>1||projected.z< -1||(l.kind==='country'&&!window.SemanticLayers.visible(mode,l.square,hover,selected))||(l.kind==='character'&&!window.SemanticLayers.visible(layers.characters,l.square,hover,selected));
+   l.el.hidden=Boolean(group&&group.scale.x<.15)||projected.z>1||projected.z< -1||!window.SemanticLayers.visible(l.visibility,l.square,hover,selected);
    l.el.style.left=((projected.x*.5+.5)*w)+'px';l.el.style.top=((-.5*projected.y+.5)*h)+'px';
   }
  }
@@ -261,5 +261,28 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  canvas.addEventListener('pointerleave',()=>{hover=null;info.textContent='';drawLabels()});
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance*Math.exp(e.deltaY*.001),11,23);draw()},{passive:false});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion();fail('WebGL context lost; reload to retry 3D. 2D remains playable.')});
- return {update,animate,isFailed:()=>failed,setActive(on){active=on&&!failed;if(!active){cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion()}if(active){resize()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},tabletop(){elevation=.84;draw()},zoom(factor){distance=THREE.MathUtils.clamp(distance*factor,11,23);draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
+ // Detached scalar inventory of the settled scene, not the projection input.
+ // Useful for conformance checks; never exposes meshes, materials or state references.
+ function inspectScene(){
+  if(!active||failed||motion||!state)return null;
+  const textureCode=map=>map?[...flagCache].find(([,r])=>r.texture===map)?.[0]??null:null;
+  const rows=Object.fromEntries([...plates].map(([square,plate])=>[square,{
+   plate:plate.visible?{code:textureCode(plate.material.map),opacity:plate.material.opacity}:null,
+   piece:null,shield:null,character:null,country:null,coordinate:null
+  }]));
+  for(const [id,entry] of pieces){
+   const square=entry.group.userData.square,row=rows[square];
+   if(!row)throw Error('Scene piece without board square');
+   const pos=coord(square);
+   row.piece={id,symbol:entry.symbol,atSquare:Math.abs(entry.group.position.x-pos.x)<1e-6&&Math.abs(entry.group.position.z-pos.z)<1e-6};
+   if(entry.shield?.visible)row.shield={code:textureCode(entry.face.material.map),artwork:entry.face.visible,attached:entry.shield.parent===entry.group};
+  }
+  for(const label of labelEntries){
+   const row=rows[label.el.dataset.square],kind=label.kind;
+   if(!row||row[kind]!==null)throw Error('Duplicate or misplaced scene label');
+   row[kind]={text:label.el.textContent,visibility:label.visibility,...(kind==='character'?{id:label.el.dataset.characterId}:{})};
+  }
+  return rows;
+ }
+ return {update,animate,inspectScene,isFailed:()=>failed,setActive(on){active=on&&!failed;if(!active){cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion()}if(active){resize()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},tabletop(){elevation=.84;draw()},zoom(factor){distance=THREE.MathUtils.clamp(distance*factor,11,23);draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
 }
