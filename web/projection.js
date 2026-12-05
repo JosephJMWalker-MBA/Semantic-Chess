@@ -26,7 +26,7 @@ function createRegistry(definitions){
   ids.add(d.id);used.add(d.channel);
   return Object.freeze({id:d.id,channel:d.channel,inputs:Object.freeze([...d.inputs]),project:d.project});
  }).sort((a,b)=>channels.indexOf(a.channel)-channels.indexOf(b.channel));
- function project(source){
+ function evaluate(source,trace){
   const result=Object.fromEntries(channels.map(k=>[k,null]));
   for(const entry of entries){
    const input={};
@@ -35,17 +35,25 @@ function createRegistry(definitions){
     if(value!==null&&!['string','boolean','number'].includes(typeof value))throw new TypeError('Layer input must be a declared scalar: '+key);
     input[key]=value;
    }
-   const value=entry.project(Object.freeze(input));
-   if(value===null)continue;
-   const keys=outputFields[entry.channel];
-   if(!value||typeof value!=='object'||Object.keys(value).length!==keys.length||
-      keys.some(k=>!Object.hasOwn(value,k))||!validators[entry.channel](value))
-    throw new TypeError('Invalid projection: '+entry.id);
-   result[entry.channel]=Object.freeze(Object.fromEntries(keys.map(k=>[k,value[k]])));
+   Object.freeze(input);
+   const value=entry.project(input);
+   if(value!==null){
+    const keys=outputFields[entry.channel];
+    if(!value||typeof value!=='object'||Object.keys(value).length!==keys.length||
+       keys.some(k=>!Object.hasOwn(value,k))||!validators[entry.channel](value))
+     throw new TypeError('Invalid projection: '+entry.id);
+    result[entry.channel]=Object.freeze(Object.fromEntries(keys.map(k=>[k,value[k]])));
+   }
+   if(trace)trace.push(Object.freeze({id:entry.id,channel:entry.channel,inputs:input,output:result[entry.channel]}));
   }
   return Object.freeze(result);
  }
- return Object.freeze({version:VERSION,descriptors:Object.freeze(entries.map(({id,channel,inputs})=>Object.freeze({id,channel,inputs}))),project});
+ function project(source){return evaluate(source,null)}
+ function inspect(source){
+  const trace=[],projection=evaluate(source,trace);
+  return Object.freeze({projection,layers:Object.freeze(trace)});
+ }
+ return Object.freeze({version:VERSION,descriptors:Object.freeze(entries.map(({id,channel,inputs})=>Object.freeze({id,channel,inputs}))),project,inspect});
 }
 const registry=createRegistry([
  {id:'location-plate',channel:'plate',inputs:['semantic','flags','occupied','code','intensity'],project:x=>x.semantic&&(x.flags==='all'||x.flags==='occupied'&&x.occupied)?{code:x.code,opacity:x.intensity/100}:null},
@@ -54,17 +62,28 @@ const registry=createRegistry([
  {id:'country-label',channel:'country',inputs:['semantic','countries','country'],project:x=>x.semantic&&x.countries!=='none'?{text:x.country,visibility:x.countries}:null},
  {id:'coordinate-label',channel:'coordinate',inputs:['coordinates','square'],project:x=>x.coordinates?{text:x.square}:null}
 ]);
-function projectSquare(square,{semantic,layers}){
+function squareInputs(square,{semantic,layers}){
  const p=square.piece;
- return registry.project({square:square.square,code:square.code,country:square.name,occupied:!!p,
+ return {square:square.square,code:square.code,country:square.name,occupied:!!p,
   characterId:p?.id??null,characterName:p?.name??null,promoted:!!p?.self_actualized,
   semantic:!!semantic,flags:layers.flags,shields:layers.shields,characters:layers.characters,
-  countries:layers.countries,coordinates:layers.coordinates,intensity:layers.intensity});
+  countries:layers.countries,coordinates:layers.coordinates,intensity:layers.intensity};
 }
+function projectSquare(square,options){return registry.project(squareInputs(square,options))}
+function inspectSquare(square,options){return registry.inspect(squareInputs(square,options))}
 function projectBoard(snapshot,options){
  // A fresh result for the displayed snapshot; no reference to authority or history.
  return Object.freeze(Object.fromEntries(snapshot.squares.map(s=>[s.square,projectSquare(s,options)])));
 }
-const api=Object.freeze({VERSION,channels,createRegistry,registry,projectSquare,projectBoard});
+function diagnose(snapshot,options,square){
+ const target=snapshot.squares.find(s=>s.square===square);
+ if(!target)throw new RangeError('Unknown diagnostic square');
+ const board=projectBoard(snapshot,options);
+ const counts=Object.freeze(Object.fromEntries(channels.map(channel=>[channel,Object.values(board).filter(p=>p[channel]!==null).length])));
+ const trace=inspectSquare(target,options);
+ return Object.freeze({schema:1,contractVersion:VERSION,position:Object.freeze({seed:snapshot.seed,ply:snapshot.history.length,square:target.square,country:target.name,characterId:target.piece?.id??null}),
+  display:Object.freeze({preset:options.preset,semantic:!!options.semantic,reviewing:!!options.reviewing}),projectedCounts:counts,square:trace});
+}
+const api=Object.freeze({VERSION,channels,createRegistry,registry,projectSquare,inspectSquare,projectBoard,diagnose});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticProjection=api;
 })(typeof window!=='undefined'?window:globalThis);

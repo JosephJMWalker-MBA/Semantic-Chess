@@ -73,3 +73,5 @@ RC10 adds syntax checks for transport and panels and G05 request-contract tests 
 RC11 adds interaction syntax and pure move-offer tests (stale revision, blocked context, single use, invalid capability, castle paths), plus browser Escape-during-drag cancellation. Existing promotion, voice, animation and WebGL gates remain intact. Actual microphone and physical touch acceptance remain manual.
 
 RC12 adds projection syntax and G05 tests for all presets, occupied/empty squares, promoted identity, immutable output, deterministic ordering, declared scalar inputs and malformed/duplicate registry declarations. Existing G08/G10 tests exercise renderer integration and the benchmark retains its previous protocol. Physical visual acceptance remains manual.
+
+RC13 adds diagnostic trace parity and malformed-output unit tests to G05, plus G08 opt-in diagnostics, independent square selection, preset counts, JSON download contents, live/history distinction and unchanged server state checks. G03 syntax-checks diagnostics.js. No new evidence schema or latency threshold.

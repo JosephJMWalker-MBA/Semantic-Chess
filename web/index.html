@@ -181,12 +181,21 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 .promotion-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .promotion-options button{min-height:52px}
 .promotion-options span{display:block;font-size:24px}
+
+#layerDiagnostics{margin-top:18px;border-top:1px solid #35404c;padding-top:12px}
+#layerDiagnostics>summary{font-size:14px;font-weight:650;color:#e3d2a8;cursor:pointer}
+.diagnostic-channel{border:1px solid #35404c;border-radius:7px;padding:9px;margin-top:8px}
+.diagnostic-channel summary{cursor:pointer;font-size:13px;font-weight:600}
+.diagnostic-channel summary small{display:block;font-weight:400;margin:3px 0 0 15px}
+.diagnostic-channel[data-projected=true] summary small{color:#95d5b9}
+.diagnostic-channel h4{font-size:12px;margin:10px 0 4px;color:#b8c0cb}
+.diagnostic-channel pre{font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;background:#161c25;padding:8px;border-radius:5px}
 </style><main>
 <header class="app-header"><div class="brand"><h1>Semantic Chess</h1><p>Same game. Different ontology.</p></div>
 <nav class="commandbar" aria-label="Game actions"><button class="action primary" id="newSetup">New game</button><button class="action" id="undo">Undo</button><button class="action" id="openArchive">Library</button><button class="action" id="openReport">Report</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><label>Layers <select id="layerPreset"><option value="play">Play</option><option value="learn">Learn</option><option value="research">Research</option><option value="classic">Classic</option><option value="custom">Custom</option></select></label></nav></header>
 <section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><div id="selectionHint" aria-live="polite">Select a character to see legal destinations.</div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead</button><button class="action" id="table3d" hidden>Tabletop</button><button class="action" id="zoomOut3d" aria-label="Zoom out" hidden>−</button><button class="action" id="zoomIn3d" aria-label="Zoom in" hidden>+</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div>
 <aside class="sidebar"><nav class="sidebar-nav" aria-label="Board tools"><button type="button" data-panel="inspect" aria-pressed="true">Inspect</button><button type="button" data-panel="history" aria-pressed="false">History</button><button type="button" data-panel="atlas" aria-pressed="false">Atlas</button><button type="button" data-panel="learn" aria-pressed="false">Learn</button><button type="button" data-panel="voice" aria-pressed="false">Voice</button><button type="button" data-panel="settings" aria-pressed="false">Settings</button></nav>
-<div class="sidebar-panel" data-pane="inspect"><h2>Inspector</h2><div id="inspectorCard" aria-live="polite">Select a character or square to inspect.</div><h3>Latest journey</h3><div id="journeyCard" class="journey-card">No moves yet.</div><p>Country shields show the location currently occupied by a character. Names are available without crowding the board.</p></div>
+<div class="sidebar-panel" data-pane="inspect"><h2>Inspector</h2><div id="inspectorCard" aria-live="polite">Select a character or square to inspect.</div><h3>Latest journey</h3><div id="journeyCard" class="journey-card">No moves yet.</div><p>Country shields show the location currently occupied by a character. Names are available without crowding the board.</p><details id="layerDiagnostics"><summary>Layer diagnostics</summary><p>Read-only projection evidence. Projected does not guarantee visible artwork: hover rules, camera, occlusion and image loading remain renderer concerns.</p><label for="diagnosticSquare">Inspect square <select id="diagnosticSquare"><option value="">Follow inspector (e2 initially)</option></select></label><p id="diagnosticSummary" role="status"></p><div id="diagnosticRows"></div><button type="button" class="action" id="diagnosticExport" disabled>Export projection JSON</button></details></div>
 <div class="sidebar-panel" data-pane="history" hidden><h2>World history</h2><ol id="log"></ol><div class="game-tools"><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a></div></div>
 <div class="sidebar-panel" data-pane="atlas" hidden><h2>World atlas</h2><div class="atlas-panel"><label for="atlas">Locate a country</label><select id="atlas"><option value="">Choose a location…</option></select><label for="roster">Character passport</label><select id="roster"><option value="">Choose a character…</option></select><div id="characterCard" aria-live="polite">Explore a character's current capability, journeys and captures.</div></div></div>
 <div class="sidebar-panel" data-pane="learn" hidden><h2>Flag practice</h2><p>Recognize countries independently of your chess game.</p><button class="action" id="flagPractice" type="button">Practice flags</button><p>Choose Learn layers to reveal names on hover.</p></div>
@@ -228,6 +237,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <script src="/web/geography.js"></script>
 <script src="/web/layers.js"></script>
 <script src="/web/projection.js"></script>
+<script src="/web/diagnostics.js"></script>
 <script src="/web/board2d.js"></script>
 <script src="/web/history.js"></script>
 <script src="/web/commands.js"></script>
@@ -523,7 +533,13 @@ function openPanel(name){
 }
 for(const el of document.querySelectorAll('[data-panel]'))el.onclick=()=>openPanel(el.dataset.panel);
 document.querySelector('#newSetup').onclick=()=>{openPanel('settings');document.querySelector('#opponent').focus()};
-function renderInspector(snapshot){window.SemanticPanels.renderInspector(document.querySelector('#inspectorCard'),snapshot,{square:inspected||located||selected,semantic})}
+const diagnostics=window.SemanticDiagnostics.create({
+ details:document.querySelector('#layerDiagnostics'),select:document.querySelector('#diagnosticSquare'),
+ summary:document.querySelector('#diagnosticSummary'),rows:document.querySelector('#diagnosticRows'),exportButton:document.querySelector('#diagnosticExport'),
+ getContext:()=>({snapshot:reviewState||state,options:{semantic,layers,preset:lastPreset,reviewing:!!reviewState},followSquare:inspected||located||selected}),
+ diagnose:window.SemanticProjection.diagnose
+});
+function renderInspector(snapshot){window.SemanticPanels.renderInspector(document.querySelector('#inspectorCard'),snapshot,{square:inspected||located||selected,semantic});diagnostics.render()}
 function renderJourney(snapshot){window.SemanticPanels.renderJourney(document.querySelector('#journeyCard'),snapshot,semantic)}
 function storeLayers(){
  let ok=false;try{ok=layerModel.save(window.localStorage,lastPreset,layers)}catch{}

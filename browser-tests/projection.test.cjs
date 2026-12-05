@@ -48,3 +48,25 @@ test('duplicate channels, unknown inputs and malformed outputs fail closed',()=>
  for(const value of [{code:'../x',opacity:.4},{code:'us',opacity:1},{code:'us',opacity:.4,extra:'unsafe'},{}])
   assert.throws(()=>createRegistry([{...valid,project:()=>value}]).project({code:'us'}),/projection/);
 });
+
+test('diagnostic trace uses same validated evaluation and includes inactive inputs',()=>{
+ const {inspectSquare,diagnose}=require('../web/projection.js');
+ const options={semantic:true,layers:presets.play,preset:'play',reviewing:false};
+ const trace=inspectSquare(occupied,options);
+ assert.deepEqual(trace.projection,projectSquare(occupied,options));
+ assert.deepEqual(trace.layers.map(x=>x.channel),channels);
+ assert.equal(trace.layers.find(x=>x.channel==='character').output,null);
+ assert.equal(trace.layers.find(x=>x.channel==='character').inputs.characterId,'a2');
+ assert(Object.isFrozen(trace.layers)&&Object.isFrozen(trace.layers[0].inputs));
+ const snapshot=Object.freeze({seed:42,history:Object.freeze([{}]),squares:Object.freeze([occupied,empty]),revision:'not exported',legal:['not exported']});
+ const report=diagnose(snapshot,options,'a8');
+ assert.deepEqual(report.projectedCounts,{plate:1,shield:1,character:0,country:0,coordinate:0});
+ assert.deepEqual(report.square,trace);
+ assert.equal(report.position.ply,1);assert.equal(report.position.characterId,'a2');
+ assert(!JSON.stringify(report).includes('not exported'));
+ assert.throws(()=>diagnose(snapshot,options,'z9'),/Unknown diagnostic square/);
+});
+test('inspection fails closed using same output validator as normal rendering',()=>{
+ const r=createRegistry([{id:'bad',channel:'plate',inputs:['code'],project:()=>({code:'../bad',opacity:.4})}]);
+ assert.throws(()=>r.inspect({code:'us'}),/Invalid projection/);
+});

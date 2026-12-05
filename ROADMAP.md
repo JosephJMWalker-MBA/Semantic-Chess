@@ -73,3 +73,6 @@ Interaction lifecycle extraction, single-use revision-bound offers, cancellation
 
 ## v1.0-rc12
 Shared read-only semantic projection contract v1; integrate both renderers, test immutable scalar boundaries, canonical ordering and negative declarations. Additional semantic channels require explicit adapters and validation; creative content remains open.
+
+## v1.0-rc13
+Shared evaluation trace, read-only per-square inspector, projected board counts and local diagnostic export. Next: systematic renderer conformance for the declared channels and extension admission documentation, before introducing another creative layer.

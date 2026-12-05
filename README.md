@@ -81,3 +81,6 @@ Extracted 2D drag and animation lifecycle into `interaction.js`. Typed/spoken co
 
 ## v1.0-rc12 — shared semantic projection
 Both 2D and 3D now consume a versioned semantic projection for location plates, shields, character/country labels and coordinates. The source-controlled registry declares scalar inputs, validates outputs and fixes channel order. No third-party code execution, no new semantic layer, no saved-game changes. See ARCHITECTURE.md. Restart the server after updating.
+
+## v1.0-rc13 — semantic observability
+Open Inspector → Layer diagnostics to examine a square's declared inputs and validated outputs, including inactive channels, and the projected count for each channel across the board. The independent selector works without moving characters and follows the displayed historical or live snapshot. Export a local JSON evidence file. Diagnostics are collapsed by default and do not send telemetry or modify a save. Projected counts are not pixel-visibility claims. Restart the server after updating.
