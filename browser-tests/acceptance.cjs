@@ -85,6 +85,16 @@ const mode=process.argv[2];
    await enter3d();
    assert.equal(await page.locator('#threeLabels .character').count(),32);
    await page.screenshot({path:path.join(evidence,'webgl-before.png')});
+   // Camera operations change projection but never the committed game.
+   const initial=await get(),beforeZoom=await character('a2').boundingBox();
+   await page.locator('#zoomIn3d').click();
+   const afterZoom=await character('a2').boundingBox();assert(Math.abs(afterZoom.x-beforeZoom.x)>2);
+   await page.locator('#zoomOut3d').click();
+   await page.locator('#table3d').click();
+   await page.screenshot({path:path.join(evidence,'webgl-tabletop.png')});
+   await page.locator('#home3d').click();await page.locator('#top3d').click();
+   await page.locator('#threeCanvas').scrollIntoViewIfNeeded();
+   assert.deepEqual(await get(),initial);
    await clickSquare('e2');
    assert.equal((await get()).history.length,0,'Selecting a character must not commit a move');
    assert.equal(await page.locator('#board [data-square="e2"]').evaluate(el=>el.classList.contains('selected')),true);
@@ -137,6 +147,7 @@ const mode=process.argv[2];
    await page.locator('#flip3d').click();
    await page.locator('#boardView').selectOption('2d');
    await page.locator('#board [data-square="a8"] .token').waitFor();
+   assert.equal(await page.locator('#board .tile').first().getAttribute('data-square'),'h1','3D flip carries into 2D');
    const final=await get();assert.equal(final.history.length,10);
    await enter3d();
    // Force genuine browser context loss and verify graceful fallback.

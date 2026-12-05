@@ -46,3 +46,6 @@ Owner-directed visual refactor: layered neutral board, occupied flags, current-l
 
 ## v1.0-rc3
 Persist display preferences, adjustable tile intensity, focused inspector and latest journey card, 3D check feedback. Expand regression checks before further semantic layers.
+
+## v1.0-rc4
+Shield geometry/flag fit, camera and perspective continuity, static shadow reuse, coalesced texture arrivals, hidden-mesh pick rejection. Added browser camera/perspective assertions; no new semantic layer introduced.

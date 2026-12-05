@@ -52,32 +52,63 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(39,1,.1,100);
  scene.add(new THREE.HemisphereLight(0xeaf3ff,0x79706a,2.1));
  const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-4,10,6);key.castShadow=true;
  Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:30});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.02;scene.add(key);
  const rim=new THREE.DirectionalLight(0xabc9ff,1.5);rim.position.set(5,5,-5);scene.add(rim);
- const base=mesh(new THREE.BoxGeometry(8.48,.34,8.48),new THREE.MeshStandardMaterial({color:0x30251c,roughness:.45,metalness:.1}),0,-.20);scene.add(base);
+ const base=mesh(new THREE.BoxGeometry(8.48,.34,8.48),new THREE.MeshStandardMaterial({color:0x343b43,roughness:.62,metalness:.12}),0,-.20);scene.add(base);
+ const frameMaterial=new THREE.MeshStandardMaterial({color:0x8d7956,metalness:.45,roughness:.48});
+ for(const side of [-1,1]){
+  scene.add(mesh(new THREE.BoxGeometry(8.38,.065,.12),frameMaterial,0,-.015,side*4.09));
+  scene.add(mesh(new THREE.BoxGeometry(.12,.065,8.14),frameMaterial,side*4.09,-.015,0));
+ }
  const tiles=new Map(), pieces=new Map(), flagCache=new Map(), marks=new Map(), labelEntries=[];
  const loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
  let state=null,selected=null,semantic=true,mode='always',active=false,hover=null,raf=0,failed=false;
  let azimuth=0,elevation=1.03,distance=16.5;
- let motion=null;
+ let motion=null,textureFrame=0;
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), projected=new THREE.Vector3();
  const tileGeo=new THREE.PlaneGeometry(.985,.985);
  const plates=new Map();let layers={...window.SemanticLayers.presets.play};
  const shieldShape=new THREE.Shape();shieldShape.moveTo(-.18,.18);shieldShape.lineTo(.18,.18);shieldShape.lineTo(.16,-.07);shieldShape.quadraticCurveTo(.12,-.16,0,-.23);shieldShape.quadraticCurveTo(-.12,-.16,-.16,-.07);shieldShape.closePath();
  function shieldGeometry(){const geometry=new THREE.ShapeGeometry(shieldShape);const p=geometry.attributes.position,uv=geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.18)/.36,(p.getY(i)+.23)/.41);return geometry}
- function mountShield(entry){const group=new THREE.Group();const edge=new THREE.Mesh(shieldGeometry(),new THREE.MeshStandardMaterial({color:0xd4bc88,metalness:.35,roughness:.5,side:THREE.DoubleSide}));edge.scale.setScalar(1.1);const face=new THREE.Mesh(shieldGeometry(),new THREE.MeshBasicMaterial({color:0x38414b,side:THREE.DoubleSide}));face.position.z=.014;group.add(edge,face);entry.group.add(group);entry.shield=group;entry.face=face;}
- function refreshShield(entry,code){if(!entry.shield)mountShield(entry);entry.code=code;entry.shield.visible=semantic&&layers.shields;const tex=entry.shield.visible?flag(code).texture:null;entry.face.material.map=tex||null;entry.face.material.color.set(tex?0xffffff:0x38414b);entry.face.material.needsUpdate=true;}
+ function mountShield(entry){
+  const group=new THREE.Group();
+  // A solid heraldic silhouette with an inset, undistorted flag rather than stretching
+  // rectangular artwork to fill the pointed shield.
+  const edge=new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape,{depth:.022,bevelEnabled:true,bevelThickness:.009,bevelSize:.009,bevelSegments:2,steps:1}),new THREE.MeshStandardMaterial({color:0xd4bc88,metalness:.4,roughness:.5}));
+  const field=new THREE.Mesh(shieldGeometry(),new THREE.MeshStandardMaterial({color:0x38414b,roughness:.56,metalness:.12,side:THREE.DoubleSide}));
+  field.scale.setScalar(.88);field.position.z=.033;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+  face.position.set(0,.043,.038);face.visible=false;
+  group.add(edge,field,face);group.scale.setScalar(.88);entry.group.add(group);entry.shield=group;entry.face=face;
+ }
+ function setMap(material,texture){
+  if(material.map!==texture){const hadMap=Boolean(material.map);material.map=texture;if(hadMap!==Boolean(texture))material.needsUpdate=true;}
+ }
+ function refreshShield(entry,code){
+  if(!entry.shield)mountShield(entry);entry.code=code;entry.shield.visible=semantic&&layers.shields;
+  const tex=entry.shield.visible?flag(code).texture:null;
+  setMap(entry.face.material,tex||null);entry.face.visible=Boolean(tex);
+  if(tex){const image=tex.image,ratio=(image.naturalWidth||image.width)/(image.naturalHeight||image.height);
+   const aspect=Number.isFinite(ratio)&&ratio>0?ratio:1.5;
+   const w=Math.min(.275,.145*aspect),h=w/aspect;entry.face.scale.set(w,h,1);
+  }
+ }
+ function queueTexturePaint(){
+  if(!active||!state||failed||textureFrame)return;
+  textureFrame=requestAnimationFrame(()=>{textureFrame=0;if(active&&state&&!failed){paintTiles();repaintShields();draw()}});
+ }
  function flag(code){
   if(!flagCache.has(code)){
    const record={texture:null,loading:true};flagCache.set(code,record);
    loader.load('https://flagcdn.com/w320/'+code+'.png',tex=>{
     tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());record.texture=tex;record.loading=false;
-    if(active&&state){paintTiles();repaintShields();draw()}
-   },undefined,()=>{record.loading=false;record.error=true;if(active&&state){paintTiles();repaintShields();draw()}});
+    queueTexturePaint()
+   },undefined,()=>{record.loading=false;record.error=true;queueTexturePaint()});
   }
   return flagCache.get(code);
  }
@@ -91,11 +122,11 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   for(const s of state.squares){
    const tile=tiles.get(s.square),plate=plates.get(s.square),record=semantic&&window.SemanticLayers.tileFlag(layers,s)?flag(s.code):null;
    const dark=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
-   tile.material.color.set(dark?0x65727c:0xc6c3b5);plate.material.map=record?.texture||null;plate.material.opacity=layers.intensity/100;plate.material.needsUpdate=true;plate.visible=Boolean(record?.texture);
+   tile.material.color.set(dark?0x65727c:0xc6c3b5);setMap(plate.material,record?.texture||null);plate.material.opacity=layers.intensity/100;plate.visible=Boolean(record?.texture);
   }
  }
  function repaintShields(){for(const entry of pieces.values())if(entry.code)refreshShield(entry,entry.code)}
- function removePiece(entry){scene.remove(entry.group);entry.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
+ function removePiece(entry){scene.remove(entry.group);const geometries=new Set(),materials=new Set();entry.group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material)}});for(const geo of geometries)geo.dispose();for(const mat of materials)mat.dispose()}
  function makeLabel(text,kind,square,height,id=null){
   const el=document.createElement('span');el.className='label3d '+kind;el.dataset.square=square;if(id)el.dataset.characterId=id;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height,id});
  }
@@ -124,7 +155,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    if(semantic&&s.piece&&layers.characters!=='none')makeLabel(s.piece.name+(s.piece.self_actualized?' ★':''),'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,s.piece.id);
    if(semantic&&mode!=='none')makeLabel(s.name,'country',s.square,.06);if(layers.coordinates)makeLabel(s.square,'coordinate',s.square,.04);
   }
-  info.textContent='';draw();
+  renderer.shadowMap.needsUpdate=true;info.textContent='';draw();
  }
  // A canceled transition always resolves; the controller can render the committed state.
  function cancelMotion(){
@@ -174,7 +205,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
      const pulse=Math.min(1,(elapsed-plan.duration)/260);
      for(const m of plan.movers.filter(m=>m.promotion))pieces.get(m.id)?.group.scale.setScalar(1+.23*Math.sin(Math.PI*pulse));
     }
-    draw();
+    renderer.shadowMap.needsUpdate=true;draw();
     if(elapsed>=total){cancelMotion();return}
     job.raf=requestAnimationFrame(frame);
    }
@@ -187,7 +218,11 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  }
  function draw(){
   if(!active||failed)return;
-  placeCamera();for(const entry of pieces.values()){if(!entry.shield)continue;const shield=entry.shield;shield.position.set(.24*Math.cos(azimuth)+.25*Math.sin(azimuth),.27,-.24*Math.sin(azimuth)+.25*Math.cos(azimuth));shield.rotation.set(0,0,0);shield.quaternion.copy(camera.quaternion);}renderer.render(scene,camera);
+  placeCamera();for(const entry of pieces.values()){if(!entry.shield)continue;const shield=entry.shield;shield.position.set(.24*Math.cos(azimuth)+.25*Math.sin(azimuth),.27,-.24*Math.sin(azimuth)+.25*Math.cos(azimuth));shield.quaternion.copy(camera.quaternion);}renderer.render(scene,camera);
+  drawLabels();
+ }
+ function drawLabels(){
+  if(!active||failed)return;
   const w=stage.clientWidth,h=stage.clientHeight;
   for(const l of labelEntries){
    const {x,z}=coord(l.square);
@@ -206,7 +241,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
   const targets=[...tiles.values(),...Array.from(pieces.values(),p=>p.group)];
   const hits=ray.intersectObjects(targets,true);
-  for(const item of hits){let o=item.object;while(o&&!o.userData.square)o=o.parent;if(o?.userData.square)return o.userData.square}return null;
+  for(const item of hits){let o=item.object,visible=true;while(o&&!o.userData.square){if(!o.visible){visible=false;break}o=o.parent}if(visible&&o?.visible&&o.userData.square)return o.userData.square}return null;
  }
  const pointers=new Map();let drag=false,down=null,pinch=0;
  canvas.addEventListener('pointerdown',e=>{if(!active)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){drag=false;down={x:e.clientX,y:e.clientY}}else{drag=true;const p=[...pointers.values()];pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
@@ -216,14 +251,14 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch&&d)distance=THREE.MathUtils.clamp(distance*pinch/d,11,23);pinch=d;drag=true;draw();return}
    if(pointers.size===1&&down){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)drag=true;if(drag){azimuth-=(e.clientX-prev.x)*.009;elevation=THREE.MathUtils.clamp(elevation+(e.clientY-prev.y)*.006,.56,1.565);draw();return}}
   }
-  hover=hit(e);const s=state?.squares.find(s=>s.square===hover);
+  const nextHover=hit(e);if(nextHover===hover)return;hover=nextHover;const s=state?.squares.find(s=>s.square===hover);
   info.textContent=s?(semantic?(mode==='none'?'':s.name+' · '):'')+s.square+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':''):'';
-  canvas.style.cursor=hover?'pointer':'grab';draw();
+  canvas.style.cursor=hover?'pointer':'grab';drawLabels();
  });
  canvas.addEventListener('pointerup',e=>{if(!pointers.has(e.pointerId))return;const tap=!drag&&pointers.size===1;pointers.delete(e.pointerId);if(!pointers.size){down=null;pinch=0}if(tap&&!motion){const square=hit(e);if(square)choose(square)}});
  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);drag=true;down=null;pinch=0});
- canvas.addEventListener('pointerleave',()=>{hover=null;info.textContent='';draw()});
+ canvas.addEventListener('pointerleave',()=>{hover=null;info.textContent='';drawLabels()});
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance*Math.exp(e.deltaY*.001),11,23);draw()},{passive:false});
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;cancelMotion();fail('WebGL context lost; reload to retry 3D. 2D remains playable.')});
- return {update,animate,isFailed:()=>failed,setActive(on){active=on&&!failed;if(!active)cancelMotion();if(active){resize();draw()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion();fail('WebGL context lost; reload to retry 3D. 2D remains playable.')});
+ return {update,animate,isFailed:()=>failed,setActive(on){active=on&&!failed;if(!active){cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion()}if(active){resize()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},tabletop(){elevation=.84;draw()},zoom(factor){distance=THREE.MathUtils.clamp(distance*factor,11,23);draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
 }

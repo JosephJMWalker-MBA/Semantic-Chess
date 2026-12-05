@@ -116,8 +116,8 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 .token{height:88%;width:82%;top:49%}
 .token::before{opacity:.48}
 .board.no-labels .token,.board.hover-labels .token,.board.plain .token{top:49%;height:88%}
-.piece-shield{position:absolute;right:1%;bottom:10%;width:39%;height:40%;padding:3px;background:#d8c69f;clip-path:polygon(0 0,100% 0,94% 65%,50% 100%,6% 65%);filter:drop-shadow(0 2px 2px #000);z-index:2}
-.piece-shield span{display:block;width:100%;height:100%;background-color:#37404b;background-size:cover;background-position:center;clip-path:polygon(0 0,100% 0,94% 65%,50% 100%,6% 65%)}
+.piece-shield{position:absolute;right:1%;bottom:10%;width:35%;height:37%;padding:2px;background:#d8c69f;clip-path:polygon(0 0,100% 0,94% 65%,50% 100%,6% 65%);filter:drop-shadow(0 2px 2px #000);z-index:2}
+.piece-shield span{display:block;width:100%;height:100%;background-color:#37404b;background-size:92% auto;background-repeat:no-repeat;background-position:center 18%;clip-path:polygon(0 0,100% 0,94% 65%,50% 100%,6% 65%)}
 .promotion-mark{position:absolute;top:3%;right:4%;color:#ffe19a;text-shadow:0 1px 3px #000;font-size:clamp(9px,2cqw,18px);z-index:3}
 .board.characters-none .name{display:none}
 .board.characters-hover .name{visibility:hidden}
@@ -166,7 +166,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 </style><main>
 <header class="app-header"><div class="brand"><h1>Semantic Chess</h1><p>Same game. Different ontology.</p></div>
 <nav class="commandbar" aria-label="Game actions"><button class="action primary" id="newSetup">New game</button><button class="action" id="undo">Undo</button><button class="action" id="openArchive">Library</button><button class="action" id="openReport">Report</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><label>Layers <select id="layerPreset"><option value="play">Play</option><option value="learn">Learn</option><option value="research">Research</option><option value="classic">Classic</option><option value="custom">Custom</option></select></label></nav></header>
-<section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead camera</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div>
+<section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead</button><button class="action" id="table3d" hidden>Tabletop</button><button class="action" id="zoomOut3d" aria-label="Zoom out" hidden>−</button><button class="action" id="zoomIn3d" aria-label="Zoom in" hidden>+</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div>
 <aside class="sidebar"><nav class="sidebar-nav" aria-label="Board tools"><button type="button" data-panel="inspect" aria-pressed="true">Inspect</button><button type="button" data-panel="history" aria-pressed="false">History</button><button type="button" data-panel="atlas" aria-pressed="false">Atlas</button><button type="button" data-panel="learn" aria-pressed="false">Learn</button><button type="button" data-panel="voice" aria-pressed="false">Voice</button><button type="button" data-panel="settings" aria-pressed="false">Settings</button></nav>
 <div class="sidebar-panel" data-pane="inspect"><h2>Inspector</h2><div id="inspectorCard" aria-live="polite">Select a character or square to inspect.</div><h3>Latest journey</h3><div id="journeyCard" class="journey-card">No moves yet.</div><p>Country shields show the location currently occupied by a character. Names are available without crowding the board.</p></div>
 <div class="sidebar-panel" data-pane="history" hidden><h2>World history</h2><ol id="log"></ol><div class="game-tools"><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a></div></div>
@@ -320,13 +320,13 @@ const boardView=document.querySelector('#boardView'), stage3d=document.querySele
 function syncThree(){if(threeView&&boardView.value==='3d'&&state)threeView.update(reviewState||state,selected,semantic,document.querySelector('#labels').value,located,layers)}
 function show3d(on){
  board.hidden=on;stage3d.hidden=!on;document.querySelector('#flip2d').hidden=on;
- for(const id of ['flip3d','top3d','home3d','motionControl'])document.getElementById(id).hidden=!on;
+ for(const id of ['flip3d','top3d','table3d','zoomOut3d','zoomIn3d','home3d','motionControl'])document.getElementById(id).hidden=!on;
  if(threeView)threeView.setActive(on);
 }
-function fallback3d(message){viewRequest++;boardView.value='2d';show3d(false);viewStatus.textContent=message}
+function fallback3d(message){viewRequest++;boardView.value='2d';show3d(false);if(state)render();viewStatus.textContent=message}
 boardView.onchange=async()=>{
  const serial=++viewRequest;
- if(boardView.value==='2d'){show3d(false);viewStatus.textContent='';return}
+ if(boardView.value==='2d'){show3d(false);viewStatus.textContent='';if(state)render();return}
  viewStatus.textContent='Loading 3D renderer…';
  try{
   if(threeView?.isFailed())throw Error('WebGL context was lost. Reload to retry.');
@@ -343,6 +343,9 @@ document.querySelector('#flip3d').onclick=()=>{flipped=!flipped;threeView?.flip(
 document.querySelector('#flip2d').onclick=()=>{flipped=!flipped;if(state)render()};
 function orientForSide(){flipped=state.opponent==='stockfish'&&state.human_side==='black';threeView?.setOrientation(flipped)}
 document.querySelector('#top3d').onclick=()=>threeView?.overhead();
+document.querySelector('#table3d').onclick=()=>threeView?.tabletop();
+document.querySelector('#zoomIn3d').onclick=()=>threeView?.zoom(.86);
+document.querySelector('#zoomOut3d').onclick=()=>threeView?.zoom(1/.86);
 document.querySelector('#home3d').onclick=()=>{threeView?.home();threeView?.setOrientation(flipped)};
 
 async function goReview(ply){
