@@ -4,11 +4,11 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.0-rc7: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.0-rc16: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
-See RULES.md for representation and research boundaries.
+See RULES.md for representation and research boundaries. See [RELEASE_READINESS.md](RELEASE_READINESS.md) for the current candidate, verification instructions and physical acceptance. Stable v1.0 is not admitted.
 
 ## v0.2
 - New game draws a seeded flag lottery; similar flag groups cannot touch, even diagonally. Seed is visible and accepted by reset API for reproduction.
@@ -90,3 +90,6 @@ The existing WebGL acceptance gate now compares both renderers' actual settled i
 
 ## v1.0-rc15 — extension admission
 A source-controlled channel extension contract and an isolated executable fixture demonstrate registration, projection, trace, detached 2D/3D adapters and activation lifecycle. No new production layer. See [EXTENSION_ADMISSION.md](EXTENSION_ADMISSION.md). Full evidence schema 4 now requires and independently checks conformance and extension artifacts; previous schema 3 bundles use their matching historical verifier.
+
+## v1.0-rc16 — release-readiness consolidation
+Independently verify functional and benchmark evidence at the same clean revision. Generate a separate HOLD readiness record, without tagging or admitting stable release. Detailed isolated physical acceptance and owner review instructions. No runtime feature expansion.

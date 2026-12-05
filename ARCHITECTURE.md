@@ -36,3 +36,6 @@ The 2D adapter exposes persistent character IDs, piece symbols and label policie
 
 ## RC15 — extension admission
 See EXTENSION_ADMISSION.md. The registry factory supports explicitly supplied additional source-controlled channel schemas; these append to the composition order and cannot replace built-ins. Extra outputs must be flat finite scalar objects and pass exact-key and semantic validation. The production registry stays fixed. The isolated fixture uses detached DOM and Three.js objects only; it is not a production adapter or plugin. Full evidence schema 4 requires independent Python reconstruction of renderer inventories from legally replayed records and verification of the four extension fixture cases.
+
+## RC16 — baseline stewardship
+No runtime architecture changes. Independently verified functional and performance evidence is consolidated at the same revision; physical observations and creative admission remain owner-reviewed decisions. RELEASE_READINESS.md defines the boundary.

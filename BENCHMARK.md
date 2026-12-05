@@ -27,3 +27,6 @@ Run 47492355805, commit 7362d5b63cd01732077a9feeb8ee5f3866d36708, GitHub ubuntu-
 
 ## RC8 reference observation
 Run 47492621274, commit a550519c1835d65115f7fad618e66e2e5685a909. Replay medians at 0/40/80 plies: 0.063/1.987/3.853 ms; ten-entry archive cold/warm: 27.889/0.265 ms. Browser selection medians: 1.75/1.70/1.80 ms; move-to-visible-commit: 158.4/138.15/120.8 ms; software-WebGL camera dispatch: 1.65 ms. Cross-run hardware/scheduling variability remains uncontrolled; no causal magnitude or physical-device performance claim.
+
+## RC16 independent verification
+The full readiness verifier requires the exact benchmark artifact inventory and revision, deterministic fixture, 21 timing distributions and 400 finite nonnegative samples, and recomputes median, p95 and extrema. It rejects incomplete/backend-only evidence for combined readiness. This does not prove that samples are genuine measurements or comparable across hardware. No protocol change.

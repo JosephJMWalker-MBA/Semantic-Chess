@@ -44,3 +44,12 @@ jobs:
           name: semantic-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/semantic-benchmark
           if-no-files-found: warn
+      - name: Consolidate independently verified readiness baseline
+        if: success()
+        run: python -m validation.readiness "$RUNNER_TEMP/semantic-validation" "$RUNNER_TEMP/semantic-benchmark" --commit "$GITHUB_SHA" --out "$RUNNER_TEMP/release-readiness.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-readiness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-readiness.json
+          if-no-files-found: warn

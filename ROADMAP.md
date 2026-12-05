@@ -82,3 +82,6 @@ Independent preset and per-square renderer conformance with actual DOM and 3D sc
 
 ## v1.0-rc15
 Document extension admission; demonstrate a separate fixture-only channel and adapters. Require and independently reconstruct full conformance evidence from game records. Next: consolidate release readiness, physical acceptance and a baseline before owner-defined semantic expansion.
+
+## v1.0-rc16
+Consolidate verified functional and benchmark evidence, isolated physical acceptance guide and explicit owner review hold. Preserve this candidate baseline before further semantic expansion. No stable tag or additional production layer without approval.
