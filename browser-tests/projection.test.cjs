@@ -16,7 +16,7 @@ test('built-in layers reproduce presets and keep location separate from characte
    assert.equal(!!p.coordinate,layers.coordinates);
    if(p.shield)assert.equal(p.shield.code,square.code);
    if(p.character){assert.equal(p.character.id,'a2');assert.equal(p.character.text,'Alice ★')}
-   if(p.plate)assert.equal(p.plate.opacity,layers.intensity/100);
+   if(p.plate)assert.equal(p.plate.opacity,layers.flags==='subdued'&&!square.piece?Math.min(.2,layers.intensity/100):layers.intensity/100);
   }
  }
 });
@@ -60,7 +60,7 @@ test('diagnostic trace uses same validated evaluation and includes inactive inpu
  assert(Object.isFrozen(trace.layers)&&Object.isFrozen(trace.layers[0].inputs));
  const snapshot=Object.freeze({seed:42,history:Object.freeze([{}]),squares:Object.freeze([occupied,empty]),revision:'not exported',legal:['not exported']});
  const report=diagnose(snapshot,options,'a8');
- assert.deepEqual(report.projectedCounts,{plate:1,shield:1,character:0,country:0,coordinate:0});
+ assert.deepEqual(report.projectedCounts,{plate:2,shield:1,character:0,country:0,coordinate:0});
  assert.deepEqual(report.square,trace);
  assert.equal(report.position.ply,1);assert.equal(report.position.characterId,'a2');
  assert(!JSON.stringify(report).includes('not exported'));
@@ -87,3 +87,5 @@ test('explicit additional channel schema is isolated from the production registr
  assert.throws(()=>createRegistry([],{extraChannels:[{...schema,id:'plate'}]}),/channel schema/);
  assert.throws(()=>createRegistry([{...layer,project:()=>({id:{nested:true},square:'e4'})}],{extraChannels:[{...schema,validate:()=>true}]}).project(input),/Invalid projection/);
 });
+
+test('subdued flags retain destinations while occupancy changes intensity',()=>{const options={semantic:true,layers:presets.play};assert.equal(projectSquare(empty,options).plate.opacity,.2);assert.equal(projectSquare(occupied,options).plate.opacity,.36);assert.equal(projectSquare(empty,{semantic:true,layers:{...presets.play,intensity:10}}).plate.opacity,.1);assert.equal(projectSquare(empty,{semantic:true,layers:{...presets.play,flags:'occupied'}}).plate,null)});

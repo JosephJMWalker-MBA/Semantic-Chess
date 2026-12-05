@@ -86,6 +86,10 @@ const extensionFixture=require('./extension-fixture.cjs');
    assert.equal(await page.locator('#threeLabels .country').count(),0);
    await page.screenshot({path:path.join(evidence,'webgl-play.png')});
    await verify(start,'play','initial-play');
+   await page.locator('[data-panel="settings"]').click();await page.locator('#locationStyle').selectOption('pole');
+   await verify(start,'pole','initial-pole');
+   await page.locator('#table3d').click();await page.screenshot({path:path.join(evidence,'webgl-flagpoles.png')});
+   await page.locator('#layerPreset').selectOption('play');
    for(const preset of ['learn','classic','research']){
     await page.locator('#layerPreset').selectOption(preset);await verify(start,preset,'initial-'+preset);
    }
@@ -177,7 +181,7 @@ const extensionFixture=require('./extension-fixture.cjs');
    const final=await get();assert.equal(final.history.length,10);
    await enter3d();
    await verify(final,'research','reentered-3d');
-   fs.writeFileSync(path.join(evidence,'renderer-conformance.json'),JSON.stringify({schema:2,cases},null,2)+'\n');
+   fs.writeFileSync(path.join(evidence,'renderer-conformance.json'),JSON.stringify({schema:3,cases},null,2)+'\n');
    const extension=await extensionFixture.exercise(page);
    fs.writeFileSync(path.join(evidence,'extension-admission.json'),JSON.stringify(extension,null,2)+'\n');
    assert.deepEqual(await get(),final);

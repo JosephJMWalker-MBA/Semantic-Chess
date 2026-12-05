@@ -72,7 +72,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), projected=new THREE.Vector3();
  const tileGeo=new THREE.PlaneGeometry(.985,.985);
- const plates=new Map();let layers={...window.SemanticLayers.presets.play},projection=null;
+ const plates=new Map(),poles=new Map();let layers={...window.SemanticLayers.presets.play},projection=null;
  const shieldShape=new THREE.Shape();shieldShape.moveTo(-.18,.18);shieldShape.lineTo(.18,.18);shieldShape.lineTo(.16,-.07);shieldShape.quadraticCurveTo(.12,-.16,0,-.23);shieldShape.quadraticCurveTo(-.12,-.16,-.16,-.07);shieldShape.closePath();
  function shieldGeometry(){const geometry=new THREE.ShapeGeometry(shieldShape);const p=geometry.attributes.position,uv=geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.18)/.36,(p.getY(i)+.23)/.41);return geometry}
  function mountShield(entry){
@@ -118,11 +118,32 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   const plate=new THREE.Mesh(tileGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:.36,depthWrite:false}));plate.rotation.x=-Math.PI/2;plate.position.set(x,.006,z);plate.visible=false;scene.add(plate);plates.set(s,plate);
   const mark=new THREE.Mesh(new THREE.RingGeometry(.36,.45,40),new THREE.MeshBasicMaterial({color:0x55ffad,side:THREE.DoubleSide,depthWrite:false}));mark.rotation.x=-Math.PI/2;mark.position.set(x,.022,z);mark.visible=false;scene.add(mark);marks.set(s,mark);
  }
+ // Low-profile location marker, fixed to the square rather than the character.
+ // Decorative objects are intentionally absent from raycast targets.
+ const poleGeometry=new THREE.CylinderGeometry(.012,.016,.43,8),finialGeometry=new THREE.SphereGeometry(.025,8,6),bannerGeometry=new THREE.PlaneGeometry(1,1);
+ function mountPole(square){
+  const {x,z}=coord(square),group=new THREE.Group();group.position.set(x-.29,.006,z-.27);
+  const metal=new THREE.MeshBasicMaterial({color:0xd6bf8d,transparent:true,depthWrite:false});
+  const pole=new THREE.Mesh(poleGeometry,metal);pole.position.y=.215;
+  const finial=new THREE.Mesh(finialGeometry,metal);finial.position.y=.445;
+  const banner=new THREE.Mesh(bannerGeometry,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  banner.position.set(.14,.32,0);group.add(pole,finial,banner);scene.add(group);
+  const entry={group,banner,metal};poles.set(square,entry);return entry;
+ }
  function paintTiles(){
   for(const s of state.squares){
    const tile=tiles.get(s.square),plate=plates.get(s.square),spec=projection[s.square].plate,record=spec?flag(spec.code):null;
    const dark=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
-   tile.material.color.set(dark?0x65727c:0xc6c3b5);setMap(plate.material,record?.texture||null);plate.material.opacity=spec?.opacity??0;plate.visible=Boolean(record?.texture);
+   tile.material.color.set(dark?0x65727c:0xc6c3b5);const poleMode=layers.locationStyle==='pole';
+   setMap(plate.material,poleMode?null:record?.texture||null);plate.material.opacity=spec?.opacity??0;plate.visible=!poleMode&&Boolean(record?.texture);
+   let marker=poles.get(s.square);
+   if(poleMode&&spec){
+    if(!marker)marker=mountPole(s.square);
+    marker.group.visible=true;marker.metal.opacity=spec.opacity;
+    const tex=record?.texture||null;setMap(marker.banner.material,tex);marker.banner.material.opacity=spec.opacity;marker.banner.visible=!!tex;
+    if(tex){const image=tex.image,ratio=(image.naturalWidth||image.width)/(image.naturalHeight||image.height),aspect=Number.isFinite(ratio)&&ratio>0?ratio:1.5;
+     const w=Math.min(.30,.19*aspect);marker.banner.scale.set(w,w/aspect,1);}
+   }else if(marker){marker.group.visible=false;marker.banner.visible=false;setMap(marker.banner.material,null);}
   }
  }
  function repaintShields(){for(const entry of pieces.values())if(entry.shieldSpec)refreshShield(entry,entry.shieldSpec)}
@@ -219,7 +240,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  }
  function draw(){
   if(!active||failed)return;
-  placeCamera();for(const entry of pieces.values()){if(!entry.shield)continue;const shield=entry.shield;shield.position.set(.24*Math.cos(azimuth)+.25*Math.sin(azimuth),.27,-.24*Math.sin(azimuth)+.25*Math.cos(azimuth));shield.quaternion.copy(camera.quaternion);}renderer.render(scene,camera);
+  placeCamera();for(const marker of poles.values())if(marker.group.visible){marker.group.rotation.y=azimuth;marker.banner.quaternion.copy(camera.quaternion).premultiply(marker.group.quaternion.clone().invert());}for(const entry of pieces.values()){if(!entry.shield)continue;const shield=entry.shield;shield.position.set(.24*Math.cos(azimuth)+.25*Math.sin(azimuth),.27,-.24*Math.sin(azimuth)+.25*Math.cos(azimuth));shield.quaternion.copy(camera.quaternion);}renderer.render(scene,camera);
   drawLabels();
  }
  function drawLabels(){
@@ -266,10 +287,13 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  function inspectScene(){
   if(!active||failed||motion||!state)return null;
   const textureCode=map=>map?[...flagCache].find(([,r])=>r.texture===map)?.[0]??null:null;
-  const rows=Object.fromEntries([...plates].map(([square,plate])=>[square,{
-   plate:plate.visible?{code:textureCode(plate.material.map),opacity:plate.material.opacity}:null,
-   piece:null,shield:null,character:null,country:null,coordinate:null
-  }]));
+  const rows=Object.fromEntries([...plates].map(([square,plate])=>{
+   const marker=poles.get(square),banner=marker?.group.visible&&marker.banner.visible?marker.banner:null;
+   return [square,{
+    plate:plate.visible?{code:textureCode(plate.material.map),opacity:plate.material.opacity,style:'plate'}:banner?{code:textureCode(banner.material.map),opacity:banner.material.opacity,style:'pole'}:null,
+    piece:null,shield:null,character:null,country:null,coordinate:null
+   }];
+  }));
   for(const [id,entry] of pieces){
    const square=entry.group.userData.square,row=rows[square];
    if(!row)throw Error('Scene piece without board square');

@@ -2,10 +2,11 @@
    Uses actual DOM and scene inventory after artwork has settled. */
 const assert=require('node:assert/strict');
 const policies={
- play:{semantic:true,flags:'occupied',shields:true,characters:'none',countries:'none',coordinates:false,intensity:36},
+ play:{semantic:true,flags:'subdued',shields:true,characters:'none',countries:'none',coordinates:false,intensity:36},
  learn:{semantic:true,flags:'all',shields:true,characters:'hover',countries:'hover',coordinates:false,intensity:58},
  research:{semantic:true,flags:'all',shields:true,characters:'always',countries:'always',coordinates:true,intensity:58},
  classic:{semantic:false,flags:'none',shields:false,characters:'none',countries:'none',coordinates:true,intensity:58},
+ pole:{semantic:true,flags:'subdued',shields:true,characters:'none',countries:'none',coordinates:false,intensity:36,style:'pole'},
  custom:{semantic:true,flags:'all',shields:false,characters:'always',countries:'none',coordinates:true,intensity:24}
 };
 function expected(snapshot,preset){
@@ -13,7 +14,7 @@ function expected(snapshot,preset){
  return Object.fromEntries(snapshot.squares.map(s=>{
   const piece=s.piece;
   return [s.square,{
-   plate:p.semantic&&(p.flags==='all'||p.flags==='occupied'&&piece)?{code:s.code,opacity:p.intensity/100}:null,
+   plate:p.semantic&&(p.flags==='all'||p.flags==='subdued'||p.flags==='occupied'&&piece)?{code:s.code,opacity:p.flags==='subdued'&&!piece?Math.min(.2,p.intensity/100):p.intensity/100,style:p.style||'plate'}:null,
    piece:piece?{id:piece.id,symbol:piece.symbol,atSquare:true}:null,
    shield:p.semantic&&p.shields&&piece?{code:s.code,artwork:true,attached:true}:null,
    character:p.semantic&&piece&&p.characters!=='none'?{text:piece.name+(piece.self_actualized?' ★':''),visibility:p.characters,id:piece.id}:null,
@@ -30,7 +31,7 @@ async function check(page,snapshot,preset,caseName,evidence){
   const plate=tile.querySelector('.tile-flag'),piece=tile.querySelector('.token'),shield=tile.querySelector('.piece-shield'),name=tile.querySelector('.name'),country=tile.querySelector('.place:not([hidden])'),coord=tile.querySelector('.coordinate');
   const codeFromStyle=el=>el.style.backgroundImage.match(/\/w320\/([a-z-]+)\.png/)?.[1]??null;
   return [tile.dataset.square,{
-   plate:plate?{code:codeFromStyle(plate),opacity:Number(getComputedStyle(plate).opacity)}:null,
+   plate:plate?{code:codeFromStyle(plate),opacity:Number(getComputedStyle(plate).opacity),style:plate.classList.contains('pole')?'pole':'plate'}:null,
    piece:piece?{id:piece.dataset.characterId,symbol:piece.dataset.symbol,atSquare:piece.parentElement===tile}:null,
    shield:shield?{code:codeFromStyle(shield.firstElementChild),artwork:!!shield.firstElementChild.style.backgroundImage,attached:shield.parentElement===piece}:null,
    character:name?{text:name.textContent,visibility:name.dataset.visibility,id:name.dataset.characterId}:null,

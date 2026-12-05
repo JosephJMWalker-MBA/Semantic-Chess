@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.0-rc16: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc1: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -93,3 +93,6 @@ A source-controlled channel extension contract and an isolated executable fixtur
 
 ## v1.0-rc16 — release-readiness consolidation
 Independently verify functional and benchmark evidence at the same clean revision. Generate a separate HOLD readiness record, without tagging or admitting stable release. Detailed isolated physical acceptance and owner review instructions. No runtime feature expansion.
+
+## v1.1-rc1 — navigable locations and miniature flags
+Play now keeps every country visible: occupied flags at 36%, empty flags at 20% (or less if the intensity slider is below 20%). Select Settings → Location artwork → Miniature flagpole to try a compact alternative in both renderers. The flagpole is a location-artwork adapter, not a new game entity; it never blocks selection. Explicit Occupied only, All squares and Off remain available. Existing custom preferences retain their chosen flag policy and default to full-square artwork. Future landmark artwork can use the same location representation boundary. No save or rules change.

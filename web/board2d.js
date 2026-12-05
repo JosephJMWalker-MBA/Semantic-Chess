@@ -58,11 +58,11 @@ function create({board,projectBoard,onChoose,onFocus,canClick}){
    const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
    t.style.backgroundColor=parity?'#65727c':'#c6c3b5';
    const visual=projection[s.square];
-   const key=JSON.stringify([s.code,s.name,s.piece,semantic,visual.plate?.code,visual.shield,visual.character,visual.country,visual.coordinate]);
+   const key=JSON.stringify([s.code,s.name,s.piece,semantic,visual.plate?.code,layers.locationStyle,visual.shield,visual.character,visual.country,visual.coordinate]);
    if(contentKeys.get(t)!==key){
     t.replaceChildren();
     if(visual.plate){
-     const plate=document.createElement('span');plate.className='tile-flag';plate.dataset.code=visual.plate.code;
+     const plate=document.createElement('span');plate.className='tile-flag'+(layers.locationStyle==='pole'?' pole':'');plate.dataset.code=visual.plate.code;
      plate.style.backgroundImage='url(https://flagcdn.com/w320/'+visual.plate.code+'.png)';t.append(plate);
     }
     if(visual.coordinate){const c=document.createElement('span');c.className='coordinate';c.textContent=visual.coordinate.text;t.append(c)}
@@ -73,6 +73,7 @@ function create({board,projectBoard,onChoose,onFocus,canClick}){
     const label=document.createElement('span');label.className='place';label.textContent=visual.country?.text||'';label.hidden=!visual.country;if(visual.country)label.dataset.visibility=visual.country.visibility;t.append(label);
     contentKeys.set(t,key);
    }
+   const plate=t.querySelector('.tile-flag');if(plate&&visual.plate)plate.style.opacity=String(visual.plate.opacity);
    if(snapshot.check&&s.piece?.symbol===(snapshot.turn==='white'?'K':'k'))t.classList.add('in-check');
    if(last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square))t.classList.add('last');
    if(selected===s.square)t.classList.add('selected');

@@ -39,3 +39,6 @@ See EXTENSION_ADMISSION.md. The registry factory supports explicitly supplied ad
 
 ## RC16 — baseline stewardship
 No runtime architecture changes. Independently verified functional and performance evidence is consolidated at the same revision; physical observations and creative admission remain owner-reviewed decisions. RELEASE_READINESS.md defines the boundary.
+
+## v1.1-rc1 — location artwork adapter
+Subdued is a new plate activation policy: all locations remain projected and empty intensity is capped at 20%. Projection code and opacity remain unchanged in shape; locationStyle selects a source-controlled renderer adapter (plate or pole). The 2D pole is decorative CSS; the 3D marker is a fixed square-local group with a short pole and aspect-preserving camera-facing flag, excluded from picking. This is an alternate representation of the same country, not an added ontology. Diagnostics export the artwork choice separately. Future landmark adapters must undergo extension admission, including visual and picking checks.

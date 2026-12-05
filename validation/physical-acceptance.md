@@ -49,3 +49,6 @@ Defects / deviations:
 Unperformed subcases and rationale:
 Owner decision (not recorded until explicitly reviewed):
 Disposition: HOLD pending reviewed evidence.
+
+## v1.1 location-artwork subcases
+Check Play empty squares at 20% and occupied at 36%; move a piece and confirm both intensities update. Try Miniature flagpole in both views, rotate/zoom in 3D, confirm poles do not obstruct legal targets or shield readability. Record whether artwork is recognizable without clutter. Switch back to Full-square flag and confirm old appearance; verify saved custom preference survives reload.

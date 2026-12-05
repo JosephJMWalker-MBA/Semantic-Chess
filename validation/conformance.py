@@ -4,17 +4,18 @@ from semantic import Game
 
 CHANNELS=("plate","shield","character","country","coordinate")
 POLICIES={
-    "play": ("occupied",True,"none","none",False,.36),
+    "play": ("subdued",True,"none","none",False,.36),
     "learn": ("all",True,"hover","hover",False,.58),
     "research": ("all",True,"always","always",True,.58),
     "classic": ("none",False,"none","none",True,.58),
+    "pole": ("subdued",True,"none","none",False,.36),
     "custom": ("all",False,"always","none",True,.24),
 }
 CAPTURE=["e2e4","d7d5","e4d5"]
 CASTLE=["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","e1g1"]
 PROMOTE=["a2a4","h7h5","a4a5","h5h4","a5a6","h4h3","a6b7","h3g2","b7a8q"]
 CASES=(
-    ("initial-play","play",[]),("initial-learn","learn",[]),
+    ("initial-play","play",[]),("initial-pole","pole",[]),("initial-learn","learn",[]),
     ("initial-classic","classic",[]),("initial-research","research",[]),
     ("initial-custom","custom",[]),("ordinary-move","research",["e2e4"]),
     ("capture","research",CAPTURE),("review-initial","research",[]),
@@ -29,7 +30,7 @@ def expected(game,preset):
         p=square["piece"]
         name,code,cell=square["name"],square["code"],square["square"]
         rows[cell]=dict(
-            plate=dict(code=code,opacity=opacity) if flags=="all" or flags=="occupied" and p else None,
+            plate=dict(code=code,opacity=min(.2,opacity) if flags=="subdued" and not p else opacity,style="pole" if preset=="pole" else "plate") if flags in ("all","subdued") or flags=="occupied" and p else None,
             piece=dict(id=p["id"],symbol=p["symbol"],atSquare=True) if p else None,
             shield=dict(code=code,artwork=True,attached=True) if shields and p else None,
             character=dict(text=p["name"]+(" ★" if p["self_actualized"] else ""),visibility=characters,id=p["id"]) if p and characters!="none" else None,
@@ -42,7 +43,7 @@ def require(condition,message):
     if not condition:raise ValueError(message)
 
 def verify_renderers(data):
-    require(data["schema"]==2,"Unsupported renderer evidence schema")
+    require(data["schema"]==3,"Unsupported renderer evidence schema")
     cases=data["cases"]
     require(len(cases)==len(CASES),"Renderer scenario inventory mismatch")
     baseline=None

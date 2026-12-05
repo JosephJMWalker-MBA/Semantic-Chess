@@ -23,7 +23,7 @@ class EvidenceTests(unittest.TestCase):
             rows=expected(Game.from_record(record),preset)
             cases.append(dict(case=name,preset=preset,ply=len(moves),checkedSquares=64,record=record,
                 counts={k:sum(row[k] is not None for row in rows.values()) for k in CHANNELS},dom=rows,scene=rows))
-        (self.root/"renderer-conformance.json").write_text(json.dumps(dict(schema=2,cases=cases)))
+        (self.root/"renderer-conformance.json").write_text(json.dumps(dict(schema=3,cases=cases)))
         fixtures=[]
         for name,semantic,occupied,square,code in [("enabled",True,True,"e2","jp"),("relocated",True,True,"e4","de"),("disabled",False,True,"e4","de"),("empty",True,False,"e4","de")]:
             source=dict(semantic=semantic,occupied=occupied,characterId="e2" if occupied else None,square=square,code=code)

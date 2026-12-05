@@ -85,3 +85,6 @@ Document extension admission; demonstrate a separate fixture-only channel and ad
 
 ## v1.0-rc16
 Consolidate verified functional and benchmark evidence, isolated physical acceptance guide and explicit owner review hold. Preserve this candidate baseline before further semantic expansion. No stable tag or additional production layer without approval.
+
+## v1.1-rc1 — owner-directed location artwork
+Subdued empty-square flags and optional miniature flagpoles in 2D/3D. Preserve full-square look, explicit previous modes, shields and legal indicators. Next: evaluate physical flagpole scale, readability and placement before introducing landmark artwork.

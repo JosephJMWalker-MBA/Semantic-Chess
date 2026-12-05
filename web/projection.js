@@ -69,7 +69,7 @@ function createRegistry(definitions,{extraChannels=[]}={}){
  return Object.freeze({version:VERSION,channels:Object.freeze(order),descriptors:Object.freeze(entries.map(({id,channel,inputs})=>Object.freeze({id,channel,inputs}))),project,inspect});
 }
 const registry=createRegistry([
- {id:'location-plate',channel:'plate',inputs:['semantic','flags','occupied','code','intensity'],project:x=>x.semantic&&(x.flags==='all'||x.flags==='occupied'&&x.occupied)?{code:x.code,opacity:x.intensity/100}:null},
+ {id:'location-plate',channel:'plate',inputs:['semantic','flags','occupied','code','intensity'],project:x=>x.semantic&&(x.flags==='all'||x.flags==='subdued'||x.flags==='occupied'&&x.occupied)?{code:x.code,opacity:x.flags==='subdued'&&!x.occupied?Math.min(.2,x.intensity/100):x.intensity/100}:null},
  {id:'location-shield',channel:'shield',inputs:['semantic','shields','occupied','code'],project:x=>x.semantic&&x.shields&&x.occupied?{code:x.code}:null},
  {id:'character-label',channel:'character',inputs:['semantic','occupied','characters','characterName','characterId','promoted'],project:x=>x.semantic&&x.occupied&&x.characters!=='none'?{text:x.characterName+(x.promoted?' ★':''),id:x.characterId,visibility:x.characters}:null},
  {id:'country-label',channel:'country',inputs:['semantic','countries','country'],project:x=>x.semantic&&x.countries!=='none'?{text:x.country,visibility:x.countries}:null},
@@ -95,7 +95,7 @@ function diagnose(snapshot,options,square){
  const counts=Object.freeze(Object.fromEntries(channels.map(channel=>[channel,Object.values(board).filter(p=>p[channel]!==null).length])));
  const trace=inspectSquare(target,options);
  return Object.freeze({schema:1,contractVersion:VERSION,position:Object.freeze({seed:snapshot.seed,ply:snapshot.history.length,square:target.square,country:target.name,characterId:target.piece?.id??null}),
-  display:Object.freeze({preset:options.preset,semantic:!!options.semantic,reviewing:!!options.reviewing}),projectedCounts:counts,square:trace});
+  display:Object.freeze({preset:options.preset,semantic:!!options.semantic,reviewing:!!options.reviewing,locationStyle:options.layers.locationStyle??'plate'}),projectedCounts:counts,square:trace});
 }
 const api=Object.freeze({VERSION,channels,createRegistry,registry,projectSquare,inspectSquare,projectBoard,diagnose});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticProjection=api;
