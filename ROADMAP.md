@@ -58,3 +58,6 @@ Incremental 2D board/history/atlas reconciliation, bounded verified archive meta
 
 ## v1.0-rc7
 Isolated deterministic performance observations with raw timing distributions, workload and revision provenance, separate CI artifact. Establish baselines before setting regression budgets or changing algorithms.
+
+## v1.0-rc8
+First measured optimization: remove discarded lottery generation during authoritative record replay. Preserve exact saved permutation, full move validation and fresh-game lottery. Record browser timing medians/p95 in CI output as well as raw artifacts. Compare matching benchmark protocol before further optimization.

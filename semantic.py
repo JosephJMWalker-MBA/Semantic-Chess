@@ -46,6 +46,10 @@ NAMES = {7:"Rex Blake Carter Diana Arthur Elliot Graham Harris",
 
 class Game:
     def __init__(self, seed=None, opponent="human", difficulty="standard", human_side="white"):
+        self._initialize(seed,opponent,difficulty,human_side)
+
+    def _initialize(self,seed,opponent,difficulty,human_side,validated_layout=None):
+        """Shared fresh-board initialization; only from_record supplies a validated layout."""
         if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
             raise ValueError("Invalid lottery seed")
         if opponent not in ("human", "stockfish"):
@@ -57,7 +61,7 @@ class Game:
         self.human_side = human_side
         self.difficulty = difficulty
         self.seed = secrets.randbits(32) if seed is None else seed
-        self.locations = lottery(self.seed)
+        self.locations = lottery(self.seed) if validated_layout is None else validated_layout
         self.opponent = opponent
         self.board = chess.Board()
         self.ids = {sq: {"id": chess.square_name(sq), "name": NAMES[chess.square_rank(sq)].split()[chess.square_file(sq)]}
@@ -117,17 +121,22 @@ class Game:
         seed = record["seed"]
         if type(seed) is not int or not 0 <= seed < 2**32:
             raise ValueError("Invalid saved seed")
-        game = cls(seed, record["opponent"], record["difficulty"], record.get("human_side", "white"))
         layout = record["layout"]
         by_code = {v["code"]:v for v in LOCATIONS.values()}
         if (not isinstance(layout, dict) or set(layout) != set(chess.SQUARE_NAMES)
                 or any(not isinstance(v,str) for v in layout.values())
                 or set(layout.values()) != set(by_code)):
             raise ValueError("Invalid saved layout")
-        game.locations = {chess.parse_square(s):dict(by_code[c]) for s,c in layout.items()}
         moves = record["moves"]
         if not isinstance(moves, list) or len(moves)>18000:
             raise ValueError("Invalid move history")
+        # The explicit saved permutation is authoritative, including valid legacy
+        # layouts that differ from today's seeded lottery. Do not generate a
+        # new layout merely to throw it away. Replay still checks every move.
+        validated_layout = {chess.parse_square(s):dict(by_code[c]) for s,c in layout.items()}
+        game = cls.__new__(cls)
+        game._initialize(seed,record["opponent"],record["difficulty"],
+                         record.get("human_side","white"),validated_layout)
         for move in moves:
             game.move(move)
         return game

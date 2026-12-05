@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 import chess
 from semantic import Game, LOCATIONS, SIMILAR, lottery
 
@@ -60,5 +61,39 @@ class SemanticTests(unittest.TestCase):
         g=Game();before=g.state()
         with self.assertRaises(ValueError):g.move("e2e5")
         self.assertEqual(before,g.state())
+
+    def test_restore_never_runs_lottery_but_new_game_does(self):
+        g=Game(seed=42)
+        g.locations[chess.A1],g.locations[chess.H8]=g.locations[chess.H8],g.locations[chess.A1]
+        for m in ("e2e4","d7d5","e4d5"):
+            g.move(m)
+        record=g.record()
+        with patch("semantic.lottery",side_effect=AssertionError("restore must not run lottery")):
+            restored=Game.from_record(record)
+            self.assertEqual(restored.record(),record)
+            self.assertEqual(restored.state(),g.state())
+            self.assertEqual(restored.roster(),g.roster())
+            self.assertEqual(g.at_ply(2).record()["moves"],record["moves"][:2])
+            self.assertEqual(g.undo().record()["moves"],record["moves"][:2])
+            self.assertEqual(g.fresh_layout("human","casual").locations,g.locations)
+            with self.assertRaises(AssertionError):
+                Game(seed=42)
+        restored.locations[chess.A1]["name"]="changed"
+        self.assertNotEqual(restored.locations,g.locations)
+        self.assertNotEqual(restored.locations[chess.A1]["name"],next(v["name"] for v in LOCATIONS.values() if v["code"]==record["layout"]["a1"]))
+
+    def test_replay_admission_unchanged_without_lottery(self):
+        record=Game(seed=42).record()
+        legacy=dict(record)
+        legacy.pop("human_side")
+        with patch("semantic.lottery",side_effect=AssertionError("unexpected lottery")):
+            self.assertEqual(Game.from_record(legacy).human_side,"white")
+            for key,value in (("seed",True),("seed",-1),("opponent","unknown"),("difficulty","unknown"),
+                              ("human_side","unknown"),("moves",["e2e5"]),("moves",["e2e4",None]),
+                              ("moves",["f2f3","e7e5","g2g4","d8h4","e2e4"]),("moves",["e2e4"]*18001),
+                              ("layout",dict(record["layout"],a1=record["layout"]["a2"]))):
+                with self.subTest(key=key,value=str(value)[:100]):
+                    with self.assertRaises(ValueError):
+                        Game.from_record(dict(record,**{key:value}))
 
 if __name__=="__main__":unittest.main()

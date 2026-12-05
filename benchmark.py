@@ -113,6 +113,11 @@ def main():
     for ply,metrics in observations.items():
         for name,values in metrics.items():
             print(f"{ply:>10} {name:>24}: median {values['median_ms']:.3f} ms, p95 {values['p95_ms']:.3f} ms")
+    if browser is not None and browser["status"]=="PASS":
+        browser_data=json.loads((out/"browser.json").read_text())
+        for workload,metrics in browser_data["workloads"].items():
+            for name,values in metrics.items():
+                print(f"browser {workload:>6} {name:>24}: median {values['median_ms']:.3f} ms, p95 {values['p95_ms']:.3f} ms")
     return int(dirty or dirty_after or commit!=after or (browser is not None and browser["status"]!="PASS"))
 
 if __name__=="__main__":sys.exit(main())

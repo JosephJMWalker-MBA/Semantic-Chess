@@ -21,3 +21,6 @@ The default output directory is ignored by Git. The harness never opens the play
 Browser uses fixed viewport, reduced motion, placeholder flags and pinned Three.js. CPU scheduling, storage, browser timer precision, warm caches and hardware affect observations. Compare only matching protocol, fixture and environment; repeat runs and retain raw evidence. No universal threshold, no FPS or human interaction-latency claim, no telemetry, no stable-release approval. CI records a separate performance artifact after the functional validation attempt; benchmark errors fail the benchmark step but timing values alone do not fail it. Core validation remains unchanged.
 
 Results: backend.json, browser.json (full mode only), fixture.json, benchmark-summary.json and browser runner logs. The latter is a hash inventory, not independently signed provenance.
+
+## RC7 reference observation
+Run 47492355805, commit 7362d5b63cd01732077a9feeb8ee5f3866d36708, GitHub ubuntu-24.04 runner. Record replay median at 0/40/80 plies: 1.899/3.874/5.793 ms; transaction median: 1.285/1.683/1.996 ms; ten-entry archive cold/warm metadata median: 49.038/0.598 ms. This is a single CI observation, not a calibrated hardware comparison or universal target. RC8 preserves the workload and adds browser summary lines to the CI log.

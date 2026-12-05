@@ -66,3 +66,6 @@ The 2D board retains its square buttons and only replaces changed square content
 
 ## v1.0-rc7 — performance observability
 Run `python3 benchmark.py` after installing validation dependencies, or add `--backend-only`. See [BENCHMARK.md](BENCHMARK.md). A fixed workload measures Python state/replay/report/transaction time, cold and warm archive metadata listing, browser selection and committed move latency, and software-WebGL camera dispatch. Raw timings, fixture and environment are retained separately from functional admission. No live saves, telemetry, universal latency budgets or FPS claims.
+
+## v1.0-rc8 — evidence-driven replay optimization
+Saved records already contain an explicit country permutation. Restoring, undoing, reviewing and reopening archives now initialize directly from that validated layout instead of running the seeded lottery and immediately discarding its output. Every replayed move is still checked for legality, terminal state and persistent identity. Fresh games still run the lottery. Added negative controls for invalid records and exact legacy layout preservation. The same benchmark protocol is rerun; timing improvement is not assumed until evidence is available.
