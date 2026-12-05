@@ -67,3 +67,6 @@ Extract board2d, commands and history presentation boundaries; syntax-check modu
 
 ## v1.0-rc10
 Extract transport and read-only panels, test exact revision and conflict contracts, preserve modal/request coordination. Next slice: interaction lifecycle and explicit transition boundaries.
+
+## v1.0-rc11
+Interaction lifecycle extraction, single-use revision-bound offers, cancellation and castling animation-pair checks. Next: explicit semantic layer extension contract with isolated read-only projections.

@@ -232,12 +232,14 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <script src="/web/commands.js"></script>
 <script src="/web/transport.js"></script>
 <script src="/web/panels.js"></script>
+<script src="/web/interaction.js"></script>
 <script>
-let state, selected=null, busy=false, semantic=true, pending=null, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2', flipped=false, listening=false;
+let state, selected=null, busy=false, semantic=true, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2', flipped=false, listening=false;
 const board=document.querySelector('#board'), status=document.querySelector('#status'), log=document.querySelector('#log');
 const layerModel=window.SemanticLayers;let preference=layerModel.normalize(null);try{preference=layerModel.load(window.localStorage)}catch{}let layers=preference.layers,inspected=null,lastPreset=preference.preset;semantic=lastPreset!=='classic';
-let drag=null,suppressClick=false,motion2dJob=null,promotionPending=null;
-const board2d=window.SemanticBoard2D.create({board,tileFlag:layerModel.tileFlag,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>!suppressClick});
+const voiceOffer=window.SemanticInteraction.createOfferSlot(),promotionOffer=window.SemanticInteraction.createOfferSlot();
+function moveContext(){return {snapshot:state,busy,reviewing:!!reviewState,modal:promotionDialog.open}}
+const board2d=window.SemanticBoard2D.create({board,tileFlag:layerModel.tileFlag,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>gestures.canClick()});
 
 
 const request=window.SemanticTransport.create({
@@ -252,9 +254,9 @@ function syncSettings(){document.querySelector('#opponent').value=state.opponent
 function updateSetup(){document.querySelector('#humanSide').disabled=document.querySelector('#opponent').value!=='stockfish';document.querySelector('#difficulty').disabled=document.querySelector('#opponent').value!=='stockfish'}
 document.querySelector('#opponent').onchange=updateSetup;
 function render(live=state){
-if(drag)clearDrag();cancel2dMotion();
+gestures.cancel();
 const stateView=reviewState||live;
-pending=null;document.querySelector('#undo').disabled=!!reviewState||!live.can_undo;
+voiceOffer.clear();document.querySelector('#undo').disabled=!!reviewState||!live.can_undo;
 for(const id of ['reset','sameSeed','retry','listen']){const el=document.getElementById(id);el.disabled=!!reviewState||(id==='listen'&&(!Speech||listening))}
 document.querySelector('#reviewNote').hidden=!reviewState;
 const slider=document.querySelector('#reviewSlider'), ply=reviewState?reviewState.review_ply:live.history.length;
@@ -280,17 +282,17 @@ function offerPromotion(moves){
  const p=state.squares.find(s=>s.square===moves[0].slice(0,2))?.piece;
  document.querySelector('#promotionTitle').textContent=semantic?'Self-actualization':'Promotion';
  document.querySelector('#promotionDetail').textContent=semantic?(p?.name||'This character')+' retains their identity. Choose their new capability.':'Choose the new piece.';
- promotionPending={revision:state.revision,moves};
+ if(!promotionOffer.set(state,moves))return;
  for(const b of promotionDialog.querySelectorAll('[data-promote]'))b.disabled=!moves.some(m=>m[4]===b.dataset.promote);
  promotionDialog.showModal();
 }
 for(const b of promotionDialog.querySelectorAll('[data-promote]'))b.onclick=()=>{
- const offer=promotionPending;promotionPending=null;promotionDialog.close();
- if(!offer||busy||reviewState||offer.revision!==state?.revision)return;
- const move=offer.moves.find(m=>m[4]===b.dataset.promote);if(move)submitMove(move);
+ const move=promotionOffer.take({...moveContext(),modal:false},b.dataset.promote);
+ promotionDialog.close();if(move)submitMove(move);
 };
-document.querySelector('#promotionCancel').onclick=()=>promotionDialog.close();
-promotionDialog.addEventListener('close',()=>{promotionPending=null});
+document.querySelector('#promotionCancel').onclick=()=>{promotionOffer.clear();promotionDialog.close()};
+promotionDialog.addEventListener('cancel',()=>promotionOffer.clear());
+promotionDialog.addEventListener('close',()=>{if(!promotionDialog.open)promotionOffer.clear()});
 async function selectDestination(moves){
  if(moves.length>1){offerPromotion(moves);return}
  if(moves.length===1)await submitMove(moves[0]);
@@ -303,90 +305,16 @@ async function choose(s){
  if(moves.length){await selectDestination(moves);return}
  selected=state.legal.some(m=>m.startsWith(s))?s:null;render();
 }
-function tileAt(x,y){
- const tile=document.elementFromPoint(x,y)?.closest('.tile');return tile&&board.contains(tile)?tile:null;
-}
-function ghostFor(tile,kind){
- const token=tile?.querySelector('.token');if(!token)return null;
- const box=tile.getBoundingClientRect(),ghost=document.createElement('div');
- ghost.className=kind;ghost.setAttribute('aria-hidden','true');
- const art=token.cloneNode(true);
- // Avoid duplicate gradient IDs while the original token is still in the DOM.
- for(const el of art.querySelectorAll('[id]')){
-  const old=el.id,newId=kind+'-'+old;el.id=newId;
-  for(const child of art.querySelectorAll('[fill]'))if(child.getAttribute('fill')==='url(#'+old+')')child.setAttribute('fill','url(#'+newId+')');
- }
- ghost.append(art);Object.assign(ghost.style,{width:box.width+'px',height:box.height+'px',left:(box.left+box.width/2)+'px',top:(box.top+box.height/2)+'px'});
- document.body.append(ghost);return {ghost,box};
-}
-function clearDrag(){
- if(!drag)return;
- const d=drag;drag=null;d.ghost?.remove();board.classList.remove('drag-active');
- for(const tile of board.querySelectorAll('.drag-source,.drag-target'))tile.classList.remove('drag-source','drag-target');
- if(board.hasPointerCapture(d.pointerId))board.releasePointerCapture(d.pointerId);
-}
-function blockNextClick(){suppressClick=true;setTimeout(()=>{suppressClick=false},0)}
-board.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||!state||busy||reviewState||state.result||state.computer_due||promotionDialog.open||!document.querySelector('#dragEnabled').checked)return;
- const tile=e.target.closest('.tile'),square=tile?.dataset.square;
- if(!square||!state.legal.some(m=>m.startsWith(square)))return;
- drag={pointerId:e.pointerId,square,x:e.clientX,y:e.clientY,revision:state.revision,active:false,ghost:null,target:null};
+const gestures=window.SemanticInteraction.create({
+ board,getContext:()=>({...moveContext(),allowed:window.SemanticInteraction.canMove(moveContext())}),
+ onSelect:s=>{selected=s;inspected=s;located=null;render()},
+ onDrop:selectDestination,dragEnabled:()=>document.querySelector('#dragEnabled').checked,
+ motionEnabled:()=>document.querySelector('#motion2d').checked
 });
-board.addEventListener('pointermove',e=>{
- if(!drag||drag.pointerId!==e.pointerId)return;
- if(busy||reviewState||drag.revision!==state.revision){clearDrag();return}
- if(!drag.active){
-  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
-  const d=drag;drag=null;selected=d.square;inspected=d.square;located=null;render();drag=d;
-  const source=board.querySelector('[data-square="'+d.square+'"]'),visual=ghostFor(source,'drag-ghost');
-  if(!visual){clearDrag();return}
-  drag.active=true;drag.ghost=visual.ghost;source.classList.add('drag-source');board.classList.add('drag-active');board.setPointerCapture(e.pointerId);
- }
- e.preventDefault();drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
- const tile=tileAt(e.clientX,e.clientY);if(tile===drag.target)return;
- drag.target?.classList.remove('drag-target');drag.target=tile;tile?.classList.add('drag-target');
-});
-board.addEventListener('pointerup',e=>{
- if(!drag||drag.pointerId!==e.pointerId)return;
- const d=drag;if(!d.active){clearDrag();return}
- e.preventDefault();const target=tileAt(e.clientX,e.clientY)?.dataset.square;
- clearDrag();blockNextClick();
- if(!target||target===d.square||busy||reviewState||state.revision!==d.revision)return;
- const moves=state.legal.filter(m=>m.startsWith(d.square+target));
- if(moves.length)selectDestination(moves);
-});
-board.addEventListener('pointercancel',clearDrag);
-board.addEventListener('lostpointercapture',clearDrag);
-window.addEventListener('pointerup',e=>{if(drag&&!drag.active&&e.pointerId===drag.pointerId)clearDrag()});
-window.addEventListener('blur',clearDrag);
 board.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!busy){clearDrag();selected=null;render();e.preventDefault()}
+ if(e.key==='Escape'&&state&&!busy){gestures.cancel();selected=null;render();e.preventDefault()}
 });
 document.querySelector('#dragEnabled').onchange=()=>{if(state)render()};
-function cancel2dMotion(){
- if(!motion2dJob)return;
- const job=motion2dJob;motion2dJob=null;clearTimeout(job.timer);
- for(const visual of job.visuals){visual.animation?.cancel();visual.ghost.remove();visual.token.style.opacity=''}
- job.resolve();
-}
-function animate2d(next){
- if(board.hidden||!document.querySelector('#motion2d').checked||window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return Promise.resolve();
- const event=next.history.at(-1),uci=event?.uci;if(!uci)return Promise.resolve();
- const pairs=[[uci.slice(0,2),uci.slice(2,4)]];
- if(event.rook){const rank=uci[1],kingSide=uci[2]==='g';pairs.push([(kingSide?'h':'a')+rank,(kingSide?'f':'d')+rank])}
- const visuals=[];
- for(const [from,to] of pairs){
-  const source=board.querySelector('[data-square="'+from+'"]'),target=board.querySelector('[data-square="'+to+'"]');
-  const token=source?.querySelector('.token'),visual=target&&ghostFor(source,'journey-ghost');
-  if(!visual||!token)continue;
-  const box=target.getBoundingClientRect();token.style.opacity='0';visual.token=token;visuals.push(visual);
-  visual.animation=visual.ghost.animate([{left:visual.ghost.style.left,top:visual.ghost.style.top},{left:(box.left+box.width/2)+'px',top:(box.top+box.height/2)+'px'}],{duration:230,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});
- }
- if(!visuals.length)return Promise.resolve();
- return new Promise(resolve=>{motion2dJob={visuals,resolve,timer:setTimeout(cancel2dMotion,260)}});
-}
-window.addEventListener('resize',cancel2dMotion);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel2dMotion()});
 async function newGame(same=false){
  if(!state||busy||reviewState)return;
  if(state.history.length&&!window.confirm('Start a new game? Your current game will be archived automatically.'))return;
@@ -409,7 +337,7 @@ async function presentMove(next){
    status.textContent=next.history.at(-1).actor.name+' is traveling…';
    await threeView.animate(next);
   }else if(!board.hidden&&document.querySelector('#motion2d').checked){
-   await animate2d(next);
+   await gestures.animate(next);
   }
  }catch(e){fallback3d('3D animation unavailable; 2D remains playable.')}
  finally{render()}
@@ -421,7 +349,7 @@ async function computerTurn(){
  }
 }
 async function submitMove(move){
- if(busy||reviewState)return;busy=true;
+ if(!window.SemanticInteraction.canMove(moveContext())||!state.legal.includes(move))return;busy=true;
  try{await presentMove(await request('/api/move',{uci:move}));await computerTurn()}
  catch(e){status.textContent=e.message}finally{busy=false}
 }
@@ -430,21 +358,21 @@ document.querySelector('#labels').onchange=updateLayers;
 document.querySelector('#pieceStyle').onchange=()=>{if(state)render()};
 const heard=document.querySelector('#heard'), command=document.querySelector('#command'), confirm=document.querySelector('#confirm');
 function preview(raw){
- pending=null;confirm.disabled=true;
+ voiceOffer.clear();confirm.disabled=true;
  if(!state||busy||reviewState||state.result||state.computer_due){heard.textContent='No human move due.';return}
  const proposal=window.SemanticCommands.parse(raw,state);
  if(proposal.error){heard.textContent=proposal.error;return}
- selected=proposal.source;render();pending=proposal.move;confirm.disabled=false;
+ selected=proposal.source;render();confirm.disabled=!voiceOffer.set(state,[proposal.move]);
  heard.textContent=proposal.message;
 }
 document.querySelector('#voiceform').onsubmit=e=>{e.preventDefault();preview(command.value)};
-command.oninput=()=>{pending=null;confirm.disabled=true};
-confirm.onclick=()=>{if(pending){const move=pending;pending=null;confirm.disabled=true;submitMove(move)}};
+command.oninput=()=>{voiceOffer.clear();confirm.disabled=true};
+confirm.onclick=()=>{const move=voiceOffer.take(moveContext());confirm.disabled=true;if(move)submitMove(move)};
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
 const listen=document.querySelector('#listen');
 if(!Speech){listen.disabled=true;heard.textContent='Speech recognition unavailable in this browser. Type a command instead.'}
-else{listen.onclick=()=>{const speech=new Speech();speech.lang='en-US';speech.interimResults=false;listening=true;listen.disabled=true;window.speechSynthesis?.cancel();
- speech.onresult=e=>{command.value=e.results[0][0].transcript;preview(command.value)};
+else{listen.onclick=()=>{const startedRevision=state?.revision;const speech=new Speech();speech.lang='en-US';speech.interimResults=false;listening=true;listen.disabled=true;window.speechSynthesis?.cancel();
+ speech.onresult=e=>{if(state?.revision!==startedRevision||!window.SemanticInteraction.canMove(moveContext())){heard.textContent='Position changed; speak the command again.';return}command.value=e.results[0][0].transcript;preview(command.value)};
  speech.onerror=e=>{heard.textContent='Microphone: '+e.error};
  speech.onend=()=>{listening=false;listen.disabled=!!reviewState};
  try{speech.start()}catch(e){listening=false;listen.disabled=!!reviewState;heard.textContent=e.message}
@@ -453,7 +381,7 @@ else{listen.onclick=()=>{const speech=new Speech();speech.lang='en-US';speech.in
 const boardView=document.querySelector('#boardView'), stage3d=document.querySelector('#threeStage'), viewStatus=document.querySelector('#viewStatus');
 function syncThree(){if(threeView&&boardView.value==='3d'&&state)threeView.update(reviewState||state,selected,semantic,document.querySelector('#labels').value,located,layers)}
 function show3d(on){
- clearDrag();cancel2dMotion();board.hidden=on;stage3d.hidden=!on;document.querySelector('#flip2d').hidden=on;
+ gestures.cancel();board.hidden=on;stage3d.hidden=!on;document.querySelector('#flip2d').hidden=on;
  for(const id of ['flip3d','top3d','table3d','zoomOut3d','zoomIn3d','home3d','motionControl'])document.getElementById(id).hidden=!on;
  if(threeView)threeView.setActive(on);
 }

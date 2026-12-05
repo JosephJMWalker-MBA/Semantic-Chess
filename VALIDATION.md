@@ -69,3 +69,5 @@ RC8 adds G01 checks proving that replay, review, undo and same-layout reset do n
 RC9 expands G03 to syntax-check the inline controller and six browser modules (G04 remains the separate WebGL check), G05 to pure command proposal/negative-control and history-format checks. G08/G09/G10 and benchmark continue to exercise the same integrated behavior. No evidence schema change.
 
 RC10 adds syntax checks for transport and panels and G05 request-contract tests (revision injection, conflict callback and originating revision, malformed/non-success/network failure, no automatic retry). G08/G09/G10 exercise the extracted panel and transport integrations. No evidence schema change.
+
+RC11 adds interaction syntax and pure move-offer tests (stale revision, blocked context, single use, invalid capability, castle paths), plus browser Escape-during-drag cancellation. Existing promotion, voice, animation and WebGL gates remain intact. Actual microphone and physical touch acceptance remain manual.

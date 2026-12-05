@@ -153,6 +153,13 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   }
   await dragMove('e2','e5');
   assert.deepEqual(await get(),dragStart);
+  // Escape while dragging cancels the gesture; subsequent release cannot commit.
+  const startBox=await page.locator('#board [data-square="e2"]').boundingBox(),endBox=await page.locator('#board [data-square="e4"]').boundingBox();
+  await page.mouse.move(startBox.x+startBox.width/2,startBox.y+startBox.height/2);await page.mouse.down();
+  await page.mouse.move(endBox.x+endBox.width/2,endBox.y+endBox.height/2,{steps:8});
+  assert.equal(await page.locator('.drag-ghost').count(),1);
+  await page.keyboard.press('Escape');await page.mouse.up();
+  assert.equal(await page.locator('.drag-ghost').count(),0);assert.deepEqual(await get(),dragStart);
   await dragMove('e2','e4',true);
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('black to move'));
   assert.equal((await get()).history.at(-1).uci,'e2e4');
