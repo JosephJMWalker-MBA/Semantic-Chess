@@ -72,7 +72,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), projected=new THREE.Vector3();
  const tileGeo=new THREE.PlaneGeometry(.985,.985);
- const plates=new Map();let layers={...window.SemanticLayers.presets.play};
+ const plates=new Map();let layers={...window.SemanticLayers.presets.play},projection=null;
  const shieldShape=new THREE.Shape();shieldShape.moveTo(-.18,.18);shieldShape.lineTo(.18,.18);shieldShape.lineTo(.16,-.07);shieldShape.quadraticCurveTo(.12,-.16,0,-.23);shieldShape.quadraticCurveTo(-.12,-.16,-.16,-.07);shieldShape.closePath();
  function shieldGeometry(){const geometry=new THREE.ShapeGeometry(shieldShape);const p=geometry.attributes.position,uv=geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.18)/.36,(p.getY(i)+.23)/.41);return geometry}
  function mountShield(entry){
@@ -89,9 +89,9 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  function setMap(material,texture){
   if(material.map!==texture){const hadMap=Boolean(material.map);material.map=texture;if(hadMap!==Boolean(texture))material.needsUpdate=true;}
  }
- function refreshShield(entry,code){
-  if(!entry.shield)mountShield(entry);entry.code=code;entry.shield.visible=semantic&&layers.shields;
-  const tex=entry.shield.visible?flag(code).texture:null;
+ function refreshShield(entry,spec){
+  if(!entry.shield)mountShield(entry);entry.shieldSpec=spec;entry.shield.visible=!!spec;
+  const tex=spec?flag(spec.code).texture:null;
   setMap(entry.face.material,tex||null);entry.face.visible=Boolean(tex);
   if(tex){const image=tex.image,ratio=(image.naturalWidth||image.width)/(image.naturalHeight||image.height);
    const aspect=Number.isFinite(ratio)&&ratio>0?ratio:1.5;
@@ -120,18 +120,18 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  }
  function paintTiles(){
   for(const s of state.squares){
-   const tile=tiles.get(s.square),plate=plates.get(s.square),record=semantic&&window.SemanticLayers.tileFlag(layers,s)?flag(s.code):null;
+   const tile=tiles.get(s.square),plate=plates.get(s.square),spec=projection[s.square].plate,record=spec?flag(spec.code):null;
    const dark=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
-   tile.material.color.set(dark?0x65727c:0xc6c3b5);setMap(plate.material,record?.texture||null);plate.material.opacity=layers.intensity/100;plate.visible=Boolean(record?.texture);
+   tile.material.color.set(dark?0x65727c:0xc6c3b5);setMap(plate.material,record?.texture||null);plate.material.opacity=spec?.opacity??0;plate.visible=Boolean(record?.texture);
   }
  }
- function repaintShields(){for(const entry of pieces.values())if(entry.code)refreshShield(entry,entry.code)}
+ function repaintShields(){for(const entry of pieces.values())if(entry.shieldSpec)refreshShield(entry,entry.shieldSpec)}
  function removePiece(entry){scene.remove(entry.group);const geometries=new Set(),materials=new Set();entry.group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material)}});for(const geo of geometries)geo.dispose();for(const mat of materials)mat.dispose()}
  function makeLabel(text,kind,square,height,id=null){
   const el=document.createElement('span');el.className='label3d '+kind;el.dataset.square=square;if(id)el.dataset.characterId=id;el.textContent=text;labels.append(el);labelEntries.push({el,kind,square,height,id});
  }
  function update(next,selection,flags,labelMode,located=null,nextLayers=window.SemanticLayers.presets.play){
-  cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;layers=nextLayers;hover=null;
+  cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;layers=nextLayers;hover=null;projection=window.SemanticProjection.projectBoard(state,{semantic,layers});
   paintTiles();const seen=new Set();
   for(const s of state.squares){
    const p=s.piece,{x,z}=coord(s.square),mark=marks.get(s.square);
@@ -147,13 +147,14 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    if(!entry){
     const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());scene.add(group);entry={group,symbol:p.symbol};pieces.set(p.id,entry);
    }
-   entry.group.scale.setScalar(1);entry.group.position.set(x,.025,z);entry.group.userData.square=s.square;refreshShield(entry,s.code);
+   entry.group.scale.setScalar(1);entry.group.position.set(x,.025,z);entry.group.userData.square=s.square;refreshShield(entry,projection[s.square].shield);
   }
   for(const [id,entry] of pieces)if(!seen.has(id)){removePiece(entry);pieces.delete(id)}
   labels.replaceChildren();labelEntries.length=0;
   for(const s of state.squares){
-   if(semantic&&s.piece&&layers.characters!=='none')makeLabel(s.piece.name+(s.piece.self_actualized?' ★':''),'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,s.piece.id);
-   if(semantic&&mode!=='none')makeLabel(s.name,'country',s.square,.06);if(layers.coordinates)makeLabel(s.square,'coordinate',s.square,.04);
+   const visual=projection[s.square];
+   if(visual.character)makeLabel(visual.character.text,'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,visual.character.id);
+   if(visual.country)makeLabel(visual.country.text,'country',s.square,.06);if(visual.coordinate)makeLabel(visual.coordinate.text,'coordinate',s.square,.04);
   }
   renderer.shadowMap.needsUpdate=true;info.textContent='';draw();
  }
@@ -197,7 +198,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
        const old=pieces.get(m.id);if(old)removePiece(old);
        const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());
        const {x,z}=coord(m.to);group.position.set(x,.025,z);group.userData.square=m.to;
-       scene.add(group);const entry={group,symbol:p.symbol};pieces.set(m.id,entry);refreshShield(entry,next.squares.find(s=>s.square===m.to).code);
+       scene.add(group);const entry={group,symbol:p.symbol};pieces.set(m.id,entry);refreshShield(entry,window.SemanticProjection.projectSquare(next.squares.find(s=>s.square===m.to),{semantic,layers}).shield);
        const label=labelEntries.find(l=>l.id===m.id);
        if(label){label.height=heights[p.symbol.toLowerCase()]+.17;label.el.textContent=p.name+' ★'}
       }

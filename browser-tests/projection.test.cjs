@@ -1,0 +1,50 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {projectSquare,projectBoard,createRegistry,registry,channels}=require('../web/projection.js');
+const {presets,tileFlag}=require('../web/layers.js');
+const piece=Object.freeze({id:'a2',name:'Alice',symbol:'Q',self_actualized:true});
+const occupied=Object.freeze({square:'a8',code:'gb-eng',name:'England',piece});
+const empty=Object.freeze({square:'a2',code:'jp',name:'Japan',piece:null});
+test('built-in layers reproduce presets and keep location separate from character identity',()=>{
+ for(const [name,layers] of Object.entries(presets)){
+  const semantic=name!=='classic';
+  for(const square of [occupied,empty]){
+   const p=projectSquare(square,{semantic,layers});
+   assert.equal(!!p.plate,semantic&&tileFlag(layers,square));
+   assert.equal(!!p.shield,semantic&&layers.shields&&!!square.piece);
+   assert.equal(!!p.character,semantic&&!!square.piece&&layers.characters!=='none');
+   assert.equal(!!p.country,semantic&&layers.countries!=='none');
+   assert.equal(!!p.coordinate,layers.coordinates);
+   if(p.shield)assert.equal(p.shield.code,square.code);
+   if(p.character){assert.equal(p.character.id,'a2');assert.equal(p.character.text,'Alice ★')}
+   if(p.plate)assert.equal(p.plate.opacity,layers.intensity/100);
+  }
+ }
+});
+test('board projection is immutable and contains no mutable game references',()=>{
+ const snapshot=Object.freeze({squares:Object.freeze([occupied,empty]),revision:'r1',legal:['a8a7']});
+ const result=projectBoard(snapshot,{semantic:true,layers:presets.research});
+ assert(Object.isFrozen(result)&&Object.isFrozen(result.a8)&&Object.isFrozen(result.a8.shield));
+ assert.deepEqual(Object.keys(result.a8),channels);
+ assert.deepEqual(result,projectBoard(snapshot,{semantic:true,layers:presets.research}));
+ assert.equal(result.a8.character.id,'a2');assert.equal(result.a2.character,null);
+ assert.equal(result.revision,undefined);assert.equal(result.legal,undefined);
+});
+test('registry declares scalar inputs and canonical stacking order',()=>{
+ const seen=[];
+ const r=createRegistry([
+  {id:'coords',channel:'coordinate',inputs:['square'],project:x=>{seen.push(x);assert(Object.isFrozen(x));return {text:x.square}}},
+  {id:'flag',channel:'plate',inputs:['code'],project:x=>({code:x.code,opacity:.4})}
+ ]);
+ assert.deepEqual(r.descriptors.map(x=>x.id),['flag','coords']);
+ const result=r.project({square:'a1',code:'us',revision:'secret',legal:[]});
+ assert.deepEqual(seen,[{square:'a1'}]);assert.equal(result.plate.code,'us');
+ assert.throws(()=>r.project({square:{value:'a1'},code:'us'}),/scalar/);
+ assert.equal(registry.version,1);
+});
+test('duplicate channels, unknown inputs and malformed outputs fail closed',()=>{
+ const valid={id:'flag',channel:'plate',inputs:['code'],project:x=>({code:x.code,opacity:.4})};
+ for(const defs of [[valid,valid],[valid,{...valid,id:'other'}],[{...valid,channel:'unknown'}],[{...valid,inputs:['legal']}],[{...valid,inputs:['code','code']}]])
+  assert.throws(()=>createRegistry(defs),/declaration/);
+ for(const value of [{code:'../x',opacity:.4},{code:'us',opacity:1},{code:'us',opacity:.4,extra:'unsafe'},{}])
+  assert.throws(()=>createRegistry([{...valid,project:()=>value}]).project({code:'us'}),/projection/);
+});

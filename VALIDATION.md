@@ -71,3 +71,5 @@ RC9 expands G03 to syntax-check the inline controller and six browser modules (G
 RC10 adds syntax checks for transport and panels and G05 request-contract tests (revision injection, conflict callback and originating revision, malformed/non-success/network failure, no automatic retry). G08/G09/G10 exercise the extracted panel and transport integrations. No evidence schema change.
 
 RC11 adds interaction syntax and pure move-offer tests (stale revision, blocked context, single use, invalid capability, castle paths), plus browser Escape-during-drag cancellation. Existing promotion, voice, animation and WebGL gates remain intact. Actual microphone and physical touch acceptance remain manual.
+
+RC12 adds projection syntax and G05 tests for all presets, occupied/empty squares, promoted identity, immutable output, deterministic ordering, declared scalar inputs and malformed/duplicate registry declarations. Existing G08/G10 tests exercise renderer integration and the benchmark retains its previous protocol. Physical visual acceptance remains manual.

@@ -78,3 +78,6 @@ Transport now has an explicit injected revision/conflict interface and no automa
 
 ## v1.0-rc11 — interaction lifecycle
 Extracted 2D drag and animation lifecycle into `interaction.js`. Typed/spoken confirmations and promotion choices are revision-bound, single-use offers. Stale speech results are ignored; gesture and motion cleanup is centralized. Chess rules, save format and display presets are unchanged. Restart server to serve the new module.
+
+## v1.0-rc12 — shared semantic projection
+Both 2D and 3D now consume a versioned semantic projection for location plates, shields, character/country labels and coordinates. The source-controlled registry declares scalar inputs, validates outputs and fixes channel order. No third-party code execution, no new semantic layer, no saved-game changes. See ARCHITECTURE.md. Restart the server after updating.

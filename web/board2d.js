@@ -10,7 +10,7 @@ const shapes={
  q:'M11 15 L23 31 L32 12 L41 31 L53 15 L46 43 H18 Z M20 43 H44 L49 55 H15 Z M11 14 A3 3 0 1 0 10.9 14 Z M32 11 A3 3 0 1 0 31.9 11 Z M53 14 A3 3 0 1 0 52.9 14 Z',
  k:'M29 3 H35 V12 H44 V18 H35 V25 H29 V18 H20 V12 H29 Z M32 27 Q21 14 14 25 Q8 36 22 43 H42 Q56 36 50 25 Q43 14 32 27 Z M22 43 H42 L49 55 H15 Z'
 };
-function pieceToken(piece,square,code,{semantic,shields}){
+function pieceToken(piece,square,shieldSpec){
  const white=piece.symbol===piece.symbol.toUpperCase(), id='shade-'+square;
  const token=document.createElement('span');token.className='token '+(white?'light':'dark');
  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
@@ -19,12 +19,12 @@ function pieceToken(piece,square,code,{semantic,shields}){
  const stroke=white?'#473a2c':'#e5e9ee';
  svg.innerHTML='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+fill[0]+'"/><stop offset=".45" stop-color="'+fill[1]+'"/><stop offset="1" stop-color="'+fill[2]+'"/></linearGradient></defs><ellipse cx="32" cy="62" rx="25" ry="3" fill="#000" opacity=".42"/><g fill="url(#'+id+')" stroke="'+stroke+'" stroke-width="1.6" stroke-linejoin="round"><path d="'+shapes[piece.symbol.toLowerCase()]+'"/><rect x="10" y="54" width="44" height="7" rx="2"/></g><path d="M15 56 H49" stroke="'+fill[0]+'" stroke-width="1.1" opacity=".8"/>';
  token.append(svg);
- if(shields&&semantic){const shield=document.createElement('span');shield.className='piece-shield';shield.dataset.code=code;shield.setAttribute('aria-hidden','true');const face=document.createElement('span');face.style.backgroundImage='url(https://flagcdn.com/w320/'+code+'.png)';shield.append(face);token.append(shield)}
+ if(shieldSpec){const code=shieldSpec.code;const shield=document.createElement('span');shield.className='piece-shield';shield.dataset.code=code;shield.setAttribute('aria-hidden','true');const face=document.createElement('span');face.style.backgroundImage='url(https://flagcdn.com/w320/'+code+'.png)';shield.append(face);token.append(shield)}
  if(piece.self_actualized){const star=document.createElement('span');star.className='promotion-mark';star.textContent='★';star.setAttribute('aria-hidden','true');token.append(star)}
  return token;
 }
 
-function create({board,tileFlag,onChoose,onFocus,canClick}){
+function create({board,projectBoard,onChoose,onFocus,canClick}){
  const tiles=new Map(),contentKeys=new WeakMap();
  function render(snapshot,{semantic,layers,reviewing,flipped,selected,located,keyboardSquare,flat,dragEnabled}){
   const hadFocus=board.contains(document.activeElement);
@@ -38,6 +38,7 @@ function create({board,tileFlag,onChoose,onFocus,canClick}){
   const destinations=new Set(selected?snapshot.legal.filter(m=>m.startsWith(selected)).map(m=>m.slice(2,4)):[]);
   const moving=snapshot.squares.find(s=>s.square===selected)?.piece;
   const last=snapshot.history.at(-1)?.uci;
+  const projection=projectBoard(snapshot,{semantic,layers});
   const order=flipped?[...snapshot.squares].reverse():snapshot.squares;
   for(const [index,s] of order.entries()){
    let t=tiles.get(s.square);
@@ -56,19 +57,20 @@ function create({board,tileFlag,onChoose,onFocus,canClick}){
    if(s.square===located)t.classList.add('located');
    const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
    t.style.backgroundColor=parity?'#65727c':'#c6c3b5';
-   const key=JSON.stringify([s.code,s.name,s.piece,semantic,layers.flags,layers.shields,layers.coordinates]);
+   const visual=projection[s.square];
+   const key=JSON.stringify([s.code,s.name,s.piece,semantic,visual.plate?.code,visual.shield,visual.character,visual.country,visual.coordinate]);
    if(contentKeys.get(t)!==key){
     t.replaceChildren();
-    if(semantic&&tileFlag(layers,s)){
-     const plate=document.createElement('span');plate.className='tile-flag';plate.dataset.code=s.code;
-     plate.style.backgroundImage='url(https://flagcdn.com/w320/'+s.code+'.png)';t.append(plate);
+    if(visual.plate){
+     const plate=document.createElement('span');plate.className='tile-flag';plate.dataset.code=visual.plate.code;
+     plate.style.backgroundImage='url(https://flagcdn.com/w320/'+visual.plate.code+'.png)';t.append(plate);
     }
-    if(layers.coordinates){const c=document.createElement('span');c.className='coordinate';c.textContent=s.square;t.append(c)}
+    if(visual.coordinate){const c=document.createElement('span');c.className='coordinate';c.textContent=visual.coordinate.text;t.append(c)}
     if(s.piece){
-     t.append(pieceToken(s.piece,s.square,s.code,{semantic,shields:layers.shields}));
-     if(semantic){const n=document.createElement('span');n.className='name';n.textContent=s.piece.name+(s.piece.self_actualized?' ★':'');t.append(n)}
+     t.append(pieceToken(s.piece,s.square,visual.shield));
+     if(visual.character){const n=document.createElement('span');n.className='name';n.textContent=visual.character.text;t.append(n)}
     }
-    const label=document.createElement('span');label.className='place';label.textContent=semantic?s.name:'';label.hidden=!semantic;t.append(label);
+    const label=document.createElement('span');label.className='place';label.textContent=visual.country?.text||'';label.hidden=!visual.country;t.append(label);
     contentKeys.set(t,key);
    }
    if(snapshot.check&&s.piece?.symbol===(snapshot.turn==='white'?'K':'k'))t.classList.add('in-check');

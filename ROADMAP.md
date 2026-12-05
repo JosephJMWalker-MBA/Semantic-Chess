@@ -70,3 +70,6 @@ Extract transport and read-only panels, test exact revision and conflict contrac
 
 ## v1.0-rc11
 Interaction lifecycle extraction, single-use revision-bound offers, cancellation and castling animation-pair checks. Next: explicit semantic layer extension contract with isolated read-only projections.
+
+## v1.0-rc12
+Shared read-only semantic projection contract v1; integrate both renderers, test immutable scalar boundaries, canonical ordering and negative declarations. Additional semantic channels require explicit adapters and validation; creative content remains open.

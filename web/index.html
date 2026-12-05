@@ -227,6 +227,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 </dialog>
 <script src="/web/geography.js"></script>
 <script src="/web/layers.js"></script>
+<script src="/web/projection.js"></script>
 <script src="/web/board2d.js"></script>
 <script src="/web/history.js"></script>
 <script src="/web/commands.js"></script>
@@ -239,7 +240,7 @@ const board=document.querySelector('#board'), status=document.querySelector('#st
 const layerModel=window.SemanticLayers;let preference=layerModel.normalize(null);try{preference=layerModel.load(window.localStorage)}catch{}let layers=preference.layers,inspected=null,lastPreset=preference.preset;semantic=lastPreset!=='classic';
 const voiceOffer=window.SemanticInteraction.createOfferSlot(),promotionOffer=window.SemanticInteraction.createOfferSlot();
 function moveContext(){return {snapshot:state,busy,reviewing:!!reviewState,modal:promotionDialog.open}}
-const board2d=window.SemanticBoard2D.create({board,tileFlag:layerModel.tileFlag,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>gestures.canClick()});
+const board2d=window.SemanticBoard2D.create({board,projectBoard:window.SemanticProjection.projectBoard,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>gestures.canClick()});
 
 
 const request=window.SemanticTransport.create({
