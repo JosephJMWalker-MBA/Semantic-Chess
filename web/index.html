@@ -227,35 +227,16 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 </dialog>
 <script src="/web/geography.js"></script>
 <script src="/web/layers.js"></script>
+<script src="/web/board2d.js"></script>
+<script src="/web/history.js"></script>
+<script src="/web/commands.js"></script>
 <script>
 let state, selected=null, busy=false, semantic=true, pending=null, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2', flipped=false, listening=false;
 const board=document.querySelector('#board'), status=document.querySelector('#status'), log=document.querySelector('#log');
 const layerModel=window.SemanticLayers;let preference=layerModel.normalize(null);try{preference=layerModel.load(window.localStorage)}catch{}let layers=preference.layers,inspected=null,lastPreset=preference.preset;semantic=lastPreset!=='classic';
 let drag=null,suppressClick=false,motion2dJob=null,promotionPending=null;
-const tilesBySquare=new Map(),tileContentKeys=new WeakMap();
-const glyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟',K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
+const board2d=window.SemanticBoard2D.create({board,tileFlag:layerModel.tileFlag,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>!suppressClick});
 
-const shapes={
- p:'M32 33 C23 33 18 26 18 18 A14 14 0 0 1 46 18 C46 26 41 33 32 33 Z M24 32 H40 L43 45 Q44 51 51 55 H13 Q20 51 21 45 Z',
- r:'M12 6 H23 V15 H27 V6 H37 V15 H41 V6 H52 V23 L45 30 H19 L12 23 Z M22 29 H42 L45 49 L51 55 H13 L19 49 Z',
- n:'M14 54 Q17 43 25 35 L15 39 L9 30 L23 12 L23 5 L34 12 Q48 13 51 28 L50 47 L55 55 Z M23 21 L29 19',
- b:'M32 4 C36 11 45 17 45 26 Q45 36 32 39 Q19 36 19 26 C19 17 28 11 32 4 Z M24 38 H40 L45 50 L51 55 H13 L19 50 Z M33 12 L26 25',
- q:'M11 15 L23 31 L32 12 L41 31 L53 15 L46 43 H18 Z M20 43 H44 L49 55 H15 Z M11 14 A3 3 0 1 0 10.9 14 Z M32 11 A3 3 0 1 0 31.9 11 Z M53 14 A3 3 0 1 0 52.9 14 Z',
- k:'M29 3 H35 V12 H44 V18 H35 V25 H29 V18 H20 V12 H29 Z M32 27 Q21 14 14 25 Q8 36 22 43 H42 Q56 36 50 25 Q43 14 32 27 Z M22 43 H42 L49 55 H15 Z'
-};
-function pieceToken(piece,square,code){
- const white=piece.symbol===piece.symbol.toUpperCase(), id='shade-'+square;
- const token=document.createElement('span');token.className='token '+(white?'light':'dark');
- const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 64 66');svg.setAttribute('class','piece-art');svg.setAttribute('aria-hidden','true');
- const fill=white?['#ffffff','#e8d9b8','#9f896a']:['#788391','#26313e','#090e17'];
- const stroke=white?'#473a2c':'#e5e9ee';
- svg.innerHTML='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+fill[0]+'"/><stop offset=".45" stop-color="'+fill[1]+'"/><stop offset="1" stop-color="'+fill[2]+'"/></linearGradient></defs><ellipse cx="32" cy="62" rx="25" ry="3" fill="#000" opacity=".42"/><g fill="url(#'+id+')" stroke="'+stroke+'" stroke-width="1.6" stroke-linejoin="round"><path d="'+shapes[piece.symbol.toLowerCase()]+'"/><rect x="10" y="54" width="44" height="7" rx="2"/></g><path d="M15 56 H49" stroke="'+fill[0]+'" stroke-width="1.1" opacity=".8"/>';
- token.append(svg);
- if(layers.shields&&semantic){const shield=document.createElement('span');shield.className='piece-shield';shield.dataset.code=code;shield.setAttribute('aria-hidden','true');const face=document.createElement('span');face.style.backgroundImage='url(https://flagcdn.com/w320/'+code+'.png)';shield.append(face);token.append(shield)}
- if(piece.self_actualized){const star=document.createElement('span');star.className='promotion-mark';star.textContent='★';star.setAttribute('aria-hidden','true');token.append(star)}
- return token;
-}
 
 async function request(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,revision:state?.revision})});const data=await r.json();if(!r.ok){if(r.status===409&&data.state){state=data.state;reviewState=null;selected=null;located=null;inspected=null;syncSettings();render()}throw Error(data.error);}return data}
 function syncSettings(){document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty;document.querySelector('#humanSide').value=state.human_side;updateSetup()}
@@ -264,7 +245,6 @@ document.querySelector('#opponent').onchange=updateSetup;
 function render(live=state){
 if(drag)clearDrag();cancel2dMotion();
 const stateView=reviewState||live;
-const wasFocused=board.contains(document.activeElement);
 pending=null;document.querySelector('#undo').disabled=!!reviewState||!live.can_undo;
 for(const id of ['reset','sameSeed','retry','listen']){const el=document.getElementById(id);el.disabled=!!reviewState||(id==='listen'&&(!Speech||listening))}
 document.querySelector('#reviewNote').hidden=!reviewState;
@@ -272,7 +252,10 @@ const slider=document.querySelector('#reviewSlider'), ply=reviewState?reviewStat
 slider.max=live.history.length;slider.value=ply;document.querySelector('#reviewPosition').textContent=ply+' / '+live.history.length;
 document.querySelector('#firstPly').disabled=ply===0;document.querySelector('#prevPly').disabled=ply===0;document.querySelector('#nextPly').disabled=ply===live.history.length;document.querySelector('#livePly').disabled=!reviewState;
 renderAtlas(stateView);renderInspector(stateView);renderJourney(stateView);
-const state=stateView;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty+' · You: '+state.human_side:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!live.computer_due||!!reviewState;board.className='board '+(semantic?({hover:'hover-labels',none:'no-labels'}[document.querySelector('#labels').value]||''):'');board.classList.toggle('flat',document.querySelector('#pieceStyle').value==='flat');board.classList.toggle('drag-enabled',document.querySelector('#dragEnabled').checked);board.classList.toggle('plain',!semantic);board.classList.add('characters-'+layers.characters,'flags-'+layers.flags);board.style.setProperty('--flag-intensity',layers.intensity/100);status.textContent=(reviewState?'Review · ':'')+(state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':''));for(const [index,s] of (flipped?[...state.squares].reverse():state.squares).entries()){let t=tilesBySquare.get(s.square);if(!t){t=document.createElement('button');t.type='button';t.dataset.square=s.square;t.onclick=()=>{if(suppressClick)return;keyboardSquare=t.dataset.square;choose(t.dataset.square)};t.onfocus=()=>{keyboardSquare=t.dataset.square;for(const x of board.children)x.tabIndex=x===t?0:-1};tilesBySquare.set(s.square,t)}t.className='tile';if(!reviewState&&!state.result&&!state.computer_due&&state.legal.some(m=>m.startsWith(s.square)))t.classList.add('movable');t.tabIndex=s.square===keyboardSquare?0:-1;t.title=s.square+(semantic&&document.querySelector('#labels').value!=='none'?' · '+s.name:'')+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':'');t.setAttribute('aria-label',s.square+' · '+s.name+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':''));if(s.square===located)t.classList.add('located');const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;t.style.backgroundColor=parity?'#65727c':'#c6c3b5';const contentKey=JSON.stringify([s.code,s.name,s.piece,semantic,layers.flags,layers.shields,layers.coordinates]);if(tileContentKeys.get(t)!==contentKey){t.replaceChildren();if(semantic&&layerModel.tileFlag(layers,s)){const plate=document.createElement('span');plate.className='tile-flag';plate.dataset.code=s.code;plate.style.backgroundImage='url(https://flagcdn.com/w320/'+s.code+'.png)';t.append(plate)}if(layers.coordinates){const c=document.createElement('span');c.className='coordinate';c.textContent=s.square;t.append(c)}if(s.piece){t.append(pieceToken(s.piece,s.square,s.code));if(semantic){const n=document.createElement('span');n.className='name';n.textContent=s.piece.name+(s.piece.self_actualized?' ★':'');t.append(n)}}const label=document.createElement('span');label.className='place';label.textContent=semantic?s.name:'';if(!semantic)label.hidden=true;t.append(label);tileContentKeys.set(t,contentKey)}if(state.check&&s.piece?.symbol===(state.turn==='white'?'K':'k'))t.classList.add('in-check');const last=state.history.at(-1)?.uci;if(last&&(last.slice(0,2)===s.square||last.slice(2,4)===s.square))t.classList.add('last');if(selected===s.square)t.classList.add('selected');if(selected&&state.legal.some(m=>m.startsWith(selected+s.square))){t.classList.add('legal');if(s.piece||state.squares.find(x=>x.square===selected)?.piece?.capability==='pawn'&&selected[0]!==s.square[0])t.classList.add('capture')}if(board.children[index]!==t)board.insertBefore(t,board.children[index]||null)}if(wasFocused&&!board.hidden)board.querySelector('[data-square="'+keyboardSquare+'"]')?.focus({preventScroll:true});while(log.children.length>live.history.length)log.lastElementChild.remove();for(const [index,e] of live.history.entries()){let li=log.children[index],entry;if(!li){li=document.createElement('li');entry=document.createElement('button');entry.type='button';entry.onclick=()=>goReview(index+1);li.append(entry);log.append(li)}else entry=li.firstElementChild;const current=String(index+1===ply);if(entry.getAttribute('aria-current')!==current)entry.setAttribute('aria-current',current);const description=semantic?e.actor.name+' travels from '+e.origin+' to '+e.destination+(e.captured?', capturing '+e.captured.name:'')+(e.promotion?' · Self-actualized: '+e.promotion:'')+(e.rook?' · '+e.rook.actor.name+' travels to '+e.rook.destination:'')+' ('+e.san+')':e.san;if(entry.textContent!==description)entry.textContent=description}if(!reviewState)log.scrollTop=log.scrollHeight;updateSelectionHint();syncThree()}
+const state=stateView;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty+' · You: '+state.human_side:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!live.computer_due||!!reviewState;status.textContent=(reviewState?'Review · ':'')+(state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':''));
+board2d.render(state,{semantic,layers,reviewing:!!reviewState,flipped,selected,located,keyboardSquare,flat:document.querySelector('#pieceStyle').value==='flat',dragEnabled:document.querySelector('#dragEnabled').checked});
+window.SemanticHistory.render(log,live.history,{ply,semantic,reviewing:!!reviewState,onReview:goReview});
+updateSelectionHint();syncThree()}
 function updateSelectionHint(){
  const el=document.querySelector('#selectionHint'),snapshot=reviewState||state;
  if(!snapshot)return;
@@ -437,21 +420,13 @@ document.querySelector('#retry').onclick=async()=>{if(busy||reviewState)return;b
 document.querySelector('#labels').onchange=updateLayers;
 document.querySelector('#pieceStyle').onchange=()=>{if(state)render()};
 const heard=document.querySelector('#heard'), command=document.querySelector('#command'), confirm=document.querySelector('#confirm');
-const normalize=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/ +/g,' ').trim();
 function preview(raw){
  pending=null;confirm.disabled=true;
  if(!state||busy||reviewState||state.result||state.computer_due){heard.textContent='No human move due.';return}
- const normalized=normalize(raw).replace(/^move /,'').replace(/\b(?:usa|united states(?: of america)?)\b/g,'america').replace(/\bcolumbia\b/g,'colombia');
- const m=normalized.match(/^(.+?) (?:to|two) (.+?)(?: (?:as|promote to) (queen|rook|bishop|knight))?$/);
- if(!m){heard.textContent='Use character name to country name, e.g. Eva to Japan.';return}
- const src=state.squares.find(s=>s.piece&&normalize(s.piece.name)===m[1]);
- const dst=state.squares.find(s=>normalize(s.name)===m[2]||s.square===m[2]);
- if(!src||!dst){heard.textContent='Character or destination not recognized.';return}
- let moves=state.legal.filter(x=>x.startsWith(src.square+dst.square));
- if(m[3])moves=moves.filter(x=>x[4]===({queen:'q',rook:'r',bishop:'b',knight:'n'}[m[3]]));
- if(moves.length!==1){heard.textContent=moves.length?'Specify promotion: as queen, rook, bishop or knight.':'That move is not legal.';return}
- selected=src.square;render();pending=moves[0];confirm.disabled=false;
- heard.textContent='Confirm: '+src.piece.name+' → '+dst.name+(m[3]?' as '+m[3]:'')+' ('+pending+')';
+ const proposal=window.SemanticCommands.parse(raw,state);
+ if(proposal.error){heard.textContent=proposal.error;return}
+ selected=proposal.source;render();pending=proposal.move;confirm.disabled=false;
+ heard.textContent=proposal.message;
 }
 document.querySelector('#voiceform').onsubmit=e=>{e.preventDefault();preview(command.value)};
 command.oninput=()=>{pending=null;confirm.disabled=true};

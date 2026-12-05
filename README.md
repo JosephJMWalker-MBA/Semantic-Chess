@@ -69,3 +69,6 @@ Run `python3 benchmark.py` after installing validation dependencies, or add `--b
 
 ## v1.0-rc8 — evidence-driven replay optimization
 Saved records already contain an explicit country permutation. Restoring, undoing, reviewing and reopening archives now initialize directly from that validated layout instead of running the seeded lottery and immediately discarding its output. Every replayed move is still checked for legality, terminal state and persistent identity. Fresh games still run the lottery. Added negative controls for invalid records and exact legacy layout preservation. The same benchmark protocol is rerun; timing improvement is not assumed until evidence is available.
+
+## v1.0-rc9 — architectural modularity
+Extracted 2D rendering, move-command parsing and history presentation into explicit modules. See [ARCHITECTURE.md](ARCHITECTURE.md). The controller retains authoritative request/confirmation flow; modules receive snapshots and callbacks. No new game rules, save changes, dependencies or semantic layers.

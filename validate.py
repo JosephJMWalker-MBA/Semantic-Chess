@@ -82,9 +82,9 @@ def main():
     client=out/"client.js"
     client.write_text((ROOT/"web/index.html").read_text().split("<script>")[1].split("</script>")[0])
     board=out/"board3d.mjs";board.write_bytes((ROOT/"web/board3d.js").read_bytes())
-    entries.append(run_gate("G03-client-syntax",["node","--check",str(client)],out))
+    entries.append(run_gate("G03-client-syntax",["node","browser-tests/check-syntax.cjs",str(client)],out))
     entries.append(run_gate("G04-webgl-syntax",["node","--check",str(board)],out))
-    entries.append(run_gate("G05-js-tests",["node","--test","browser-tests/geography.test.cjs","browser-tests/journey.test.mjs","browser-tests/layers.test.cjs"],out))
+    entries.append(run_gate("G05-js-tests",["node","--test","browser-tests/geography.test.cjs","browser-tests/journey.test.mjs","browser-tests/layers.test.cjs","browser-tests/presentation.test.cjs"],out))
     entries.append(server_gate("G06-http",[PY,"-m","validation.http_checks","protocol"],out))
     extended=[
       ("G07-stockfish",[PY,"-m","validation.http_checks","stockfish"]),

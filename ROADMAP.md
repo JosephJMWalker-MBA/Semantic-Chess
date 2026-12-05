@@ -61,3 +61,6 @@ Isolated deterministic performance observations with raw timing distributions, w
 
 ## v1.0-rc8
 First measured optimization: remove discarded lottery generation during authoritative record replay. Preserve exact saved permutation, full move validation and fresh-game lottery. Record browser timing medians/p95 in CI output as well as raw artifacts. Compare matching benchmark protocol before further optimization.
+
+## v1.0-rc9
+Extract board2d, commands and history presentation boundaries; syntax-check modules and add pure interpretation/history tests. Preserve browser integration and benchmark protocol. Subsequent slices: request transport, interaction lifecycle and report/archive panels.

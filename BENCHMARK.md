@@ -24,3 +24,6 @@ Results: backend.json, browser.json (full mode only), fixture.json, benchmark-su
 
 ## RC7 reference observation
 Run 47492355805, commit 7362d5b63cd01732077a9feeb8ee5f3866d36708, GitHub ubuntu-24.04 runner. Record replay median at 0/40/80 plies: 1.899/3.874/5.793 ms; transaction median: 1.285/1.683/1.996 ms; ten-entry archive cold/warm metadata median: 49.038/0.598 ms. This is a single CI observation, not a calibrated hardware comparison or universal target. RC8 preserves the workload and adds browser summary lines to the CI log.
+
+## RC8 reference observation
+Run 47492621274, commit a550519c1835d65115f7fad618e66e2e5685a909. Replay medians at 0/40/80 plies: 0.063/1.987/3.853 ms; ten-entry archive cold/warm: 27.889/0.265 ms. Browser selection medians: 1.75/1.70/1.80 ms; move-to-visible-commit: 158.4/138.15/120.8 ms; software-WebGL camera dispatch: 1.65 ms. Cross-run hardware/scheduling variability remains uncontrolled; no causal magnitude or physical-device performance claim.
