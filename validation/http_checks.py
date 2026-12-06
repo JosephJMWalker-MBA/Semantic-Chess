@@ -26,7 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
-    studies=call('/api/academy');assert len(studies)==49 and all('solution' not in p for p in studies)
+    studies=call('/api/academy');assert len(studies)==51 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
@@ -51,6 +51,12 @@ def protocol():
     assert [c['met'] for c in rejected['decision']['criteria']]==[True,False]
     accepted=call('/api/academy/attempt',dict(id='decision-mobility-safety',move='a1c2'))
     assert accepted['status']=='solved' and accepted['decision']['met']
+    call('/api/academy/attempt',dict(id='priority-knight-posts',move='c3d5'),400)
+    for priority,move in [('center','c3d5'),('flank','c3b5')]:
+        answer=call('/api/academy/attempt',dict(id='priority-knight-posts',move=move,priority=priority))
+        assert answer['status']=='solved' and answer['priority_report']['met']
+    wrong=call('/api/academy/attempt',dict(id='priority-knight-posts',move='c3b5',priority='center'))
+    assert wrong['status']=='retry' and not wrong['priority_report']['dominated']
     assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)

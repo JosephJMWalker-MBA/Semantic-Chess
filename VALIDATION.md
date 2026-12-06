@@ -119,3 +119,5 @@ RC15 builds on RC14 full pass dd56aa39. G01 enumerates unique key and complete d
 RC16 builds on RC15 full pass. G01 checks exact accepted move sets and all legal candidates, objective counts, reveal and illegal/retry distinction. G05 course selection; G06 alternative solutions and live nonmutation; G08 objective feedback and progress. Learning effectiveness and strategic generality remain unverified.
 
 RC17 adds exact accepted sets, primary-pass/secondary-fail alternatives, actual legal capture counterexample and no-mutation tests; browser tests independently exercise paired feedback, failure retention and first-try accounting. Full validation pending; no learning efficacy claim.
+
+RC18 builds on RC17 full pass. Tests enumerate exact eligible successful moves, incompatibility, admission, dominance and other-priority retry; HTTP and browser tests verify declaration, lock, reconsideration and live nonmutation. Full validation pending.

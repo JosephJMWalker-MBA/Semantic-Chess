@@ -136,3 +136,6 @@ Four quiet-move objectives, multiple valid moves, feature-specific feedback. Nex
 
 ## RC17 — Decision Laboratory
 Three paired local objectives, preservation and immediate legal-reply counterexample, independent criterion feedback. Next: competing priorities and multi-move conversion; no live changes.
+
+## RC18 — Priority Laboratory
+Two incompatible-objective cases, explicit learner priority, local Pareto feedback, fresh alternate attempt. Next: resource-cost comparisons and conversion goals.

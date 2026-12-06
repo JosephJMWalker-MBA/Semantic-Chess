@@ -84,10 +84,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/api/community/submit":
                 self.reply(200,community.submit(data));return
             if self.path=="/api/academy/attempt":
-                if set(data)-{"id","move","reveal","step"}:raise ValueError("Unexpected puzzle fields")
+                if set(data)-{"id","move","reveal","step","priority"}:raise ValueError("Unexpected puzzle fields")
                 academy=load_academy()
                 if academy is None:self.reply(503,{"error":"Academy unavailable: curriculum validation failed."})
-                else:self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False),data.get("step",0)))
+                else:self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False),data.get("step",0),data.get("priority")))
                 return
             now=session.refresh_clock()
             if self.path=="/api/score":
