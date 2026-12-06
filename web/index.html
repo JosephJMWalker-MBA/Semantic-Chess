@@ -74,6 +74,7 @@ main{max-width:none}section{grid-template-columns:minmax(0,1fr) minmax(220px,300
 
 #archiveDialog{width:min(94vw,680px);max-height:86dvh;overflow:auto;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}
 #archiveDialog::backdrop{background:#080b10bb}
+#personalLabDialog{width:min(94vw,680px);max-height:90dvh;overflow:auto;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#personalLabDialog::backdrop{background:#080b10bb}#personalLabBoard,.personal-lab-result-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,400px);aspect-ratio:1;margin:10px auto}.personal-lab-result-board .academy-square{cursor:default}
 .archive-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #4d5667}
 .archive-row small{display:block;color:#c4c6ce;line-height:1.45}
 #archiveStatus{min-height:1.5em;color:#e8d5ab;overflow-wrap:anywhere}
@@ -271,11 +272,21 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <div class="archive-tools"><button class="action" id="reportExport" type="button">Export report JSON</button></div>
  </div>
 </dialog>
+<dialog id="personalLabDialog" aria-labelledby="personalLabTitle">
+ <div class="quiz-head"><h2 id="personalLabTitle">Personal Pattern Laboratory</h2><button class="action" id="personalLabClose" type="button">Return to library</button></div>
+ <p>Practice on a separate classical chess board from a completed saved record. The original move stays hidden until you reproduce it or request a reveal.</p>
+ <div class="pattern-controls"><label>Record <select id="personalLabRecord"></select></label><label>Moment <select id="personalLabMoment"></select></label><label>Objective <select id="personalLabMode"><option value="recall">Recall recorded move</option><option value="application">Establish related geometry</option></select></label></div>
+ <p id="personalLabGoal"></p><p id="personalLabContext"></p>
+ <div id="personalLabBoard" aria-label="Practice board"></div>
+ <form id="personalLabForm" class="pattern-controls"><label>Move (UCI) <input id="personalLabMove" placeholder="e2e4" maxlength="5" autocomplete="off" size="7"></label><label>Promotion <select id="personalLabPromotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label><button class="action" id="personalLabSubmit" type="submit">Try move</button></form>
+ <div class="archive-tools"><button class="action" id="personalLabReveal" type="button">Reveal recorded move</button><button class="action" id="personalLabReset" type="button">Reset this exercise</button></div>
+ <p id="personalLabStatus" role="status"></p><div id="personalLabResult"></div>
+</dialog>
 <dialog id="archiveDialog" aria-labelledby="archiveTitle">
  <div class="quiz-head"><h2 id="archiveTitle">Game library</h2><button class="action" id="archiveClose" type="button">Close</button></div>
  <p>Save exact game snapshots, including flag layout and character histories. Games with moves are automatically archived before replacement.</p>
  <div class="archive-tools"><button class="action" id="archiveSave" type="button">Save current game</button><button class="action" id="archiveImport" type="button">Import game JSON</button><input type="file" id="archiveFile" accept=".json,application/json" hidden></div>
- <div id="archiveStatus" role="status"></div><div class="archive-tools"><button class="action" id="openPatternMemory" type="button">Explore pattern memory</button></div><section id="patternMemory" hidden aria-label="Pattern memory"></section><div id="archiveList"></div>
+ <div id="archiveStatus" role="status"></div><div class="archive-tools"><button class="action" id="openPatternMemory" type="button">Explore pattern memory</button><button class="action" id="openPersonalLab" type="button">Practice from your games</button></div><section id="patternMemory" hidden aria-label="Pattern memory"></section><div id="archiveList"></div>
 </dialog>
 <dialog id="geographyDialog" aria-labelledby="quizTitle">
  <div class="quiz-head"><h2 id="quizTitle">Flag practice</h2><button class="action" type="button" id="quizClose">Close</button></div>
@@ -301,6 +312,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <script src="/web/commands.js"></script>
 <script src="/web/transport.js"></script>
 <script src="/web/panels.js"></script>
+<script src="/web/personal-lab.js"></script>
 <script src="/web/interaction.js"></script>
 <script>
 let state, selected=null, busy=false, semantic=true, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2', flipped=false, listening=false;
@@ -615,7 +627,7 @@ let archiveBusy=false,archiveData=null;
 const memoryPanel=document.querySelector('#patternMemory');
 function setArchiveBusy(value){
  archiveBusy=value;
- for(const id of ['archiveSave','archiveImport','openPatternMemory'])document.getElementById(id).disabled=value;
+ for(const id of ['archiveSave','archiveImport','openPatternMemory','openPersonalLab'])document.getElementById(id).disabled=value;
  for(const el of archiveList.querySelectorAll('button'))el.disabled=value;
 }
 function displayArchive(data){
@@ -648,6 +660,12 @@ document.querySelector('#openPatternMemory').onclick=async()=>{
   const data=await request('/api/pattern-memory',{ids:finished.slice(0,10).map(e=>e.id)});
   window.SemanticPanels.renderMemory(memoryPanel,data,finished.length,({record_id,ply,kind,pattern_index})=>{if(!archiveBusy){archiveDialog.close();openReport(record_id,{ply,kind,pattern_index})}});
  }catch(e){memoryPanel.textContent=e.message}finally{setArchiveBusy(false)}
+};
+const personalLab=window.SemanticPersonalLab.attach({dialog:document.querySelector('#personalLabDialog'),request,
+ onClose:()=>{if(!archiveDialog.open)archiveDialog.showModal()}});
+document.querySelector('#openPersonalLab').onclick=()=>{
+ if(archiveBusy||busy||reviewState||!archiveData)return;
+ archiveDialog.close();personalLab.open(archiveData.entries.filter(e=>e.result!=='*'));
 };
 document.querySelector('#archiveClose').onclick=()=>{if(!archiveBusy)archiveDialog.close()};
 archiveDialog.addEventListener('cancel',e=>{if(archiveBusy)e.preventDefault()});

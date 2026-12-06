@@ -144,6 +144,9 @@ def protocol():
     assert memory["coverage"]["excluded"][0]["reason"]=="Unfinished record"
     call("/api/pattern-memory",dict(revision="stale",ids=[]),409)
     call("/api/pattern-memory",dict(revision=after["revision"],ids=["../bad"]),400)
+    call("/api/personal-lab",dict(revision=after["revision"],record_id=uid,action="list"),400)
+    call("/api/personal-lab",dict(revision="stale",record_id=uid,action="list"),409)
+    call("/api/personal-lab",dict(revision=after["revision"],record_id="../bad",action="list"),400)
     assert state()==after
     fresh=post("/api/reset",seed=42)
     assert not fresh["history"]

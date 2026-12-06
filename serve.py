@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200,data,"application/json; charset=utf-8","semantic-chess.json")
         elif self.path=="/api/export/pgn":
             self.reply(200,session.game.pgn().encode(),"application/x-chess-pgn","semantic-chess.pgn")
-        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js","/web/academy.js"):
+        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js","/web/academy.js","/web/personal-lab.js"):
             name,kind=("index.html","text/html; charset=utf-8") if self.path=="/" else (self.path.rsplit("/",1)[1],"text/javascript; charset=utf-8")
             self.reply(200,(ROOT/"web"/name).read_bytes(),kind)
         else:
@@ -88,6 +88,12 @@ class Handler(BaseHTTPRequestHandler):
                 academy=load_academy()
                 if academy is None:self.reply(503,{"error":"Academy unavailable: curriculum validation failed."})
                 else:self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False),data.get("step",0),data.get("priority")))
+                return
+            if self.path=="/api/personal-lab":
+                if set(data)-{"revision","record_id","action","ply","pattern_index","mode","move"}:raise ValueError("Unexpected laboratory fields")
+                fields={k:data[k] for k in ("ply","pattern_index","mode","move") if k in data}
+                try:self.reply(200,session.personal_lab(data.get("revision"),data.get("record_id"),data.get("action"),**fields))
+                except StaleState as e:self.reply(409,{"error":str(e)})
                 return
             now=session.refresh_clock()
             if self.path=="/api/score":
