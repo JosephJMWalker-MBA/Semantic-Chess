@@ -109,3 +109,6 @@ Temporary local regional audio catalog, independent volume, explicit start/stop,
 
 ## v1.1-rc8 — material acoustics
 Add distinct bounded procedural profiles for each pack, mixed contact/castling and identity-based promotion. Neutral mode and preview; verify source-controlled behavior, then physically audition. Next: character investment ledger and local playtest feedback; original soundtrack still awaits recordings.
+
+## v1.1-rc9 — position score director
+Local country/intensity variants, board heuristic and explicit Stockfish-assisted analysis with detached bounded worker. Next: listen to authored variations, evaluate dwell and phrase transitions, then character investment ledger. No game rules changed.

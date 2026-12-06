@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc8: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc9: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -117,3 +117,6 @@ Assign local audio recordings to General or individual countries in Soundtrack. 
 
 ## v1.1-rc8 — material acoustics
 Enable effects in Soundtrack and audition neutral, Heritage, Art Deco and Porcelain. Equipped collector appearances now determine procedural resonance by character identity; capture blends actor/victim material with listening perspective, castling uses both characters and promotion keeps the actor's material. Disable Follow equipped collector materials to use neutral cues. No rule or save changes. Acoustic quality is subject to listening tests.
+
+## v1.1-rc9 — position-responsive music
+Soundtrack adds geography-only (default), board tension and explicit Stockfish-assisted modes, plus Calm/Building/Tense/Resolution variants per location or General. Engine-assisted music can reveal information, so use only in consensual analysis-assisted play. See [POSITION_SCORE.md](POSITION_SCORE.md). No rules or record changes; no authored audio bundled.

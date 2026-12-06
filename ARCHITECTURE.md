@@ -63,3 +63,6 @@ music-director.js selects a live arrival or explicit manual slot, resolves local
 
 ## v1.1-rc8 — acoustic profile resolution
 Soundscape maps the current collection assignment for the event's actor, captured identity and castling rook to bounded procedural voice parameters. No square/territory inference or stored game changes. Captured identities are resolved from the event, not a missing board piece. Listening perspective determines primary contact. Pure voice plans allow tests independent of audio hardware.
+
+## v1.1-rc9 — optional score analysis boundary
+ScoreWorker runs at most one detached board analysis in a worker, with revision-bound coarse result only. Serial HTTP handler remains the sole game mutation authority. Browser opts in explicitly, discards stale score requests, and resolves local music variants independently of game state. Default geography mode issues no score requests. No save changes.

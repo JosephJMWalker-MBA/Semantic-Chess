@@ -7,9 +7,11 @@ from semantic import Game
 from session import Session, StaleState
 from archive import MAX_RECORD_BYTES
 from opponent import computer_move, engine_path
+from score_analysis import ScoreWorker
 
 ROOT=Path(__file__).parent
 session=None
+score_worker=ScoreWorker()
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, status, data, kind="application/json", download=None):
@@ -58,6 +60,14 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data,dict):
                 raise ValueError("Expected JSON object")
             now=session.refresh_clock()
+            if self.path=="/api/score":
+                session.require_revision(data.get("revision"))
+                if data.get("mode")!="engine-assisted":raise ValueError("Explicit engine-assisted mode required")
+                if session.game.result_info()[0]:
+                    self.reply(200,dict(revision=session.revision,status="ready",mood="resolution",source="board"))
+                else:
+                    self.reply(200,score_worker.request(session.revision,session.game.board))
+                return
             if self.path=="/api/review":
                 self.reply(200,session.review(data.get("revision"),data.get("ply")))
                 return

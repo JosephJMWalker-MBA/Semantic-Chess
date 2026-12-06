@@ -129,7 +129,20 @@ def stockfish():
         undo=post("/api/undo")
         assert len(undo["history"])==(1 if side=="black" else 0)
         assert undo["human_side"]==side
-    print("Real UCI engine round trips, both allegiances, turn enforcement and undo passed")
+    # Explicit, read-only assisted score analysis uses a bounded detached worker.
+    import time
+    ready=post("/api/reset",seed=42)
+    call("/api/score",dict(revision=ready["revision"]),400)
+    call("/api/score",dict(revision="stale",mode="engine-assisted"),409)
+    for _ in range(30):
+        result=post("/api/score",mode="engine-assisted")
+        if result["status"]!="pending":break
+        time.sleep(.2)
+    assert result["status"]=="ready" and result["source"]=="engine",result
+    assert set(result)=={"revision","status","mood","source"}
+    assert result["revision"]==ready["revision"] and result["mood"] in ("calm","building","tense")
+    assert state()==ready
+    print("Real UCI engine round trips, both allegiances, turn enforcement, undo and isolated score analysis passed")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()

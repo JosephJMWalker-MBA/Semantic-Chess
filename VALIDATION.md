@@ -97,3 +97,5 @@ v1.1-rc6 adds G03 soundscape syntax, G05 cue selection, validation, storage and 
 v1.1-rc7 adds mixer routing, catalog bounds, deterministic transition/duck/release and failure unit checks; G08 uses synthetic silent WAVs to exercise real browser media, transition on accepted Journey move, review invariance and explicit stop. Silent fixtures are not a listening test. Physical acoustics, mobile volume handling and owner music remain unverified.
 
 v1.1-rc8 extends G05 with bounded/distinct profiles, mixed contact and persistent-identity event resolution, and G08 with independent audition, per-character arrival, actual mixed-material capture, victim perspective and neutral fallback. Acoustic quality is not established by oscillator scheduling tests; evaluate on physical speakers/headphones.
+
+v1.1-rc9 adds G01 mood classification and bounded detached worker tests, G05 music variant resolution and visible-board heuristic, G07 real Stockfish score admission/nonmutation and G08 local intensity assignment. Physical music quality, engine signal usefulness and balanced game experience remain unverified.

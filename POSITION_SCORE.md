@@ -1,0 +1,15 @@
+# Position-responsive score — v1.1-rc9
+
+The soundtrack has two independent axes: location and dramatic intensity. Assign local original recordings to a country or General, and to Any, Calm, Building, Tense, or Resolution. In adaptive modes lookup order is country+intensity, General+intensity, country Any, General Any, silence. Geography-only is default and ignores intensity variants. Existing plain country assignments work unchanged. Crossfades remain three seconds, serialized and user-controlled; these are whole recordings, not synchronized stems. No recording is generated or bundled here.
+
+## Board tension
+
+The visible-board heuristic is deliberately simple: terminal outcome → resolution; check or at least four distinct legal capture routes → tense; at least one capture route → building; otherwise calm. Promotion alternatives are deduplicated and en passant counts. This is not an objective evaluation or proof of danger. The server-side fallback may count promotion alternatives separately; this is a known difference in provisional heuristic implementations, not a rules change.
+
+## Stockfish-assisted mode
+
+Explicitly select engine-assisted mode and confirm the information disclosure. Both players should agree; the local single-session UI cannot independently authenticate the other player. This is an analysis aid, not suitable for unassisted competitive play. No engine call in default geography or board mode. Server admits only revision-bound explicit engine-assisted requests. A single background worker owns a detached board copy, examines up to two alternatives for 0.20 seconds of engine search, with a two-second engine communication timeout. It returns a coarse mood only. Mate indication or a best/second choice score spread ≥90 centipawns yields tense; spread ≥40 can lift calm to building. These are provisional musical proxies, not verified tactical metrics or winning probabilities. Neither direction, exact score, move suggestions nor principal variations are returned. Even the coarse mood can leak strategic information; it is not fair-play safe. Analysis is conventional chess only, not an evaluation of Journey budgets. No engine time is charged as a game action; the real decision clock continues normally. No mutation of game state. Bounded single outstanding job, no unbounded queue; client ignores stale revision/mode results, polls at 450 ms up to 12 attempts, falls back on unavailable/late engine. Historical review uses live position for soundtrack; no replay of cues. No remote inference or telemetry.
+
+## Composition brief
+
+Produce compatible variants of a theme, with the same motif and tonal center, calm (space and sparse instrumentation), building (gentle rhythmic development), tense (denser harmony, sustained low strings rather than panic), resolution (release, reflection). Three-second transitions are not beat-aligned; avoid abrupt intros and tails. Next experiment: minimum dwell/hysteresis and same-theme stems or phrase boundaries after actual listening tests. Do not turn conflict into a dramatic severity signal.

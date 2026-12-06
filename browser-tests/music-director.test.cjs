@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {destination,resolve,admissible,create,FADE_MS}=require('../web/music-director.js');
+const {destination,resolve,assignment,boardMood,admissible,create,FADE_MS}=require('../web/music-director.js');
 const track=(slot)=>({slot,file:{name:slot+'.wav',size:100,type:'audio/wav'}});
 test('arrival routing, fallback and catalog bounds',()=>{
  const a=track('general'),b=track('ua'),c=new Map([['general',a],['ua',b]]);
@@ -29,4 +29,20 @@ test('rejected playback retains previous track and stop is safe',async()=>{
  decks[1].fail=true;mixer.target(track('ua'));await Promise.resolve();
  assert.equal(mixer.inspect().current,'general');assert.match(mixer.inspect().error,/could not play/);
  mixer.stop();assert(decks.every(d=>d.paused));assert.equal(mixer.inspect().playing,false);
+});
+
+test('position intensity routing prioritizes regional mood, then general mood, then geography',()=>{
+ const g=track('general'),fr=track('fr'),gt=track('general:tense'),ft=track('fr:tense');
+ const catalog=new Map([['general',g],['fr',fr],['general:tense',gt],['fr:tense',ft]]);
+ assert.equal(resolve(catalog,'fr','tense'),ft);
+ assert.equal(resolve(catalog,'jp','tense'),gt);
+ assert.equal(resolve(catalog,'fr','calm'),fr);
+ assert.equal(resolve(catalog,'fr'),fr);
+ assert.equal(assignment('fr','any'),'fr');assert.equal(assignment('fr','tense'),'fr:tense');
+ assert(admissible(catalog,'fr:calm',fr.file));assert(!admissible(catalog,'fr:unknown',fr.file));
+ const squares=[{square:'e4',piece:{capability:'pawn'}},{square:'d5',piece:{capability:'pawn'}}];
+ assert.equal(boardMood({squares,legal:['e4e5']}),'calm');
+ assert.equal(boardMood({squares,legal:['e4d5']}),'building');
+ assert.equal(boardMood({squares,legal:[],check:true}),'tense');
+ assert.equal(boardMood({squares,legal:[],result:'1-0'}),'resolution');
 });

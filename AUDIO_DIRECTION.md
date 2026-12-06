@@ -29,3 +29,6 @@ The first music director uses two local media decks and linear three-second cros
 
 ## RC8 material acoustics
 Original procedural timbre profiles scale the RC7 reference's pitch, damping, amplitude and oscillator bend/waveform. Heritage is warmer/lower, Art Deco brighter with longer decay, Porcelain higher and less pitch bend. These are design hypotheses, not measurements of actual material acoustics. Audition each event/profile independently; neutral mode remains selectable. Selection and committed moves resolve pack by persistent identity; capture leads with actor for shared/winning perspective or victim for loss, with secondary material supplying contact resonance. Castling uses two material profiles; promotion follows the actor after the primary resonance ends. Profiles are bounded source-controlled data, not user code; all cues remain opt-in and nonauthoritative. No audio assets or permissions added. Next physical listening and tune against actual samples; no claim of perceptual distinctness until tested.
+
+## RC9 position-responsive score
+See POSITION_SCORE.md for mood routing, explicit analysis assistance, bounded Stockfish worker and composition brief. Geography-only remains default. The initial bands and thresholds are experiments; actual listening and player agreement remain required.

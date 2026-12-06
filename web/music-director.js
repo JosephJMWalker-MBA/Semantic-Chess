@@ -7,9 +7,25 @@ function destination(snapshot){
  const last=snapshot?.history.at(-1);
  return last?snapshot.squares.find(s=>s.square===last.uci.slice(2,4))?.code||'general':'general';
 }
-function resolve(catalog,slot){return catalog.get(slot)||catalog.get('general')||null}
+const moods=Object.freeze(['calm','building','tense','resolution']);
+function resolve(catalog,slot,mood='any'){
+ return (moods.includes(mood)&&(catalog.get(slot+':'+mood)||catalog.get('general:'+mood)))||catalog.get(slot)||catalog.get('general')||null
+}
+function assignment(slot,mood){return moods.includes(mood)?slot+':'+mood:slot}
+function boardMood(snapshot){
+ if(snapshot?.result)return 'resolution';
+ if(snapshot?.check)return 'tense';
+ if(!snapshot)return 'calm';
+ const squares=new Map(snapshot.squares.map(s=>[s.square,s.piece]));
+ const destinations=new Set();
+ for(const move of snapshot.legal||[]){
+  const from=move.slice(0,2),to=move.slice(2,4),actor=squares.get(from),victim=squares.get(to);
+  if(victim||actor?.capability==='pawn'&&from[0]!==to[0])destinations.add(from+to);
+ }
+ return destinations.size>=4?'tense':destinations.size?'building':'calm';
+}
 function admissible(catalog,slot,file){
- if(typeof slot!=='string'||! /^(general|[a-z]{2}(?:-[a-z]{3})?)$/.test(slot)||!file||!Number.isFinite(file.size)||file.size<=0||file.size>MAX_FILE)return false;
+ if(typeof slot!=='string'||! /^(general|[a-z]{2}(?:-[a-z]{3})?)(?::(?:calm|building|tense|resolution))?$/.test(slot)||!file||!Number.isFinite(file.size)||file.size<=0||file.size>MAX_FILE)return false;
  if(!(/\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(file.name)||file.type?.startsWith('audio/')))return false;
  const others=[...catalog.entries()].filter(([id])=>id!==slot);
  return others.length<MAX_TRACKS&&others.reduce((sum,[,t])=>sum+t.file.size,0)+file.size<=MAX_TOTAL;
@@ -66,8 +82,8 @@ function create({decks,makeUrl,revokeUrl,now=()=>performance.now(),schedule=fn=>
  volumes();
  return Object.freeze({target,start,stop,setVolume,setDuck,inspect});
 }
-function attach({slot,file,assign,remove,follow,volume,start,stop,status,inventory,decks,getLive}){
- const catalog=new Map(),doc=slot.ownerDocument;let rosterKey='',live=null;
+function attach({slot,moodSlot,mode,moodStatus,file,assign,remove,follow,volume,start,stop,status,inventory,decks,getLive,analyse}){
+ const catalog=new Map(),doc=slot.ownerDocument;let rosterKey='',live=null,mood='calm',observed=null,analysisGeneration=0,source='board';
  const mixer=create({decks,makeUrl:f=>URL.createObjectURL(f),revokeUrl:u=>URL.revokeObjectURL(u),onChange:draw});
  function draw(view){
   const text=id=>id?(catalog.get(id)?.file.name||id):'Silence';
@@ -76,13 +92,45 @@ function attach({slot,file,assign,remove,follow,volume,start,stop,status,invento
  }
  function choose(){
   const requested=follow.checked?destination(live):slot.value;
-  mixer.target(resolve(catalog,requested));
+  mixer.target(resolve(catalog,requested,mode.value==='geography'?'any':mood));
+ }
+ function showMood(){
+  moodStatus.textContent=mode.value==='geography'?'Geography only · no position analysis':mood[0].toUpperCase()+mood.slice(1)+' · '+source;
+ }
+ async function score(snapshot,token){
+  const revision=snapshot.revision;
+  for(let attempt=0;attempt<12;attempt++){
+   if(token!==analysisGeneration||mode.value!=='engine'||live?.revision!==revision)return;
+   let result;
+   try{result=await analyse(revision)}catch{result=null}
+   if(token!==analysisGeneration||mode.value!=='engine'||live?.revision!==revision)return;
+   if(result?.revision===revision&&result.status==='pending'){
+    await new Promise(r=>setTimeout(r,450));continue;
+   }
+   if(result?.revision===revision&&moods.includes(result.mood)&&result.status==='ready'){
+    mood=result.mood;source=result.source==='engine'?'Stockfish-assisted':'board position';
+   }else{mood=boardMood(snapshot);source='engine unavailable · board fallback'}
+   showMood();choose();return;
+  }
+  if(token===analysisGeneration&&mode.value==='engine'&&live?.revision===revision){
+   mood=boardMood(snapshot);source='analysis timed out · board fallback';showMood();choose();
+  }
+ }
+ function updateMood(force=false){
+  if(!live)return;
+  const key=mode.value+':'+live.revision;
+  if(!force&&observed===key)return;
+  observed=key;const token=++analysisGeneration;
+  mood=boardMood(live);source='board position';showMood();choose();
+  if(mode.value==='engine'&&!live.result){
+   source='awaiting Stockfish · board fallback';showMood();void score(live,token);
+  }
  }
  function list(){
   inventory.replaceChildren();
-  for(const [id,t] of catalog){const el=doc.createElement('div');el.textContent=(slot.querySelector('option[value="'+id+'"]')?.textContent||id)+' · '+t.file.name;inventory.append(el)}
+  for(const [id,t] of catalog){const el=doc.createElement('div'),[place,band]=id.split(':');el.textContent=(slot.querySelector('option[value="'+place+'"]')?.textContent||place)+(band?' · '+band:'')+' · '+t.file.name;inventory.append(el)}
   if(!catalog.size)inventory.textContent='No assigned recordings.';
-  remove.disabled=!catalog.has(slot.value);
+  remove.disabled=!catalog.has(assignment(slot.value,moodSlot.value));
  }
  function observe(snapshot=getLive()){
   if(!snapshot)return;live=snapshot;
@@ -92,20 +140,23 @@ function attach({slot,file,assign,remove,follow,volume,start,stop,status,invento
    for(const [id,name] of options)slot.add(new Option(name,id));
    slot.value=options.some(([id])=>id===old)?old:'general';rosterKey=key;list();
   }
-  choose();
+  updateMood();choose();
  }
  assign.onclick=()=>{
   const f=file.files[0];
-  if(!admissible(catalog,slot.value,f)){status.textContent='Choose an audio file: maximum 100 MiB each, 12 tracks / 300 MiB total.';return}
-  catalog.set(slot.value,Object.freeze({slot:slot.value,file:f}));file.value='';list();choose();
+  const id=assignment(slot.value,moodSlot.value);
+  if(!admissible(catalog,id,f)){status.textContent='Choose an audio file: maximum 100 MiB each, 12 tracks / 300 MiB total.';return}
+  catalog.set(id,Object.freeze({slot:id,file:f}));file.value='';list();choose();
  };
- remove.onclick=()=>{catalog.delete(slot.value);list();choose()};
+ remove.onclick=()=>{catalog.delete(assignment(slot.value,moodSlot.value));list();choose()};
+ moodSlot.onchange=list;
+ mode.onchange=()=>{if(mode.value==='engine'&&!root.confirm('Engine-assisted music reveals information about the position. Use only for analysis-assisted play with both players aware. Enable?'))mode.value='geography';updateMood(true)};
  slot.onchange=()=>{list();if(!follow.checked)choose()};
  follow.onchange=choose;volume.oninput=()=>mixer.setVolume(Number(volume.value)/100);
  start.onclick=()=>{choose();void mixer.start()};stop.onclick=mixer.stop;
  mixer.setVolume(Number(volume.value)/100);list();
- return Object.freeze({observe,duck:mixer.setDuck,inspect:mixer.inspect});
+ return Object.freeze({observe,duck:mixer.setDuck,inspect:()=>({...mixer.inspect(),mood,mode:mode.value,source})});
 }
-const api=Object.freeze({destination,resolve,admissible,create,attach,FADE_MS});
+const api=Object.freeze({destination,resolve,assignment,boardMood,admissible,create,attach,FADE_MS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticMusicDirector=api;
 })(typeof window!=='undefined'?window:globalThis);
