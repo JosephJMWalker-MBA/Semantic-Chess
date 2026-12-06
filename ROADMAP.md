@@ -148,3 +148,6 @@ Read-only per-character and side ledger in live/review/report, no new rules. Nex
 
 ## RC21 — conversion
 Four exact mate-in-one conversion studies, minimum capture among mates, full-board resolution and stalemate distinction. Next bounded multi-move conversion and endgame technique.
+
+## RC22 — endgame
+Direct opposition, mirrored pawn escort, rook underpromotion and explicit Academy promotion UI. Next deeper mating proofs and coordinated conversion.

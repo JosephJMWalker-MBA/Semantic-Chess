@@ -26,7 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
-    studies=call('/api/academy');assert len(studies)==58 and all('solution' not in p for p in studies)
+    studies=call('/api/academy');assert len(studies)==62 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
@@ -67,6 +67,11 @@ def protocol():
     assert draw['status']=='retry' and draw['conversion_report']['attempt']['stalemate']
     necessary=call('/api/academy/attempt',dict(id='conversion-necessary-capture',move='h5f7'))
     assert necessary['status']=='solved' and necessary['conversion_report']['minimum_captures']==1
+    root=call('/api/academy/attempt',dict(id='endgame-escort-white',move='a6a7'))
+    assert root['status']=='continue' and root['reply_san']=='Kh7'
+    assert call('/api/academy/attempt',dict(id='endgame-escort-white',move='a7a8q',step=1))['status']=='solved'
+    assert call('/api/academy/attempt',dict(id='endgame-underpromotion',move='c7c8q'))['endgame_report']['stalemate']
+    assert call('/api/academy/attempt',dict(id='endgame-underpromotion',move='c7c8r'))['status']=='solved'
     assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)

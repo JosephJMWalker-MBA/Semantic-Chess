@@ -19,7 +19,7 @@ function cleanProgress(raw,ids){
  }
  return out;
 }
-function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':mode==='conversion'?'conversion':'tactics'}
+function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':mode==='conversion'?'conversion':mode==='endgame'?'endgame':'tactics'}
 function pawnGeometry(pieces){
  const pawns=Object.entries(pieces).filter(([,p])=>p==='P'||p==='p');
  const chains=[],isolated=[],files=[];
@@ -52,7 +52,7 @@ function chooseStudy(lessons,progress,used,mode,rng=Math.random){
 }
 function attach({dialog,canOpen}){
  const q=id=>dialog.querySelector('#'+id),board=q('academyBoard'),overlay=q('academyArrows'),doc=dialog.ownerDocument;
- let lessons=[],lesson=null,selected=null,finished=false,pending=false,token=0,assisted=false,attempts=0,solved=0,used=new Set(),mode='guided',progress=Object.create(null),rawProgress={},step=0,position=null,clue='',trapView=false,displayPieces=null,displayArrows=[],branchNext=null;
+ let lessons=[],lesson=null,selected=null,finished=false,pending=false,token=0,assisted=false,attempts=0,solved=0,used=new Set(),mode='guided',progress=Object.create(null),rawProgress={},step=0,position=null,clue='',trapView=false,displayPieces=null,displayArrows=[],branchNext=null,promotionMove=null;
  try{rawProgress=JSON.parse(root.localStorage.getItem(storageKey)||'{}')}catch{}
  function svg(tag,attrs){const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node}
  function render(pieces,arrows=[]){
@@ -62,7 +62,7 @@ function attach({dialog,canOpen}){
    button.type='button';button.dataset.square=square;button.className='academy-square '+((x+y)%2?'dark':'light')+(selected===square?' chosen':'');
    button.textContent=glyph[p]||'';button.setAttribute('aria-label',square+(p?' '+(p===p.toUpperCase()?'white ':'black ')+names[p.toLowerCase()]:' empty'));
    if(p)button.dataset.side=p===p.toUpperCase()?'white':'black';
-   button.disabled=finished||pending||!!branchNext||trapView||(mode==='priority'&&!q('academyPriority').value);button.onclick=()=>choose(square);board.append(button);
+   button.disabled=finished||pending||!!branchNext||trapView||!!promotionMove||(mode==='priority'&&!q('academyPriority').value);button.onclick=()=>choose(square);board.append(button);
   }
   if(mode==='structure'&&q('academyGeometry').value!=='off'){
    const g=pawnGeometry(pieces),kind=q('academyGeometry').value;
@@ -137,7 +137,7 @@ function attach({dialog,canOpen}){
  function record(id,first){const p=progress[id]||{completed:0,firstTry:0};if(p.completed<1000000){p.completed++;if(first)p.firstTry++;progress[id]=p}try{root.localStorage.setItem(storageKey,JSON.stringify(progress));q('academyStorage').textContent='Progress saved in this browser.'}catch{q('academyStorage').textContent='Storage unavailable; progress stays in this tab.'}}
  function load(id){
   lesson=lessons.find(x=>x.id===id);if(!lesson)return;
-  token++;selected=null;finished=false;pending=false;assisted=false;let mistakes=0;lesson={...lesson,mistakes};step=0;position=lesson.pieces;clue=lesson.hint;trapView=false;branchNext=null;q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;
+  token++;promotionMove=null;q('academyPromotion').hidden=true;selected=null;finished=false;pending=false;assisted=false;let mistakes=0;lesson={...lesson,mistakes};step=0;position=lesson.pieces;clue=lesson.hint;trapView=false;branchNext=null;q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;
   q('academyTitle').textContent=mode==='mixed'?'Recognize the pattern':lesson.title;
   q('academyGoal').textContent=lesson.side[0].toUpperCase()+lesson.side.slice(1)+' to move. '+(mode==='mixed'?'Find the intended tactical motif.':lesson.goal);
   q('academyPrefix').textContent=lesson.prefix_san.length?'Move order: '+lesson.prefix_san.join(' '):'';
@@ -146,6 +146,7 @@ function attach({dialog,canOpen}){
   q('academyCriteria').hidden=mode!=='decision'&&mode!=='priority';
   q('academyInvestment').hidden=mode!=='investment';drawInvestment(lesson.investment);
   q('academyConversion').hidden=mode!=='conversion';drawConversion(lesson.conversion);
+  q('academyEndgame').hidden=mode!=='endgame';q('academyEndgame').textContent=lesson.endgame?'Bounded objective · up to '+lesson.endgame.horizon+' learner moves. Promotion choices are explicit.':'';
   q('academyPriorityTools').hidden=mode!=='priority';
   q('academyPriority').replaceChildren(new Option('Choose a priority',''));
   for(const p of lesson.priorities||[])q('academyPriority').add(new Option(p.label,p.id));
@@ -168,7 +169,7 @@ function attach({dialog,canOpen}){
   if(candidate){q('academyLesson').value=candidate.id;load(candidate.id)}
  }
  async function submit(move,reveal){
-  if(!lesson||pending||finished||trapView||branchNext)return;
+  if(!lesson||pending||finished||trapView||branchNext||promotionMove)return;
   const priority=mode==='priority'?q('academyPriority').value:null;
   if(mode==='priority'&&!priority)return;
   if(mode==='priority')q('academyPriority').disabled=true;
@@ -177,6 +178,7 @@ function attach({dialog,canOpen}){
    const response=await fetch('/api/academy/attempt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:lesson.id,move,reveal,step,priority})});
    const result=await response.json();if(current!==token||!dialog.open)return;
    if(!response.ok)throw Error(result.error||'Study unavailable');
+   if(result.endgame_report){const r=result.endgame_report;q('academyEndgame').textContent=(r.promotion?'Promotion: '+r.promotion+' · ':'')+(r.stalemate?'Stalemate':r.insufficient_material?'Insufficient material':r.met?'Objective met':'Objective not met')+' · '+r.legal_replies+' opposing legal replies.';}
    if(result.conversion_report)drawConversion(lesson.conversion,result.conversion_report);
    if(result.investment_report)drawInvestment(lesson.investment,result.investment_report);
    if(result.decision){drawCriteria(result.decision.criteria);}
@@ -204,11 +206,16 @@ function attach({dialog,canOpen}){
   finally{if(current===token){pending=false;if(!finished&&!trapView&&!branchNext){q('academyReveal').disabled=false;render(position,resultArrows)}}}
  }
  function choose(square){
-  if(pending||finished||trapView||branchNext||!lesson||(mode==='priority'&&!q('academyPriority').value))return;
+  if(pending||finished||trapView||branchNext||promotionMove||!lesson||(mode==='priority'&&!q('academyPriority').value))return;
   const p=position[square],own=p&&(p===p.toUpperCase())===(lesson.side==='white');
   if(own){selected=selected===square?null:square;render(position);return}
-  if(selected)void submit(selected+square,false);
+  if(selected){const mover=position[selected];if((mover==='P'&&square[1]==='8')||(mover==='p'&&square[1]==='1')){promotionMove=selected+square;q('academyPromotion').hidden=false;q('academyReveal').disabled=true;render(position);return}void submit(selected+square,false);}
  }
+ for(const button of q('academyPromotion').querySelectorAll('[data-promote]'))button.onclick=()=>{
+  if(!promotionMove||pending||finished)return;
+  const move=promotionMove+button.dataset.promote;promotionMove=null;q('academyPromotion').hidden=true;void submit(move,false);
+ };
+ q('academyCancelPromotion').onclick=()=>{if(!promotionMove)return;promotionMove=null;selected=null;q('academyPromotion').hidden=true;q('academyReveal').disabled=false;render(position)};
  q('academyPriority').onchange=()=>{if(mode!=='priority'||!lesson||pending||finished)return;selected=null;q('academyReveal').disabled=!q('academyPriority').value;render(position)};
  q('academyReconsider').onclick=()=>{if(mode==='priority'&&lesson&&!pending)load(lesson.id)};
  q('academyGeometry').onchange=()=>{if(displayPieces&&lesson){if(!finished&&q('academyGeometry').value!=='off')assisted=true;render(displayPieces,displayArrows)}};
@@ -238,7 +245,7 @@ function attach({dialog,canOpen}){
   if(!canOpen()||dialog.open)return;
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson'])q(id).disabled=true;
-  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyConversion').hidden=true;q('academyConversion').replaceChildren();q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
+  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyConversion').hidden=true;q('academyConversion').replaceChildren();q('academyEndgame').hidden=true;q('academyEndgame').textContent='';promotionMove=null;q('academyPromotion').hidden=true;q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
   const current=++token;
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;

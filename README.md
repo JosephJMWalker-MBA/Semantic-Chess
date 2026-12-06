@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc21: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc22: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -158,3 +158,6 @@ Inspector → Character investment ledger includes all 32 original identities, i
 
 ## v1.1-rc21 — Conversion Laboratory
 Four new mate-in-one studies: full-board resolution, material temptation, stalemate avoidance and a necessary capture. Exact legal enumeration accepts all minimum-capture mating moves; feedback distinguishes checkmate from stalemate and counts pieces retained. 58 studies. No live rule changes.
+
+## v1.1-rc22 — Endgame Laboratory
+Four bounded studies: direct king opposition, a pawn advance with exactly one legal reply and safe promotion (both colors), and rook underpromotion to avoid stalemate. Academy promotion picker supports queen, rook, bishop, knight and cancellation. 62 studies. No live rule changes.

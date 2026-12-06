@@ -94,3 +94,5 @@ RC19 investment_lab.py composes strategy predicates with frozen Journey quote on
 RC20 investment_ledger.py derives a versioned read-only ledger from committed events and canonical roster. Session state and review include it, report schema v2 includes the same ledger, portable game record unchanged. Side-level charged and assessed totals are distinct.
 
 RC21 conversion_lab.py evaluates legal moves on detached study boards; mating goal takes precedence over capture minimization. No live changes or record mutation.
+
+RC22 endgame_lab.py defines bounded geometric/promotion objectives on detached boards. Sequence replay validates the sole legal reply at admission; promotion picker sends explicit UCI suffix. No game record or live changes.
