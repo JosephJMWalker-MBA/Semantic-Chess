@@ -275,11 +275,11 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <dialog id="personalLabDialog" aria-labelledby="personalLabTitle">
  <div class="quiz-head"><h2 id="personalLabTitle">Personal Pattern Laboratory</h2><button class="action" id="personalLabClose" type="button">Return to library</button></div>
  <p>Practice on a separate classical chess board from a completed saved record. The original move stays hidden until you reproduce it or request a reveal.</p>
- <div class="pattern-controls"><label>Record <select id="personalLabRecord"></select></label><label>Moment <select id="personalLabMoment"></select></label><label>Objective <select id="personalLabMode"><option value="recall">Recall recorded move</option><option value="application">Establish related geometry</option></select></label></div>
+ <div class="pattern-controls"><label>Record <select id="personalLabRecord"></select></label><label>Moment <select id="personalLabMoment"></select></label><label>Objective <select id="personalLabMode"><option value="recall">Recall recorded move</option><option value="application">Establish related geometry</option><option value="transfer">Transfer · same motif</option><option value="mixed-transfer">Mixed transfer · hidden motif</option></select></label></div>
  <p id="personalLabGoal"></p><p id="personalLabContext"></p>
  <div id="personalLabBoard" aria-label="Practice board"></div>
  <form id="personalLabForm" class="pattern-controls"><label>Move (UCI) <input id="personalLabMove" placeholder="e2e4" maxlength="5" autocomplete="off" size="7"></label><label>Promotion <select id="personalLabPromotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label><button class="action" id="personalLabSubmit" type="submit">Try move</button></form>
- <div class="archive-tools"><button class="action" id="personalLabReveal" type="button">Reveal recorded move</button><button class="action" id="personalLabReset" type="button">Reset this exercise</button></div>
+ <div class="archive-tools"><button class="action" id="personalLabReveal" type="button">Reveal recorded move</button><button class="action" id="personalLabReset" type="button">Reset this exercise</button><button class="action" id="personalLabCue" type="button" hidden>Show motif cue</button><button class="action" id="personalLabNext" type="button" hidden>Next authored position</button></div>
  <p id="personalLabStatus" role="status"></p><div id="personalLabResult"></div>
 </dialog>
 <dialog id="archiveDialog" aria-labelledby="archiveTitle">

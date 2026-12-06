@@ -62,6 +62,22 @@ class PersonalLabTests(unittest.TestCase):
         with patch("serve.session",self.s),patch.object(self.s,"refresh_clock",side_effect=AssertionError("practice must not settle clock")):
             h.do_POST()
         self.assertEqual(h.reply.call_args.args[0],200)
+    def test_transfer_admission_and_hidden_answer(self):
+        item=next(i for i in self.call("list")["items"] if i["kind"]=="coordination")
+        fields=dict(ply=item["ply"],pattern_index=item["pattern_index"])
+        for mode in ("transfer","mixed-transfer"):
+            opened=self.call("open",mode=mode,**fields)
+            self.assertEqual(opened["status"],"ready")
+            self.assertGreater(opened["variant_count"],0)
+            self.assertNotIn("study_id",opened);self.assertNotIn("reference",opened);self.assertNotIn("kind",opened)
+            cue=self.call("cue",mode=mode,**fields)
+            self.assertIn("cue",cue);self.assertNotIn("reference",cue)
+            ref=self.call("reveal",mode=mode,**fields)
+            self.assertTrue(ref["reference"]["patterns"])
+            outcome=self.call("attempt",mode=mode,move=ref["reference"]["uci"],**fields)
+            self.assertEqual(outcome["status"],"transferred")
+            self.assertEqual(outcome["study_id"],ref["study_id"])
+            with self.assertRaises(ValueError):self.call("open",mode=mode,variant=999,**fields)
     def test_admission(self):
         incomplete=Game(seed=8);incomplete.move("e2e4")
         uid=self.s.archive.save(incomplete)
