@@ -4,12 +4,15 @@ from academy import CATALOG,catalog,attempt
 
 class AcademyTests(unittest.TestCase):
     def test_valid_motifs_both_colors(self):
-        self.assertEqual(len(CATALOG),40)
+        self.assertEqual(len(CATALOG),42)
         for uid,x in CATALOG.items():
             with self.subTest(uid=uid):
                 b=chess.Board(x["fen"]);m=chess.Move.from_uci(x["solution"])
                 self.assertTrue(b.is_valid());self.assertIn(m,b.legal_moves)
                 turn=b.turn;b.push(m);motif=x["motif"]
+                if "branches" in x:
+                    self.assertEqual(len(x["branches"]),2)
+                    continue
                 if "steps" in x:
                     self.assertGreater(len(x["steps"]),1)
                     continue
@@ -101,3 +104,32 @@ class AcademyTests(unittest.TestCase):
         b,_=replay_prefix(STRUCTURES[3][2])
         self.assertEqual(b.piece_at(chess.D4),chess.Piece(chess.PAWN,chess.WHITE))
         self.assertFalse(b.pieces(chess.PAWN,chess.WHITE)&chess.SquareSet(chess.BB_FILE_C|chess.BB_FILE_E))
+
+    def test_exhaustive_defense_proof_both_colors(self):
+        from academy import mate_two_proof,immediate_mates
+        for side in ("white","black"):
+            uid="branch-quiet-mate-"+side;x=CATALOG[uid]
+            b=chess.Board(x["fen"]);key=chess.Move.from_uci(x["solution"])
+            self.assertEqual(immediate_mates(b),[])
+            self.assertEqual([m.uci() for m in b.legal_moves if mate_two_proof(b,m)],[key.uci()])
+            root=attempt(uid,key.uci())
+            self.assertEqual(root["status"],"continue")
+            self.assertEqual(root["branch_total"],2)
+            b.push(key)
+            self.assertEqual({m.uci() for m in b.legal_moves},{r["reply"] for r in x["branches"]})
+            for i,branch in enumerate(x["branches"],1):
+                trial=b.copy();trial.push_uci(branch["reply"])
+                self.assertEqual(branch["mates"],immediate_mates(trial))
+                for move in branch["mates"]:
+                    answer=attempt(uid,move,step=i)
+                    self.assertTrue(answer["checkmate"])
+                    self.assertEqual(answer["status"],"branch-complete" if i==1 else "solved")
+                    self.assertEqual(answer["branch_done"],i)
+                if i==1:
+                    after=b.copy();after.push_uci(x["branches"][1]["reply"])
+                    self.assertEqual(answer["next_pieces"],{chess.square_name(s):p.symbol() for s,p in after.piece_map().items()})
+            self.assertEqual(attempt(uid,reveal=True,step=2)["status"],"revealed")
+            with self.assertRaises(ValueError):attempt(uid,reveal=True,step=3)
+        x=CATALOG["branch-quiet-mate-white"]
+        self.assertEqual(x["solution"],"b6g1")
+        self.assertEqual([(r["reply"],r["mates"]) for r in x["branches"]],[("h6h5",["g1g5"]),("h6h7",["g1g7"])])

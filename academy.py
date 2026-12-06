@@ -146,6 +146,35 @@ def position_key(board):
     # Move counters/history are deliberately excluded; not a repetition claim.
     return tuple(board.fen(en_passant="legal").split()[:4])
 
+# A quiet queen retreat creates a two-defense mate-in-two. The proof is
+# exhaustive over legal replies to the key, not dependent on an engine score.
+BRANCH_FEN="8/8/1Q3K1k/8/8/8/8/8 w - - 0 1"
+BRANCH_KEY="b6g1"
+
+def immediate_mates(board):
+    result=[]
+    for move in sorted(board.legal_moves,key=lambda m:m.uci()):
+        board.push(move)
+        try:
+            if board.is_checkmate():result.append(move.uci())
+        finally:board.pop()
+    return result
+
+def mate_two_proof(board,key):
+    """Return each legal defense and every mate-in-one reply, or None."""
+    if key not in board.legal_moves:return None
+    after=board.copy();after.push(key)
+    defenses=sorted(after.legal_moves,key=lambda m:m.uci())
+    if not defenses:return None
+    branches=[]
+    for reply in defenses:
+        san=after.san(reply);after.push(reply)
+        try:mates=immediate_mates(after)
+        finally:after.pop()
+        if not mates:return None
+        branches.append(dict(reply=reply.uci(),san=san,mates=mates))
+    return branches
+
 def flip(square):
     return chess.square_name(chess.square_mirror(chess.parse_square(square)))
 
@@ -214,20 +243,40 @@ def lessons():
         result["structure-"+uid]=dict(id="structure-"+uid,motif=uid,title=title,fen=board.fen(),solution=move,
             goal=goal,hint=hint,explanation=explanation,arrows=arrows,side="white" if board.turn else "black",
             course="structure",prefix_san=san,paths=paths)
+    for side in ("white","black"):
+        board=chess.Board(BRANCH_FEN)
+        key=BRANCH_KEY
+        if side=="black":
+            board=board.mirror();key=flip(key[:2])+flip(key[2:])
+        uid="branch-quiet-mate-"+side
+        if not board.is_valid() or immediate_mates(board):raise RuntimeError("Invalid mate-in-two root: "+uid)
+        proof=mate_two_proof(board,chess.Move.from_uci(key))
+        if proof is None or len(proof)!=2:raise RuntimeError("Incomplete two-defense proof: "+uid)
+        # Verify uniqueness of the authored key, so a sound alternative is not rejected.
+        keys=[m.uci() for m in board.legal_moves if mate_two_proof(board,m)]
+        if keys!=[key]:raise RuntimeError("Nonunique mate-in-two key: "+uid)
+        result[uid]=dict(id=uid,motif="quiet-mate",title="Quiet move · every defense",fen=board.fen(),solution=key,
+            goal="Force mate in two, then solve every legal defense.",hint="A quiet queen retreat can control the escape file. Look beyond checks.",
+            explanation="A quiet move restricts the opposing king and prepares a mate against either defense.",
+            arrows=[],side=side,course="calculation",branches=proof)
     return result
 CATALOG=lessons()
 
 def pieces(board):
     return {chess.square_name(s):p.symbol() for s,p in board.piece_map().items()}
 
+def step_count(lesson):
+    return 1+len(lesson['branches']) if 'branches' in lesson else len(lesson.get('steps',[None]))
+
 def catalog():
-    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=len(x.get("steps",[None])),prefix_san=x.get("prefix_san",[]),paths=x.get("paths",[]),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
+    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=step_count(x),prefix_san=x.get("prefix_san",[]),paths=x.get("paths",[]),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
 
 def attempt(uid,move=None,reveal=False,step=0):
     if not isinstance(uid,str) or uid not in CATALOG:raise ValueError("Unknown puzzle")
     if type(reveal) is not bool:raise ValueError("Invalid reveal request")
     lesson=CATALOG[uid];board=chess.Board(lesson["fen"])
-    if type(step) is not int or not 0<=step<len(lesson.get("steps",[None])):raise ValueError("Invalid study step")
+    if type(step) is not int or not 0<=step<step_count(lesson):raise ValueError("Invalid study step")
+    if "branches" in lesson:return branch_attempt(lesson,board,move,reveal,step)
     if "steps" in lesson:return sequence_attempt(lesson,board,move,reveal,step)
     if not reveal:
         if not isinstance(move,str):raise ValueError("Choose a move")
@@ -264,3 +313,33 @@ def sequence_attempt(lesson,board,move,reveal,step):
     return dict(status=("revealed" if reveal else "solved") if done else "continue",move=intended,san=san,
         reply_san=response,pieces=pieces(board),arrows=arrows,title=lesson["title"],explanation=explanation,
         checkmate=board.is_checkmate(),next_step=None if done else step+1,next_hint=None if done else steps[step+1][2])
+
+def branch_attempt(lesson,board,move,reveal,step):
+    key=chess.Move.from_uci(lesson["solution"])
+    branches=lesson["branches"]
+    if step:
+        board.push(key);board.push_uci(branches[step-1]["reply"])
+    accepted=[key.uci()] if step==0 else branches[step-1]["mates"]
+    if reveal:move=accepted[0]
+    if not isinstance(move,str):raise ValueError("Choose a move")
+    try:m=chess.Move.from_uci(move)
+    except ValueError:raise ValueError("Invalid move")
+    if m not in board.legal_moves:return {"status":"illegal","message":"That move is not legal in this position."}
+    if move not in accepted:return {"status":"retry","message":"Legal move, but it does not "+("force mate against every defense in two moves." if step==0 else "deliver checkmate here.")}
+    san=board.san(m);board.push(m)
+    arrows=[(move[:2],move[2:4])]
+    hint="The king is restricted to the edge. Deliver mate in one with the queen protected by your king."
+    total=len(branches)
+    if step==0:
+        defense=branches[0];reply=defense["reply"];board.push_uci(reply);arrows.append((reply[:2],reply[2:4]))
+        return dict(status="continue",san=san,reply_san=defense["san"],pieces=pieces(board),arrows=arrows,
+            explanation="The quiet key forces a mate in two. There are exactly "+str(total)+" legal defenses. Solve the first.",
+            next_step=1,next_hint=hint,branch_total=total,branch_done=0)
+    if not board.is_checkmate():raise RuntimeError("Stored defense proof failed")
+    common=dict(move=move,san=san,pieces=pieces(board),arrows=arrows,title=lesson["title"],checkmate=True,branch_total=total,branch_done=step)
+    if step<total:
+        next_board=chess.Board(lesson["fen"]);next_board.push(key)
+        defense=branches[step];next_board.push_uci(defense["reply"])
+        return dict(common,status="branch-complete",explanation="Checkmate against this defense. Return to the key position and examine the next legal reply.",
+            next_step=step+1,next_hint=hint,next_pieces=pieces(next_board),next_reply_san=defense["san"])
+    return dict(common,status="revealed" if reveal else "solved",explanation="Checkmate. Every legal defense to the quiet key has a mating continuation. Both branches are now examined.")

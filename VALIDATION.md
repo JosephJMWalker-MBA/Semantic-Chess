@@ -113,3 +113,5 @@ RC13 corrects alternate discovered-attack geometry; validation failures now prin
 RC13 repair: actual CI failure was malformed alternate-skewer FEN; correct rank width and add regression for literal widths, intended skewer and optional-module failure isolation. Core state and clock must remain independent of failed curriculum admission. Full Python/browser tests still required.
 
 RC14 builds on validated RC13 checkpoint ee02fcc3. G01 checks legal structure moves and equivalent position keys for alternate paths; G05 checks pawn geometry; G06 isolated structure admission; G08 verifies overlay, assisted accounting and transposition presentation. Full workflow required; no claim of strategic evaluation or learning efficacy.
+
+RC15 builds on RC14 full pass dd56aa39. G01 enumerates unique key and complete defenses for both colors, exact expected White branches and all terminal responses. G06 verifies branch response and live nonmutation. G08 verifies both defenses, intermediate board/disabled input, no premature completion, explicit reset to next defense and final credit. Independent proof-of-learning and physical UI testing remain outside CI.

@@ -26,3 +26,9 @@ test('pawn structure identifies support direction, isolation and file ownership'
  assert(!g.files.some(f=>f.file==='d'));
  assert.equal(chooseStudy([{id:'p',course:'structure'}],{},new Set(),'structure').id,'p');
 });
+
+test('calculation mode selects only exhaustive-defense studies',()=>{
+ const studies=[{id:'a',course:'tactics'},{id:'b',course:'calculation'},{id:'o',course:'opening'}];
+ assert.equal(chooseStudy(studies,{},new Set(),'calculation').id,'b');
+ assert.equal(chooseStudy(studies,{},new Set(),'mixed',()=>0).id,'a');
+});

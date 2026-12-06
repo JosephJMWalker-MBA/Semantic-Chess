@@ -80,3 +80,5 @@ RC13 Academy sequences replay authored prior steps server-side from the isolated
 RC13 repair: optional Academy import occurs only at study endpoints. Failed catalog construction is logged and returns HTTP 503; it cannot prevent normal server initialization or alter live state. Catalog validation remains mandatory in G01 and Academy integration gates.
 
 RC14 extends the existing Academy course registry with structure studies. Server validates legal prefix replay and transposition keys; browser derives structural relationships from displayed study pieces. No engine or live state mutation.
+
+RC15 Academy admits a bounded two-ply-goal proof by exact enumeration of legal first moves, defenses and immediate mates on detached boards. Browser displays each verified defense and retains branch-transition state locally; no live authority or external engine calls.

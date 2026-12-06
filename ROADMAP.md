@@ -127,3 +127,6 @@ Correct RC12 startup failure; add named opening routes, tactical refutation and 
 
 ## RC14 — structure bridge
 Four opening-derived plans, three verified transposition pairs, study-only geometry overlays. Next: branching defense trees, multiple valid moves and full plans from structure to conversion.
+
+## RC15 — exhaustive calculation
+Add two color variants of a quiet mate-in-two, unique key and complete legal defense proof, explicit branch traversal and completion accounting. Next more geometries, broader goals and bounded deeper proofs.
