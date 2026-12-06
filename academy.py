@@ -42,7 +42,7 @@ VARIANTS=[
   "Fork the king and rook.","Look for a central knight jump.","The knight checks the king and attacks the rook from a new geometry.",[("d5","e7"),("d5","f6")]),
  ("pin","Absolute pin · open file","4k3/8/4n3/8/R7/8/8/K7 w - - 0 1","a4e4",
   "Pin the knight to its king.","A rook can establish an absolute pin on an open file.","The rook pins the knight to the king on the e-file.",[("e4","e6"),("e6","e8")]),
- ("skewer","Skewer · protected rook","3r4/8/3k5/8/R7/8/8/K5B1 w - - 0 1","a4d4",
+ ("skewer","Skewer · protected rook","3r4/8/3k4/8/R7/8/8/K5B1 w - - 0 1","a4d4",
   "Check the king and expose the rook behind it.","Find the protected checking square on the d-file.","The rook checks along the d-file; the bishop protects the attacking rook.",[("d4","d6"),("d6","d8")]),
  ("discovery","Discovered attack · edge file","q7/8/8/8/8/B7/5k1K/R7 w - - 0 1","a3c5",
   "Uncover an attack on the queen while checking the king.","Move the bishop off the a-file with check.","The bishop checks the king and opens the rook's line to the queen.",[("c5","f2"),("a1","a8")]),
@@ -108,14 +108,15 @@ def lessons():
     result={}
     for index,(motif,title,fen,solution,goal,hint,explanation,lines) in enumerate(LESSONS+VARIANTS):
         for color in ("white","black"):
-            board=chess.Board(fen)
+            uid=motif+("-alternate" if index>=len(LESSONS) else "")+"-"+color
+            try:board=chess.Board(fen)
+            except ValueError as exc:raise RuntimeError("Malformed study FEN: "+uid) from exc
             move=solution
             arrows=lines
             if color=="black":
                 board=board.mirror()
                 move=flip(solution[:2])+flip(solution[2:4])
                 arrows=[(flip(a),flip(b)) for a,b in lines]
-            uid=motif+("-alternate" if index>=len(LESSONS) else "")+"-"+color
             if not board.is_valid():raise RuntimeError("Invalid study position: "+uid)
             if chess.Move.from_uci(move) not in board.legal_moves:raise RuntimeError("Invalid study solution: "+uid)
             result[uid]=dict(id=uid,motif=motif,title=title,fen=board.fen(),solution=move,goal=goal,
@@ -124,7 +125,9 @@ def lessons():
     for uid,title,prefix,move,goal,hint,explanation,arrows in OPENINGS:
         board=chess.Board();san=[]
         for uci in prefix:
-            m=chess.Move.from_uci(uci);san.append(board.san(m));board.push(m)
+            m=chess.Move.from_uci(uci)
+            if m not in board.legal_moves:raise RuntimeError("Invalid opening prefix: "+uid)
+            san.append(board.san(m));board.push(m)
         if chess.Move.from_uci(move) not in board.legal_moves:raise RuntimeError("Invalid opening study: "+uid)
         result["opening-"+uid]=dict(id="opening-"+uid,motif=uid,title=title,fen=board.fen(),solution=move,goal=goal,hint=hint,explanation=explanation,arrows=arrows,side="white" if board.turn else "black",course="opening",prefix_san=san)
     for uid,title,course,prefix,fen,goal,steps,forced,traps in SEQUENCES:

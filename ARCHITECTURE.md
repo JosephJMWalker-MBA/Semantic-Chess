@@ -76,3 +76,5 @@ academy.py owns authored FENs and intended solutions, with read-only catalog/att
 RC12 Academy distinguishes tactics and opening courses; opening positions derive from legal prefix replay; stable IDs and local normalized progress remain independent of live game records. Mixed recognition hides the answer-bearing selector.
 
 RC13 Academy sequences replay authored prior steps server-side from the isolated study FEN. The UI holds current practice step, never modifies the live game, and shows a temporary refutation board for the explicit trap. Named opening branches have scripted replies, not arbitrary analysis or a full repertoire graph.
+
+RC13 repair: optional Academy import occurs only at study endpoints. Failed catalog construction is logged and returns HTTP 503; it cannot prevent normal server initialization or alter live state. Catalog validation remains mandatory in G01 and Academy integration gates.

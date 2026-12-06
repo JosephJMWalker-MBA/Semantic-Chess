@@ -110,12 +110,14 @@ function attach({dialog,canOpen}){
  q('academyClose').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{token++;pending=false});
  return {async open(){
-  if(!canOpen()||dialog.open)return;dialog.showModal();q('academyFeedback').textContent='Loading studies…';
+  if(!canOpen()||dialog.open)return;
+  lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
+  for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson'])q(id).disabled=true;
+  q('academyRetry').hidden=true;dialog.showModal();q('academyFeedback').textContent='Loading studies…';
   const current=++token;
   try{
-   const response=await fetch('/api/academy');if(!response.ok)throw Error('Academy unavailable');
-   const result=await response.json();if(token!==current||!dialog.open)return;
-   lessons=result;progress=cleanProgress({...rawProgress,...progress},lessons.map(x=>x.id));rawProgress={};options();
+   const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;
+   lessons=result;progress=cleanProgress({...rawProgress,...progress},lessons.map(x=>x.id));rawProgress={};q('academyMode').disabled=false;options();
    next();
   }catch(e){if(token===current)q('academyFeedback').textContent=e.message}
  }};

@@ -70,3 +70,17 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(trap["line"],["Nf6","Qxf7#"])
         for step in (-1,2,True,"0"):
             with self.assertRaises(ValueError):attempt(mate,reveal=True,step=step)
+
+    def test_all_literal_fen_widths_and_corrected_skewer(self):
+        from academy import LESSONS,VARIANTS,SEQUENCES
+        fens=[x[2] for x in LESSONS+VARIANTS]+[x[4] for x in SEQUENCES if x[4]]
+        self.assertEqual(len(fens),13)
+        for fen in fens:
+            ranks=fen.split()[0].split("/")
+            self.assertEqual(len(ranks),8,fen)
+            for rank in ranks:self.assertEqual(sum(int(c) if c.isdigit() else 1 for c in rank),8,fen)
+        result=attempt("skewer-alternate-white","a4d4")
+        self.assertEqual(result["status"],"solved")
+        self.assertEqual(result["pieces"]["d4"],"R")
+        self.assertEqual(result["pieces"]["d6"],"k")
+        self.assertEqual(result["pieces"]["d8"],"r")

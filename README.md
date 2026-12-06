@@ -132,3 +132,5 @@ Learn → Practice board patterns. Six motifs with mirrored examples, guided or 
 
 ## v1.1-rc13 — Academy sequences
 Correct alternate discovered-attack position and add four named opening branches, a defensive trap lesson and a forced back-rank mate in two. Study advances through authored opponent replies, shows trap refutations on a temporary board, and records completion only after the final decision. No live game changes. See ACADEMY.md.
+
+RC13 repair: fixed a malformed alternate-skewer rank and isolated optional Academy admission from core game startup. Await the repaired workflow before relying on the Academy catalog.

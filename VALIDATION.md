@@ -109,3 +109,5 @@ RC11 adds G01 legality and motif-property tests, G05 orientation/coordinate test
 RC12 corrects RC11 skewer bitboard assertion, expands motif property tests to 24 tactical positions, tests opening prefix and named alternatives, JS progress validation/priority and G08 opening recall plus mixed-label hiding. Full workflow remains required; no learning-efficacy claim.
 
 RC13 corrects alternate discovered-attack geometry; validation failures now print bounded log tails to CI. G01 checks authored sequence replay, forced defense and trap checkmate; G06 checks isolated step requests; G08 checks multi-decision opening, temporary trap board, return and final completion accounting. No learning-efficacy claim.
+
+RC13 repair: actual CI failure was malformed alternate-skewer FEN; correct rank width and add regression for literal widths, intended skewer and optional-module failure isolation. Core state and clock must remain independent of failed curriculum admission. Full Python/browser tests still required.

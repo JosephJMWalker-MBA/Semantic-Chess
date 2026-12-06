@@ -9,13 +9,21 @@ from archive import MAX_RECORD_BYTES
 from opponent import computer_move, engine_path
 from score_analysis import ScoreWorker
 from community import Community,db_path
-import academy
+from importlib import import_module
+import logging
 import sqlite3
 
 ROOT=Path(__file__).parent
 session=None
 community=None
 score_worker=ScoreWorker()
+
+def load_academy():
+    """Optional curriculum admission must not prevent the core game from starting."""
+    try:return import_module("academy")
+    except Exception:
+        logging.exception("Academy catalog admission failed")
+        return None
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, status, data, kind="application/json", download=None):
@@ -38,7 +46,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def get_resource(self):
         if self.path=="/api/academy":
-            self.reply(200,academy.catalog())
+            academy=load_academy()
+            if academy is None:self.reply(503,{"error":"Academy unavailable: curriculum validation failed."})
+            else:self.reply(200,academy.catalog())
         elif self.path=="/api/community":
             self.reply(200,community.public())
         elif self.path.startswith("/api/community/audio/"):
@@ -75,7 +85,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,community.submit(data));return
             if self.path=="/api/academy/attempt":
                 if set(data)-{"id","move","reveal","step"}:raise ValueError("Unexpected puzzle fields")
-                self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False),data.get("step",0)));return
+                academy=load_academy()
+                if academy is None:self.reply(503,{"error":"Academy unavailable: curriculum validation failed."})
+                else:self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False),data.get("step",0)))
+                return
             now=session.refresh_clock()
             if self.path=="/api/score":
                 session.require_revision(data.get("revision"))
