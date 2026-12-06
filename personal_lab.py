@@ -6,6 +6,7 @@ Only the submitted alternative is examined; no move search or engine.
 import chess
 from semantic import Game
 from pattern_observatory import observe,observations,piece_map
+from practice_identity import position_id
 
 MAX_PLIES=400
 MODES=("recall","application","transfer","mixed-transfer")
@@ -44,7 +45,7 @@ def run(archive,uid,action,ply=None,pattern_index=None,mode="recall",move=None,v
         return dict(answer,version=1,record_id=uid,ply=ply,pattern_index=pattern_index)
     if action=="cue":raise ValueError("Cue is available only for transfer positions")
     response=dict(version=1,record_id=uid,ply=ply,pattern_index=pattern_index,side=moment["side"],mode=mode,
-                  kind=target["kind"],title=target["title"],pieces=piece_map(board),
+                  kind=target["kind"],title=target["title"],pieces=piece_map(board),position_id=position_id(board),
                   check=board.is_check(),castling=board.castling_xfen(),en_passant=chess.square_name(board.ep_square) if board.has_legal_en_passant() else None,
                   scope="Classical chess geometry only; Journey costs and decision clocks are not simulated. Recorded moves are not certified best moves.")
     if action=="open":return dict(response,status="ready")

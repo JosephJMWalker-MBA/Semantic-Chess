@@ -2,6 +2,7 @@
 from hashlib import sha256
 import chess
 from pattern_observatory import observations,piece_map
+from practice_identity import position_id
 
 MOTIFS=("fork","pin","discovery","coordination")
 # No new Academy IDs or implicit curriculum credit.
@@ -36,7 +37,7 @@ def practice(catalog,source,kind,mode,seed,variant,action,move=None):
     uid,motif,lesson=pool[variant]
     board=chess.Board(lesson["fen"])
     response=dict(status="ready",variant=variant,variant_count=len(pool),mode=mode,
-                  side="white" if board.turn else "black",pieces=piece_map(board),
+                  side="white" if board.turn else "black",pieces=piece_map(board),position_id=position_id(board),
                   check=board.is_check(),castling=board.castling_xfen(),
                   en_passant=chess.square_name(board.ep_square) if board.has_legal_en_passant() else None,
                   scope="Independently authored Academy position. Prior exposure is unknown. No claim of general mastery or equivalent strategic value.")

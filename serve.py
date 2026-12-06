@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200,data,"application/json; charset=utf-8","semantic-chess.json")
         elif self.path=="/api/export/pgn":
             self.reply(200,session.game.pgn().encode(),"application/x-chess-pgn","semantic-chess.pgn")
-        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js","/web/academy.js","/web/personal-lab.js"):
+        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js","/web/academy.js","/web/personal-lab.js","/web/learning-journal.js"):
             name,kind=("index.html","text/html; charset=utf-8") if self.path=="/" else (self.path.rsplit("/",1)[1],"text/javascript; charset=utf-8")
             self.reply(200,(ROOT/"web"/name).read_bytes(),kind)
         else:
