@@ -4,6 +4,7 @@ from hashlib import sha256
 import chess
 from archive import canonical
 from investment_ledger import build_ledger
+from study_recommendations import recommend
 
 VALUES={chess.PAWN:1,chess.KNIGHT:3,chess.BISHOP:3,chess.ROOK:5,chess.QUEEN:9,chess.KING:0}
 
@@ -70,7 +71,7 @@ def build_report(game):
         metric["most_traveled"]=[dict(name=p["name"],id=p["id"],journeys=p["moves"],captures=p["captures"])
             for p in ranked[:3]]
     result,termination=game.result_info()
-    report=dict(version=2,investment_ledger=build_ledger(game,roster),record_sha256=sha256(canonical(game.record())).hexdigest(),
+    report=dict(version=3,study_recommendations=recommend(game),investment_ledger=build_ledger(game,roster),record_sha256=sha256(canonical(game.record())).hexdigest(),
         seed=game.seed,opponent=game.opponent,human_side=game.human_side,
         difficulty=game.difficulty,plies=len(game.history),
         result=result or "*",

@@ -66,3 +66,28 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(s.path.read_bytes(),raw)
             with self.assertRaises(StaleState):
                 s.report("stale",uid)
+
+    def test_finished_record_links_and_no_live_coaching(self):
+        from academy import CATALOG
+        g=self.game("f2f3","e7e5","g2g4")
+        self.assertFalse(build_report(g)["study_recommendations"]["eligible"])
+        g.move("d8h4")
+        before=g.record();r=build_report(g)["study_recommendations"]
+        self.assertTrue(r["eligible"])
+        self.assertEqual([(x["id"],x["ply"]) for x in r["items"]],[("conversion-full-board",4)])
+        self.assertTrue(all(x["id"] in CATALOG for x in r["items"]))
+        self.assertEqual(build_report(Game.from_record(before))["study_recommendations"],r)
+        self.assertEqual(g.record(),before)
+    def test_opening_targets_and_transpositions(self):
+        from academy import CATALOG
+        from study_recommendations import OPENINGS,STRUCTURES,targets,position_key
+        import chess
+        for uid,label,path in OPENINGS+STRUCTURES:
+            self.assertIn(uid,CATALOG)
+            b=chess.Board()
+            for uci in path.split():b.push_uci(uci)
+            self.assertEqual(targets([(uid,label,path)])[position_key(b)],(uid,label))
+            if uid.startswith("structure-"):self.assertEqual(position_key(b),position_key(chess.Board(CATALOG[uid]["fen"])))
+        b=chess.Board()
+        for uci in "d2d4 d7d5 e2e4 e7e6 e4e5".split():b.push_uci(uci)
+        self.assertEqual(targets(STRUCTURES)[position_key(b)][0],"structure-french-chain")

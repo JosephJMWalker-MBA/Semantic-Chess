@@ -53,7 +53,7 @@ function renderLedger(select,card,snapshot){
  const draw=()=>{card.replaceChildren();const p=ledger.characters.find(x=>x.id===select.value);if(p)characterDetails(card,p,ledger)};
  select.onchange=draw;draw();
 }
-function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,definitions,investment},data){
+function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,definitions,investment,studies},data){
  reportStatus.textContent=(data.result==='*'?'In progress':data.result+' · '+data.termination)+' · '+data.plies+' plies · Seed '+data.seed;
  rows.replaceChildren();
  for(const [key,label] of [['plies','Turns taken'],['journeys','Character journeys'],['characters_moved','Characters moved (of 16)'],['distinct_destinations','Distinct destinations'],['captures','Captures'],['checks','Checks delivered'],['castles','Castling moves'],['minor_developed','Original minor pieces moved (of 4)'],['active_characters','Characters remaining'],['remaining_material','Remaining material'],['promotions','Self-actualizations']]){
@@ -86,6 +86,16 @@ function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,defin
    table.append(tr);
   }
   investment.append(table);
+ }
+ studies.replaceChildren();
+ const related=data.study_recommendations;
+ if(related){
+  addText(studies,'p',related.reason);
+  for(const item of related.items){
+   const row=document.createElement('div');row.className='report-block';
+   addText(row,'strong',item.title);addText(row,'p','Ply '+item.ply+(item.side?' · '+item.side:'')+' · '+item.reason);
+   const button=addText(row,'button','Practice related study');button.type='button';button.className='action';button.dataset.studyId=item.id;studies.append(row);
+  }
  }
  definitions.replaceChildren();
  for(const definition of Object.values(data.definitions))addText(definitions,'p',definition);

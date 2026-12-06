@@ -100,3 +100,5 @@ RC22 endgame_lab.py defines bounded geometric/promotion objectives on detached b
 RC23 coordination_lab.py evaluates detached boards with explicit technique constraints and final-position geometric evidence. The existing branch traversal renders both ladder defenses; no live authority or game-record mutation.
 
 RC24 is a browser-only curriculum organization layer over the existing Academy catalog and stable local progress IDs. Pure pathway/progress/recommendation helpers have no authority over chess, grading or game records. Direct free practice remains available.
+
+RC25 study_recommendations.py is independent of the optional Academy import. Report schema v3 adds a versioned descriptive link set for finished records, with exact evidence and bounded position matching. Browser opens selected catalog ID on the existing study board. Stable portable record and live state unchanged.

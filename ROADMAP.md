@@ -157,3 +157,6 @@ Three named mating studies, verified two-defense ladder and role evidence. Next:
 
 ## RC24 — curriculum navigation
 Four pathways, grouped modes, next-study recommendation and separate completion/unassisted coverage. No new studies or live changes. Next: post-game study recommendations and deeper repertoire-linked exercises.
+
+## RC25 — post-game reflection
+Finished report links to existing studies based on exact opening/structure positions and committed events, with provenance. Next: more precise observable motif detection and retrospective position review; no live advice.

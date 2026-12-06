@@ -203,6 +203,7 @@ function attach({dialog,canOpen}){
  function record(id,first){const p=progress[id]||{completed:0,firstTry:0};if(p.completed<1000000){p.completed++;if(first)p.firstTry++;progress[id]=p}try{root.localStorage.setItem(storageKey,JSON.stringify(progress));q('academyStorage').textContent='Progress saved in this browser.'}catch{q('academyStorage').textContent='Storage unavailable; progress stays in this tab.'}}
  function load(id){
   lesson=lessons.find(x=>x.id===id);if(!lesson)return;
+  q('academyStudySource').hidden=true;q('academyStudySource').textContent='';
   token++;promotionMove=null;q('academyPromotion').hidden=true;selected=null;finished=false;pending=false;assisted=false;let mistakes=0;lesson={...lesson,mistakes};step=0;position=lesson.pieces;clue=lesson.hint;trapView=false;branchNext=null;q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;
   q('academyTitle').textContent=mode==='mixed'?'Recognize the pattern':lesson.title;
   q('academyGoal').textContent=lesson.side[0].toUpperCase()+lesson.side.slice(1)+' to move. '+(mode==='mixed'?'Find the intended tactical motif.':lesson.goal);
@@ -311,8 +312,9 @@ function attach({dialog,canOpen}){
  q('academyResetProgress').onclick=()=>{if(!root.confirm('Clear all local Academy practice progress?'))return;progress=Object.create(null);rawProgress={};try{root.localStorage.removeItem(storageKey)}catch{};updateTotals()};
  q('academyClose').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{token++;pending=false});
- return {async open(){
+ return {async open({studyId=null,source=''}={}){
   if(!canOpen()||dialog.open)return;
+  q('academyStudySource').hidden=true;q('academyStudySource').textContent='';
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson','academyPath'])q(id).disabled=true;
   q('academyPathways').replaceChildren();q('academyPathStatus').textContent='Loading curriculum…';q('academyRecommendation').textContent='';
@@ -321,7 +323,12 @@ function attach({dialog,canOpen}){
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;
    lessons=result;progress=cleanProgress({...rawProgress,...progress},lessons.map(x=>x.id));rawProgress={};q('academyMode').disabled=false;q('academyPath').disabled=false;q('academyPath').value=pathId;options();
-   next();
+   if(studyId){
+    const target=lessons.find(x=>x.id===studyId);
+    if(!target)throw Error('Related study unavailable. Choose a practice mode.');
+    pathId='';q('academyPath').value='';mode=modeFor(target.course);q('academyMode').value=mode;options();q('academyLesson').value=target.id;load(target.id);
+    q('academyStudySource').textContent=source;q('academyStudySource').hidden=!source;
+   }else next();
   }catch(e){if(token===current)q('academyFeedback').textContent=e.message}
  }};
 }

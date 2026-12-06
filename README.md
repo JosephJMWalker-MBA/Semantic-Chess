@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc24: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc25: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -167,3 +167,6 @@ Three studies: Arabian mate, Opera-style mate and two-rook ladder mate against b
 
 ## v1.1-rc24 — Academy pathways
 Open Chess Academy → choose a pathway or use grouped free-practice modes. Four pathways cover all 65 existing studies. Next in pathway prioritizes unseen, then no first-try unassisted completion, then review; progress is descriptive and remains local. No live changes.
+
+## v1.1-rc25 — finished-game practice links
+Game report → Related Academy practice. Exact opening/structure position matches and recorded castling, promotion, context costs and terminal outcomes link to existing studies with ply evidence. Finished records only. Direct study entry preserves the live board. Report schema v3; portable game records unchanged.
