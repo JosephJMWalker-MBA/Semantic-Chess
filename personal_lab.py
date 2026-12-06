@@ -8,7 +8,7 @@ from semantic import Game
 from pattern_observatory import observe,observations,piece_map
 
 MAX_PLIES=400
-MODES=("recall","application")
+MODES=("recall","application","transfer","mixed-transfer")
 
 def load(archive,uid):
     record=archive.read_record(uid)
@@ -20,8 +20,8 @@ def load(archive,uid):
         raise ValueError("Personal laboratory requires a finished archived record.")
     return game
 
-def run(archive,uid,action,ply=None,pattern_index=None,mode="recall",move=None):
-    if action not in ("list","open","attempt","reveal") or mode not in MODES:
+def run(archive,uid,action,ply=None,pattern_index=None,mode="recall",move=None,variant=0):
+    if action not in ("list","open","attempt","reveal","cue") or mode not in MODES:
         raise ValueError("Invalid laboratory action or mode")
     game=load(archive,uid)
     moments=observe(game)["items"]
@@ -37,6 +37,12 @@ def run(archive,uid,action,ply=None,pattern_index=None,mode="recall",move=None):
     target=moment["patterns"][pattern_index]
     board=chess.Board()
     for event in game.history[:ply-1]:board.push_uci(event["uci"])
+    if mode in ("transfer","mixed-transfer"):
+        from academy import CATALOG
+        from transfer_lab import practice
+        answer=practice(CATALOG,board,target["kind"],mode,uid+":"+str(ply)+":"+str(pattern_index),variant,action,move)
+        return dict(answer,version=1,record_id=uid,ply=ply,pattern_index=pattern_index)
+    if action=="cue":raise ValueError("Cue is available only for transfer positions")
     response=dict(version=1,record_id=uid,ply=ply,pattern_index=pattern_index,side=moment["side"],mode=mode,
                   kind=target["kind"],title=target["title"],pieces=piece_map(board),
                   check=board.is_check(),castling=board.castling_xfen(),en_passant=chess.square_name(board.ep_square) if board.has_legal_en_passant() else None,

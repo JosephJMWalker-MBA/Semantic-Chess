@@ -1,0 +1,7 @@
+# RC30 — Transfer Laboratory
+
+Personal Pattern Laboratory now offers two further objectives: same-motif transfer into an independently authored position and mixed transfer, with the target category withheld. Mixed selection uses a deterministic record/moment-bound ordering of a bounded authored pool, not an adaptive assessment. Same-motif transfer is inherently cued by the source moment; mixed transfer can still have prior exposure or incidental cues. No inference of novelty, ability, learning gains, or general transfer outside chess.
+
+Admission uses existing single-move Academy tactical studies and the two authored coordinated-mate examples, checks each legal reference with the same observational detector, and excludes the exact source and its color mirror. An alternative legal move passes only if it establishes the admitted target geometry; this does not certify the authored lesson's stronger goal (e.g. checkmate) or equivalent strategic merit. Open responses omit study ID, motif, hint and reference. Explicit cue and reveal are separate. Results and cue flags are ephemeral; reset can repeat previously seen material and cannot establish an unassisted first exposure. No Academy credit or changes to game, archive, engine, clock or catalog. Same completed-archive and replay bounds as RC29.
+
+Tests cover all four motif categories, color mirror exclusion, reference admission, mixed pool, answer concealment, cue/reveal and browser navigation. Full regression pending.

@@ -90,8 +90,8 @@ class Handler(BaseHTTPRequestHandler):
                 else:self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False),data.get("step",0),data.get("priority")))
                 return
             if self.path=="/api/personal-lab":
-                if set(data)-{"revision","record_id","action","ply","pattern_index","mode","move"}:raise ValueError("Unexpected laboratory fields")
-                fields={k:data[k] for k in ("ply","pattern_index","mode","move") if k in data}
+                if set(data)-{"revision","record_id","action","ply","pattern_index","mode","move","variant"}:raise ValueError("Unexpected laboratory fields")
+                fields={k:data[k] for k in ("ply","pattern_index","mode","move","variant") if k in data}
                 try:self.reply(200,session.personal_lab(data.get("revision"),data.get("record_id"),data.get("action"),**fields))
                 except StaleState as e:self.reply(409,{"error":str(e)})
                 return
