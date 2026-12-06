@@ -19,3 +19,6 @@ Journey Classical implements the proposed separate 60+30 decision clock and 300-
 
 ## RC6 owner soundtrack direction
 See AUDIO_DIRECTION.md. Soundtrack now supports local rights-cleared audio playback and owner-managed Suno share links, alongside the separate older reference catalog. Original tactile cues are independently opt-in. No bundled songs or automatic region transitions yet.
+
+## RC7 local adaptive playback
+Soundtrack can now assign temporary local files to regions and General, and crossfade after live arrivals. External Suno links remain separate. See AUDIO_DIRECTION.md for timing, limits and manual acceptance.

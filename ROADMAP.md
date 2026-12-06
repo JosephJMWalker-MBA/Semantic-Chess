@@ -103,3 +103,6 @@ Separate server-authoritative 60+30 pilot, persisted turn anchor, elapsed ledger
 
 ## v1.1-rc6 — owner-directed audio
 Tactile procedural cue layer, audition/volume/perspective, local soundtrack file playback and owner Suno links. Next: owner listening and original soundtrack production, measured crossfades and sample-based refinement; character investment accounting remains planned.
+
+## v1.1-rc7 — adaptive music director
+Temporary local regional audio catalog, independent volume, explicit start/stop, queued two-deck fades, microphone ducking and bounded resource lifecycle. Next physical audition and authored assets, then material foley and ambiance; no rules changes.

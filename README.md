@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc6: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc7: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -111,3 +111,6 @@ Settings → Rules → Journey Classical · 60+30 → New game or Replay this la
 
 ## v1.1-rc6 — soundscape audition
 Soundtrack now includes explicit opt-in tactile effects, separate volume, shared/White/Black capture perspective, preview controls, local audio playback and browser-local Suno links by location. Original procedural cues are initial prototypes; no bundled soundtrack yet. See [AUDIO_DIRECTION.md](AUDIO_DIRECTION.md). Restart server after updating.
+
+## v1.1-rc7 — adaptive local music mixer
+Assign local audio recordings to General or individual countries in Soundtrack. Start explicitly; follow latest live arrival or manually choose a slot. Two looping decks transition over three seconds, using the General fallback or silence. Independent volume and stop, microphone ducking, no files uploaded. Local audio assignments clear on reload; Suno links still persist separately. No bundled soundtrack. See AUDIO_DIRECTION.md.

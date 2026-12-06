@@ -19,9 +19,9 @@ function committed(previous,next,perspective='both'){
 }
 function volume(x){return typeof x==='number'&&Number.isFinite(x)?Math.max(0,Math.min(1,x)):.5}
 function createEngine({makeContext,blocked=()=>false}){
- let context=null,master=null,enabled=false,level=.5,sequence=0,last=null;
+ let context=null,master=null,enabled=false,level=.5,sequence=0,last=null,promotionTimer=null;
  const active=new Set();
- function stop(){for(const node of active){try{node.stop()}catch{}}active.clear()}
+ function stop(){if(promotionTimer!==null)clearTimeout(promotionTimer);promotionTimer=null;for(const node of active){try{node.stop()}catch{}}active.clear()}
  async function enable(){
   if(enabled&&context?.state==='running')return true;
   try{
@@ -34,7 +34,7 @@ function createEngine({makeContext,blocked=()=>false}){
  function play(name){
   if(!enabled||!context||context.state!=='running'||blocked()||!Object.hasOwn(cues,name)||level===0)return false;
   try{
-   const start=context.currentTime+.008;
+   stop();const start=context.currentTime+.008;
    for(const [frequency,duration,strength,offset] of cues[name]){
     const osc=context.createOscillator(),env=context.createGain(),t=start+offset;
     osc.type=frequency>300?'triangle':'sine';osc.frequency.setValueAtTime(frequency,t);
@@ -50,11 +50,11 @@ function createEngine({makeContext,blocked=()=>false}){
  }
  function commit(previous,next,perspective){
   const selected=committed(previous,next,perspective);
-  if(selected.length)play(selected[0]);
+  const played=selected.length&&play(selected[0]);
   // A promotion cue follows the impact rather than sounding over it.
-  if(selected[1]){const generation=sequence;setTimeout(()=>{if(enabled&&sequence===generation)play(selected[1])},240)}
+  if(played&&selected[1]){const generation=sequence;promotionTimer=setTimeout(()=>{promotionTimer=null;if(enabled&&sequence===generation)play(selected[1])},320)}
  }
- return Object.freeze({enable,mute,setVolume,play,commit,inspect:()=>({enabled,sequence,last})});
+ return Object.freeze({enable,mute,setVolume,play,commit,interrupt:stop,inspect:()=>({enabled,sequence,last})});
 }
 const key='semantic-chess.owner-soundtrack.v1';
 function safeSuno(raw){
@@ -77,11 +77,11 @@ function normalize(raw){
 }
 function load(storage){try{return normalize(JSON.parse(storage.getItem(key)))}catch{return normalize(null)}}
 function save(storage,data){try{storage.setItem(key,JSON.stringify(normalize(data)));return true}catch{return false}}
-function attach({enableButton,muteButton,volumeInput,perspective,preview,previewButton,effectStatus,fileInput,audio,loop,clearFile,musicStatus,
+function attach({enableButton,muteButton,volumeInput,perspective,preview,previewButton,effectStatus,
  slot,title,url,store,remove,link,linkStatus,getSnapshot,storage,blocked}){
  const doc=slot.ownerDocument;
  const engine=createEngine({makeContext:()=>new (root.AudioContext||root.webkitAudioContext)(),blocked});
- let owner=load(storage),objectUrl=null,rosterKey='',generation=0;
+ let owner=load(storage),rosterKey='',generation=0;
  const writeStatus=()=>{const e=engine.inspect();effectStatus.textContent=e.enabled?'Effects enabled.':'Effects off.';enableButton.disabled=e.enabled;muteButton.disabled=!e.enabled;previewButton.disabled=!e.enabled};
  enableButton.onclick=async()=>{const token=++generation;enableButton.disabled=true;await engine.enable();if(token!==generation){engine.mute();return}writeStatus();if(!engine.inspect().enabled)effectStatus.textContent='Audio unavailable or blocked by browser.'};
  muteButton.onclick=()=>{generation++;engine.mute();writeStatus()};
@@ -89,19 +89,6 @@ function attach({enableButton,muteButton,volumeInput,perspective,preview,preview
  engine.setVolume(Number(volumeInput.value)/100);
  for(const [id,name] of Object.entries(names))preview.add(new Option(name,id));
  preview.value='move';previewButton.onclick=()=>engine.play(preview.value);writeStatus();
- function clear(){
-  audio.pause();audio.removeAttribute('src');audio.load();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;fileInput.value='';musicStatus.textContent='No local soundtrack loaded.';
- }
- clearFile.onclick=clear;
- fileInput.onchange=()=>{
-  const file=fileInput.files[0];if(!file)return;
-  if(file.size>100*1024*1024||!(/\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(file.name)||file.type.startsWith('audio/'))){musicStatus.textContent='Select an audio file under 100 MiB.';return}
-  audio.pause();if(objectUrl)URL.revokeObjectURL(objectUrl);
-  objectUrl=URL.createObjectURL(file);audio.src=objectUrl;audio.loop=loop.checked;audio.volume=.35;
-  musicStatus.textContent=file.name+' · press Play to listen; file stays on this device.';
- };
- audio.addEventListener('error',()=>{if(objectUrl)musicStatus.textContent='Audio format unavailable; choose another file.'});
- loop.onchange=()=>{audio.loop=loop.checked};
  function showSlot(){
   const t=owner[slot.value];title.value=t?.title||'';url.value=t?.url||'';
   link.hidden=!t;if(t){link.href=t.url;link.textContent='Listen on Suno: '+t.title}else link.removeAttribute('href');
@@ -121,7 +108,7 @@ function attach({enableButton,muteButton,volumeInput,perspective,preview,preview
    slot.value=choices.some(([id])=>id===old)?old:'general';rosterKey=nextKey;showSlot();
   }
  }
- return Object.freeze({render,select:()=>engine.play('select'),commit:(before,after)=>engine.commit(before,after,perspective.value),inspect:engine.inspect});
+ return Object.freeze({render,select:()=>engine.play('select'),commit:(before,after)=>engine.commit(before,after,perspective.value),interrupt:engine.interrupt,inspect:engine.inspect});
 }
 const api=Object.freeze({committed,createEngine,safeSuno,normalize,load,save,attach});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticSoundscape=api;

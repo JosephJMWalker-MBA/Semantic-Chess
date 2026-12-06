@@ -93,3 +93,5 @@ v1.1-rc4 adds soundtrack pure selection/link tests, authoritative context locati
 v1.1-rc5 adds deterministic clock ledger/start/increment/timeout/replay tests, fake-time session persistence and stale revision checks, HTTP timed start/commit/undo denial/review and browser clock start/commit/reload coverage. Physical timing, wall-clock adjustment and long-form balance remain acceptance items.
 
 v1.1-rc6 adds G03 soundscape syntax, G05 cue selection, validation, storage and fake Web Audio lifecycle, G08 real browser opt-in, preview, commit, mute, historical silence and owner link persistence. Tests inspect scheduled cues, not acoustic quality. Physical speakers/headphones and original recordings remain unverified.
+
+v1.1-rc7 adds mixer routing, catalog bounds, deterministic transition/duck/release and failure unit checks; G08 uses synthetic silent WAVs to exercise real browser media, transition on accepted Journey move, review invariance and explicit stop. Silent fixtures are not a listening test. Physical acoustics, mobile volume handling and owner music remain unverified.

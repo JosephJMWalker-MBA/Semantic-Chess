@@ -57,3 +57,6 @@ Game owns deterministic decision balances and record v3. Session refreshes a dur
 
 ## v1.1-rc6 — soundscape boundary
 Soundscape is local presentation only: explicit audio unlock, independent cue engine, committed move transition from the controller, local file object URLs, constrained Suno links in browser storage. No move authority, external playback API or audio data upload. Audio selection is independent of game records and rule policy.
+
+## v1.1-rc7 — local music director
+music-director.js selects a live arrival or explicit manual slot, resolves local file catalog with General fallback, and owns two media decks with serialized crossfades. The presentation module never alters game or clocks; reviews render historical state while audio observes live state. Each deck owns and revokes its own object URL. Suno links remain separate browser-local metadata. No external playback API.

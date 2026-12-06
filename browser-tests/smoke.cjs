@@ -259,6 +259,13 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#enableEffects').click();await page.waitForFunction(()=>document.querySelector('#effectStatus').textContent==='Effects enabled.');
   await page.locator('#playEffect').click();assert.equal(await page.evaluate(()=>soundscapeStudio.inspect().last),'move');
   await page.locator('#audioPerspective').selectOption('black');
+  // A synthetic silent WAV exercises real media playback without bundling music.
+  const wav=Buffer.alloc(44+16000);wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(16000,40);
+  await page.locator('#musicFile').setInputFiles({name:'general.wav',mimeType:'audio/wav',buffer:wav});await page.locator('#assignMusic').click();
+  await page.locator('#musicSlot').selectOption('ua');await page.locator('#musicFile').setInputFiles({name:'ukraine.wav',mimeType:'audio/wav',buffer:wav});await page.locator('#assignMusic').click();
+  assert.match(await page.locator('#musicInventory').textContent(),/general.wav/);
+  await page.locator('#startMusic').click();
+  await page.waitForFunction(()=>musicDirector.inspect().current==='general',null,{timeout:10000});
   await page.locator('#ownerTrackSlot').selectOption('ua');await page.locator('#ownerTrackTitle').fill('Test-only soundtrack');await page.locator('#ownerTrackUrl').fill('https://suno.com/s/test-fixture');await page.locator('#saveOwnerTrack').click();
   assert.equal(await page.locator('#ownerTrackLink').getAttribute('href'),'https://suno.com/s/test-fixture');
   assert.deepEqual(await get(),journeyBefore);
@@ -291,11 +298,13 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(await page.evaluate(()=>soundscapeStudio.inspect().last),'move');
   const sequence=await page.evaluate(()=>soundscapeStudio.inspect().sequence);
   assert.match(await page.locator('#soundtrackFocus').textContent(),/Ukraine · e4/);
+  await page.waitForFunction(()=>musicDirector.inspect().current==='ua',null,{timeout:10000});
   assert.equal(await page.locator('#board .context-cost').count(),2);
   await page.locator('#firstPly').click();await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='5:00');
   await page.locator('#livePly').click();await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='4:41');
   assert.equal(await page.evaluate(()=>soundscapeStudio.inspect().sequence),sequence);
-  await page.locator('#openSoundtrack').click();await page.locator('#muteEffects').click();
+  assert.equal(await page.evaluate(()=>musicDirector.inspect().current),'ua');
+  await page.locator('#openSoundtrack').click();await page.locator('#stopMusic').click();assert.equal(await page.evaluate(()=>musicDirector.inspect().playing),false);await page.locator('#muteEffects').click();
   assert.equal(await page.locator('#effectStatus').textContent(),'Effects off.');
   // A new Classical game is explicitly started, not charged by page load.
   const classicalRecord={...journeyRecord,version:3,policy:'journey-classical-v1',clock:{elapsed_ms:[],running_since_ms:null,timeout:false}};
