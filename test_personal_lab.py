@@ -22,6 +22,8 @@ class PersonalLabTests(unittest.TestCase):
         self.assertNotIn("san",item);self.assertNotIn("uci",item)
         opened=self.call("open",**fields)
         self.assertNotIn("reference",opened);self.assertEqual(opened["pieces"]["h5"],"Q")
+        self.assertRegex(opened["position_id"],r"^[a-f0-9]{64}$")
+        self.assertEqual(opened["position_id"],self.call("open",mode="application",**fields)["position_id"])
         self.assertEqual(self.call("attempt",move="a2a8",**fields)["status"],"illegal")
         alternative=self.call("attempt",move="a2a3",**fields)
         self.assertEqual(alternative["status"],"different");self.assertNotIn("reference",alternative)
