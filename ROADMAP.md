@@ -139,3 +139,6 @@ Three paired local objectives, preservation and immediate legal-reply counterexa
 
 ## RC18 — Priority Laboratory
 Two incompatible-objective cases, explicit learner priority, local Pareto feedback, fresh alternate attempt. Next: resource-cost comparisons and conversion goals.
+
+## RC19 — Investment Laboratory
+Three cost comparisons under frozen Journey quotes, explicit preservation and budgets, local feedback and post-solution comparison. Next: descriptive character history ledger and conversion practice, no new penalties.

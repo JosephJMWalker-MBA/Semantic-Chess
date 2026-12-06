@@ -38,3 +38,5 @@ test('strategy mode is isolated from authored and calculation courses',()=>{cons
 test('decision course is distinct from single-objective strategy',()=>{const studies=[{id:'a',course:'strategy'},{id:'b',course:'decision'}];assert.equal(chooseStudy(studies,{},new Set(),'decision').id,'b')});
 
 test('priority course is separate from paired-objective studies',()=>{const studies=[{id:'a',course:'decision'},{id:'b',course:'priority'}];assert.equal(chooseStudy(studies,{},new Set(),'priority').id,'b')});
+
+test('investment course remains isolated',()=>{const studies=[{id:'a',course:'priority'},{id:'b',course:'investment'}];assert.equal(chooseStudy(studies,{},new Set(),'investment').id,'b')});

@@ -88,3 +88,5 @@ RC16 strategy.py supplies bounded local predicates for detached study boards. Ca
 RC17 decision_lab.py composes strategy predicates with explicit preservation conditions and enumerates legal opposing captures for the one-reply safety criterion. Existing Academy dispatch remains stateless; browser feedback renders two independent criteria. No game authority or scoring integration.
 
 RC18 priority_lab.py evaluates binary objectives and dominance among eligible legal quiet moves only. The study endpoint accepts an explicit priority parameter for this course and rejects it for other courses. Browser declaration locks during each attempt; no new live state or save format.
+
+RC19 investment_lab.py composes strategy predicates with frozen Journey quote on a detached fixed study map. Catalog admission requires genuine alternatives and a feasible optimum. No clock or game-session writes, no acknowledgment synthesis.

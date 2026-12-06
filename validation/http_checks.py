@@ -26,7 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
-    studies=call('/api/academy');assert len(studies)==51 and all('solution' not in p for p in studies)
+    studies=call('/api/academy');assert len(studies)==54 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
@@ -57,6 +57,10 @@ def protocol():
         assert answer['status']=='solved' and answer['priority_report']['met']
     wrong=call('/api/academy/attempt',dict(id='priority-knight-posts',move='c3b5',priority='center'))
     assert wrong['status']=='retry' and not wrong['priority_report']['dominated']
+    expensive=call('/api/academy/attempt',dict(id='investment-context',move='a1c1'))
+    assert expensive['status']=='retry' and expensive['investment_report']['attempt']['quote']['total_seconds']==19
+    efficient=call('/api/academy/attempt',dict(id='investment-context',move='f3c3'))
+    assert efficient['status']=='solved' and efficient['investment_report']['attempt']['quote']['total_seconds']==6
     assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)

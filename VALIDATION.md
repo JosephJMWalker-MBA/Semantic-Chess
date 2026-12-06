@@ -121,3 +121,5 @@ RC16 builds on RC15 full pass. G01 checks exact accepted move sets and all legal
 RC17 adds exact accepted sets, primary-pass/secondary-fail alternatives, actual legal capture counterexample and no-mutation tests; browser tests independently exercise paired feedback, failure retention and first-try accounting. Full validation pending; no learning efficacy claim.
 
 RC18 builds on RC17 full pass. Tests enumerate exact eligible successful moves, incompatibility, admission, dominance and other-priority retry; HTTP and browser tests verify declaration, lock, reconsideration and live nonmutation. Full validation pending.
+
+RC19 builds on RC18 full pass. Tests enumerate all legal candidates, exact optimal sets, cost component equality with Journey quotes, context evidence and no mutation; browser checks preservation and context feedback. Full validation pending.

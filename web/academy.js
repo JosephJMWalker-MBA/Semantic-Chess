@@ -19,7 +19,7 @@ function cleanProgress(raw,ids){
  }
  return out;
 }
-function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':'tactics'}
+function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':'tactics'}
 function pawnGeometry(pieces){
  const pawns=Object.entries(pieces).filter(([,p])=>p==='P'||p==='p');
  const chains=[],isolated=[],files=[];
@@ -84,10 +84,35 @@ function attach({dialog,canOpen}){
     q('academyGeometrySummary').textContent=g.chains.length+' pawn support links · '+(g.isolated.length?'isolated pawns: '+g.isolated.join(', '):'no isolated pawns');
    }
   }else q('academyGeometrySummary').textContent='';
+  if(mode==='investment')for(const square of lesson.investment?.context_squares||[]){
+   const [x,y]=coordinates(square,lesson.side);
+   overlay.append(svg('rect',{x:x+.04,y:y+.04,width:.92,height:.92,fill:'none',stroke:'#e5aa32','stroke-width':.08,'data-context-square':square}));
+  }
   const defs=svg('defs',{}),marker=svg('marker',{id:'academyArrowHead',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'});
   marker.append(svg('path',{d:'M0 0L10 5L0 10Z',fill:'#e5aa32'}));defs.append(marker);overlay.append(defs);
   for(const [a,b] of arrows){const [x,y]=coordinates(a,lesson.side),[u,v]=coordinates(b,lesson.side);
    overlay.append(svg('line',{x1:x+.5,y1:y+.5,x2:u+.5,y2:v+.5,stroke:'#e5aa32','stroke-width':.10,'stroke-linecap':'round','marker-end':'url(#academyArrowHead)'}))}
+ }
+ function drawInvestment(info,report){
+  const panel=q('academyInvestment');panel.replaceChildren();
+  if(!info)return;
+  const p=doc.createElement('p');p.textContent='Study budget: '+info.budget+' game seconds · '+info.policy+' · quotes only; no live time charged.';panel.append(p);
+  if(info.preserve){const guard=doc.createElement('p');guard.textContent='Required: retain rook protection of a2.';panel.append(guard)}
+  if(info.briefing){
+   const note=doc.createElement('p');note.textContent='c1: Ukraine · +15 context seconds; c3: Canada · no surcharge in this frozen study map. Unlisted does not mean peaceful. Dated context: '+info.briefing.as_of+'. '+info.briefing.text+' ';
+   const link=doc.createElement('a');link.href=info.briefing.source_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=info.briefing.source_title;note.append(link);panel.append(note);
+  }
+  if(!report)return;
+  const r=report.attempt,qv=r.quote;
+  const summary=doc.createElement('p');summary.textContent=r.san+': '+qv.travel_seconds+' travel + '+qv.context_seconds+' context = '+qv.total_seconds+' game seconds. '+(report.met?'Objective and minimum feasible cost met.':'Attempt not accepted; original board retained.');
+  panel.append(summary);
+  const status=doc.createElement('p');status.textContent='Rook pressure: '+(r.objective_met?'met':'not met')+' · preservation: '+(!report.preserve?'not required':r.preservation_met?'met':'not met')+' · budget: '+(r.within_budget?'within':'exceeded');panel.append(status);
+  if(report.comparison){
+   const table=doc.createElement('table');table.className='investment-comparison';
+   const header=doc.createElement('tr');for(const label of ['Move','Travel','Context','Total','Guard','Budget']){const cell=doc.createElement('th');cell.textContent=label;header.append(cell)}table.append(header);
+   for(const v of report.comparison){const tr=doc.createElement('tr');tr.dataset.move=v.move;const cost=v.quote;for(const value of [v.san,cost.travel_seconds,cost.context_seconds,cost.total_seconds,report.preserve?(v.preservation_met?'kept':'lost'):'—',v.within_budget?'within':'over']){const td=doc.createElement('td');td.textContent=value;tr.append(td)}table.append(tr)}
+   panel.append(table);
+  }
  }
  function drawCriteria(criteria){
   const container=q('academyCriteria');container.replaceChildren();
@@ -110,6 +135,7 @@ function attach({dialog,canOpen}){
   q('academyStructureTools').hidden=mode!=='structure';
   q('academyObjective').hidden=mode!=='strategy';
   q('academyCriteria').hidden=mode!=='decision'&&mode!=='priority';
+  q('academyInvestment').hidden=mode!=='investment';drawInvestment(lesson.investment);
   q('academyPriorityTools').hidden=mode!=='priority';
   q('academyPriority').replaceChildren(new Option('Choose a priority',''));
   for(const p of lesson.priorities||[])q('academyPriority').add(new Option(p.label,p.id));
@@ -141,6 +167,7 @@ function attach({dialog,canOpen}){
    const response=await fetch('/api/academy/attempt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:lesson.id,move,reveal,step,priority})});
    const result=await response.json();if(current!==token||!dialog.open)return;
    if(!response.ok)throw Error(result.error||'Study unavailable');
+   if(result.investment_report)drawInvestment(lesson.investment,result.investment_report);
    if(result.decision){drawCriteria(result.decision.criteria);}
    if(result.priority_report){const p=result.priority_report;drawCriteria(p.criteria);q('academyPriorityReport').textContent=p.dominated===true?'A different eligible move improves at least one objective without sacrificing the other.':p.dominated===false?'Not dominated among eligible moves on these two local criteria.':'Not an eligible candidate.';q('academyReconsider').hidden=false;}
    if(result.objective){const o=result.objective;q('academyObjective').textContent=o.label+': '+o.before+' → '+o.after+' · target ≥ '+o.threshold+' · '+(o.met?'Objective met': 'Objective not met (attempt only; board unchanged)');}
@@ -200,7 +227,7 @@ function attach({dialog,canOpen}){
   if(!canOpen()||dialog.open)return;
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson'])q(id).disabled=true;
-  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
+  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
   const current=++token;
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;
