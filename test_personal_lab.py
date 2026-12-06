@@ -51,6 +51,17 @@ class PersonalLabTests(unittest.TestCase):
         self.assertEqual(recall["status"],"different")
         self.assertEqual(application["status"],"related")
         self.assertNotIn("reference",application)
+    def test_no_clock_refresh_for_practice(self):
+        import io,json
+        from unittest.mock import Mock,patch
+        import serve
+        h=serve.Handler.__new__(serve.Handler)
+        h.path="/api/personal-lab";h.reply=Mock();h.server=Mock(server_port=8766)
+        raw=json.dumps(dict(revision=self.s.revision,record_id=self.uid,action="list")).encode()
+        h.headers={"Content-Length":str(len(raw))};h.rfile=io.BytesIO(raw)
+        with patch("serve.session",self.s),patch.object(self.s,"refresh_clock",side_effect=AssertionError("practice must not settle clock")):
+            h.do_POST()
+        self.assertEqual(h.reply.call_args.args[0],200)
     def test_admission(self):
         incomplete=Game(seed=8);incomplete.move("e2e4")
         uid=self.s.archive.save(incomplete)

@@ -69,6 +69,7 @@ function attach({dialog,request,onClose}){
   finally{if(token===serial)lock(false)}
  }
  q('Record').onchange=load;q('Moment').onchange=q('Mode').onchange=q('Reset').onclick=()=>{clear();void send('open')};
+ q('Promotion').onchange=()=>{const v=q('Move').value;if(/^[a-h][1-8][a-h][18][qrbn]$/.test(v))q('Move').value=v.slice(0,4)+q('Promotion').value};
  q('Form').onsubmit=e=>{e.preventDefault();if(!pending&&!finished&&current)void send('attempt',q('Move').value.trim().toLowerCase())};
  q('Reveal').onclick=()=>{if(!pending&&!finished&&current)void send('reveal')};
  q('Close').onclick=()=>dialog.close();
