@@ -8,7 +8,7 @@ import serve
 class AcademyIsolationTests(unittest.TestCase):
     def handler(self,path):
         h=serve.Handler.__new__(serve.Handler)
-        h.path=path;h.reply=Mock()
+        h.path=path;h.reply=Mock();h.server=Mock(server_port=8766)
         return h
 
     def test_failed_import_does_not_disable_state(self):
