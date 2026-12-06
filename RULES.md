@@ -10,3 +10,6 @@ Each new game fixes a seed and a bijection of locations to squares. The curated 
 
 ## Optional Journey pilot
 The standard game remains unchanged. The separate Journey-v1 mode extends the outcome with an abstract travel budget and sourced acknowledgments; see JOURNEY_MODE.md. It is not conventional rated chess or a claim about real travel distance, country risk or conflict severity.
+
+## Journey Classical
+Separate journey-classical-v1 policy adds an elapsed 60+30 decision clock to the existing independent travel budget. The experimental timeout rule is loss regardless of mating material; not FIDE chess. See JOURNEY_CLASSICAL.md.

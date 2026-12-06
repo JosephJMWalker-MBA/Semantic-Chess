@@ -95,7 +95,19 @@ def protocol():
     loaded=post("/api/archive/load",id=uid)
     assert loaded["journey"]["remaining"]["white"]==281 and call("/api/export/json")==saved
     assert post("/api/undo")["journey"]["remaining"]["white"]==300
-    print("HTTP legality, origin, revision, read-only review/report, import rejection, archive round trip, competing writers and Journey acknowledgment passed")
+    classical=post("/api/reset",seed=42,mode="journey-classical-v1")
+    assert classical["decision_clock"]["status"]=="ready" and classical["legal"]==[]
+    call("/api/move",dict(revision=classical["revision"],uci="e2e4"),400)
+    started=post("/api/clock/start")
+    assert started["decision_clock"]["status"]=="running"
+    call("/api/clock/start",dict(revision=started["revision"]),400)
+    q=started["journey"]["quotes"]["e2e4"]
+    moved=post("/api/move",uci="e2e4",acknowledgments=q["acknowledgments"])
+    assert moved["decision_clock"]["active_side"]=="black"
+    assert moved["history"][-1]["decision"]["after_ms"]==3630000-moved["history"][-1]["decision"]["elapsed_ms"]
+    call("/api/undo",dict(revision=moved["revision"]),400)
+    assert post("/api/review",ply=0)["decision_clock"]["status"]=="historical"
+    print("HTTP legality, origin, revision, review/report, archive round trip, competing writers, Journey and Classical clock passed")
 
 def stockfish():
     for side in ("white","black"):

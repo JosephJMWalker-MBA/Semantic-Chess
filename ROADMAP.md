@@ -97,3 +97,6 @@ Introduce opt-in time budget, distance costs, dated Ukraine/Russia briefing and 
 
 ## v1.1-rc4 — soundtrack and world context
 External curated listening links, location browse/follow, persistent conflict indicators and source links; no ads manipulation, playback control or changes to frozen Journey-v1. Next: server-authoritative classical decision clock design, then versioned timing admission and playtest.
+
+## v1.1-rc5 — Journey Classical
+Separate server-authoritative 60+30 pilot, persisted turn anchor, elapsed ledger, timeout revision and client display. No pause or undo. Next: physical long-form playtest, travel balance and clock robustness before further costs or soundtrack expansion.

@@ -89,3 +89,5 @@ v1.1-rc2 adds collection syntax and G05 catalog/persistence/identity tests. G08 
 v1.1-rc3 adds G01 Journey tests for quote, acknowledgment, replay, review, undo, archive/report-compatible state, time-budget termination and castling travel; G06 tests server-enforced acknowledgment and round-trip; G08 tests cancel, commit and historical budgets. Standard conformance remains separate. Physical balance, learning and emotional experience are not established.
 
 v1.1-rc4 adds soundtrack pure selection/link tests, authoritative context location replay tests, G08 external-link inspection, read-only location focus and cost marker checks, G10 Journey pointer selection/acknowledgment and 3D context markers after conventional conformance. Real playback, aesthetic effect and classical elapsed timing are not established.
+
+v1.1-rc5 adds deterministic clock ledger/start/increment/timeout/replay tests, fake-time session persistence and stale revision checks, HTTP timed start/commit/undo denial/review and browser clock start/commit/reload coverage. Physical timing, wall-clock adjustment and long-form balance remain acceptance items.

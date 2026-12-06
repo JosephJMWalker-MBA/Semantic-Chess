@@ -19,3 +19,6 @@ Future conflict data requires sourced dated entries, independent review, coverag
 
 ## RC4 presentation companion
 The authoritative policy now exposes mapped conflict locations even with no selected move. Presentation-only cost badges and dated source links remain visible independently of soundtrack playback. No balance, acknowledgment, persistence or outcome rule changes. Long-form classical decision time is a proposed distinct policy; see SOUNDTRACK.md.
+
+## RC5 separate Classical policy
+Journey Classical adds the elapsed decision clock without altering Journey-v1. See JOURNEY_CLASSICAL.md for the separate policy and record version.

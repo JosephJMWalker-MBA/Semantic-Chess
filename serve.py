@@ -24,6 +24,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        try:
+            if self.path.startswith("/api/"):session.refresh_clock()
+            self.get_resource()
+        except (ValueError,KeyError,TypeError) as e:self.reply(400,{"error":str(e)})
+        except OSError:self.reply(500,{"error":"Could not access local game storage."})
+
+    def get_resource(self):
         if self.path=="/api/state":
             self.reply(200,session.state())
         elif self.path=="/api/archive":
@@ -50,6 +57,7 @@ class Handler(BaseHTTPRequestHandler):
             data=json.loads(self.rfile.read(n))
             if not isinstance(data,dict):
                 raise ValueError("Expected JSON object")
+            now=session.refresh_clock()
             if self.path=="/api/review":
                 self.reply(200,session.review(data.get("revision"),data.get("ply")))
                 return
@@ -66,6 +74,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,session.replace_game(data.get("revision"),lambda _:Game.from_record(data.get("record"))))
                 return
             def operation(game):
+                if self.path=="/api/clock/start":
+                    game.start_clock(now)
+                    return game
                 if self.path=="/api/reset":
                     opponent=data.get("opponent","human")
                     if opponent=="stockfish" and not engine_path():
@@ -78,17 +89,17 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path=="/api/move":
                     if game.computer_due():
                         raise ValueError("It is the computer's turn")
-                    game.move(data["uci"],data.get("acknowledgments"))
+                    game.commit_move(data["uci"],data.get("acknowledgments"),now)
                 elif self.path=="/api/computer":
                     if not game.computer_due():
                         raise ValueError("No computer move due")
                     game.move(computer_move(game.board,game.difficulty))
                 return game
-            if self.path not in ("/api/reset","/api/undo","/api/move","/api/computer"):
+            if self.path not in ("/api/reset","/api/undo","/api/move","/api/computer","/api/clock/start"):
                 self.reply(404,{"error":"Not found"})
                 return
             mutate=session.replace_game if self.path=="/api/reset" else session.transact
-            self.reply(200,mutate(data.get("revision"),operation))
+            self.reply(200,mutate(data.get("revision"),operation,now=now))
         except StaleState as e:
             self.reply(409,{"error":str(e),"state":session.state()})
         except (ValueError,KeyError,TypeError) as e:

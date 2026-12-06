@@ -4,6 +4,7 @@ import chess.pgn
 import random
 import secrets
 import journey_rules as jr
+import decision_clock as dc
 
 ROWS = [
 "US:America CA:Canada MX:Mexico BR:Brazil GB-ENG:England FR:France DE:Germany IT:Italy",
@@ -59,10 +60,14 @@ class Game:
             raise ValueError("Invalid difficulty")
         if human_side not in ("white", "black"):
             raise ValueError("Invalid human side")
-        if mode not in ("standard",jr.POLICY) or (mode==jr.POLICY and opponent!="human"):
+        if mode not in ("standard",jr.POLICY,dc.POLICY) or (mode!="standard" and opponent!="human"):
             raise ValueError("Journey pilot requires two human players")
         self.mode=mode
-        self.remaining={"white":jr.INITIAL_SECONDS,"black":jr.INITIAL_SECONDS} if mode==jr.POLICY else None
+        self.remaining={"white":jr.INITIAL_SECONDS,"black":jr.INITIAL_SECONDS} if mode!="standard" else None
+        self.decision={"white":dc.INITIAL_MS,"black":dc.INITIAL_MS} if mode==dc.POLICY else None
+        self.running_since_ms=None
+        self.clock_timeout=False
+        self.historical=False
         self.human_side = human_side
         self.difficulty = difficulty
         self.seed = secrets.randbits(32) if seed is None else seed
@@ -78,7 +83,42 @@ class Game:
                 and self.board.turn != (self.human_side == "white")
                 and not self.board.is_game_over())
 
+    def turn_side(self):
+        return "white" if self.board.turn else "black"
+
+    def start_clock(self,now):
+        if self.decision is None or self.running_since_ms is not None or self.history or self.result_info()[0]:
+            raise ValueError("Clock cannot be started")
+        self.running_since_ms=dc.timestamp(now)
+
+    def settle_timeout(self,now):
+        if self.decision is None or self.running_since_ms is None or self.result_info()[0]:
+            return False
+        side=self.turn_side()
+        if dc.elapsed(self.running_since_ms,now)<self.decision[side]:return False
+        self.decision[side]=0
+        self.clock_timeout=True
+        self.running_since_ms=None
+        return True
+
+    def commit_move(self,uci,acknowledgments,now):
+        if self.decision is None:return self.move(uci,acknowledgments)
+        if self.running_since_ms is None:raise ValueError("Start the decision clock before moving")
+        spent=dc.elapsed(self.running_since_ms,now)
+        event=self.move(uci,acknowledgments,elapsed_ms=spent)
+        self.running_since_ms=None if self.result_info()[0] else dc.timestamp(now)
+        return event
+
+    def clock_state(self):
+        if self.decision is None:return None
+        status="historical" if self.historical else "finished" if self.result_info()[0] else "running" if self.running_since_ms is not None else "ready"
+        return dict(initial_ms=dc.INITIAL_MS,increment_ms=dc.INCREMENT_MS,remaining_ms=dict(self.decision),
+            active_side=self.turn_side() if status=="running" else None,running_since_ms=self.running_since_ms if status=="running" else None,status=status)
+
     def result_info(self):
+        if self.clock_timeout:
+            side=self.turn_side()
+            return ("0-1" if side=="white" else "1-0","decision clock exhausted")
         if self.remaining is not None:
             for side,seconds in self.remaining.items():
                 if seconds==0:
@@ -88,17 +128,17 @@ class Game:
 
     def journey_state(self,include_quotes=False):
         if self.remaining is None:return None
-        data=dict(policy=jr.POLICY,initial_seconds=jr.INITIAL_SECONDS,remaining=dict(self.remaining),
+        data=dict(policy=self.mode,initial_seconds=jr.INITIAL_SECONDS,remaining=dict(self.remaining),
             seconds_per_step=jr.SECONDS_PER_STEP,context_seconds=jr.CONFLICT_SECONDS,
             coverage="Dated Ukraine/Russia pilot only; unlisted places are not classified as peaceful.",
             briefings={jr.BRIEFING_ID:dict(jr.BRIEFING)},
             conflict_locations=[dict(square=chess.square_name(s),country=v['name'],code=v['code'],briefing=jr.DESTINATIONS[v['code']],context_seconds=jr.CONFLICT_SECONDS)
                 for s,v in sorted(self.locations.items()) if v['code'] in jr.DESTINATIONS])
         if include_quotes:
-            data["quotes"]={m.uci():jr.quote(self.board,m,self.locations) for m in self.board.legal_moves} if self.result_info()[0] is None else {}
+            data["quotes"]={m.uci():jr.quote(self.board,m,self.locations) for m in self.board.legal_moves} if self.result_info()[0] is None and (self.decision is None or self.running_since_ms is not None) else {}
         return data
 
-    def move(self, uci, acknowledgments=None):
+    def move(self, uci, acknowledgments=None, *, elapsed_ms=None):
         if not isinstance(uci, str):
             raise ValueError('Expected move notation')
         m = chess.Move.from_uci(uci)
@@ -111,7 +151,11 @@ class Game:
             jr.verify_acknowledgments(estimate,[] if acknowledgments is None else acknowledgments)
         elif acknowledgments not in (None,[]):
             raise ValueError("Conflict acknowledgment is not a standard chess move field")
-        side="white" if b.turn else "black"
+        side=self.turn_side()
+        decision_after=None
+        if self.decision is not None:
+            decision_after=dc.charge(self.decision[side],elapsed_ms)
+        elif elapsed_ms is not None:raise ValueError("Elapsed time is not a field of this ruleset")
         src, dst = m.from_square, m.to_square
         actor = self.ids[src]
         capture_sq = dst
@@ -139,6 +183,9 @@ class Game:
             before=self.remaining[side]
             self.remaining[side]=max(0,before-estimate["total_seconds"])
             event["journey"]=dict(estimate,side=side,before_seconds=before,after_seconds=self.remaining[side])
+        if decision_after is not None:
+            event["decision"]=dict(side=side,elapsed_ms=elapsed_ms,before_ms=self.decision[side],after_ms=decision_after)
+            self.decision[side]=decision_after
         self.history.append(event)
         assert set(self.ids) == set(b.piece_map())
         return event
@@ -150,12 +197,14 @@ class Game:
                     layout={chess.square_name(s): v["code"] for s,v in self.locations.items()},
                     moves=[e["uci"] for e in self.history])
         if self.remaining is not None:
-            record.update(version=2,policy=jr.POLICY,acknowledgments=[e["journey"]["acknowledgments"] for e in self.history])
+            record.update(version=2,policy=self.mode,acknowledgments=[e["journey"]["acknowledgments"] for e in self.history])
+        if self.decision is not None:
+            record.update(version=3,clock=dict(elapsed_ms=[e["decision"]["elapsed_ms"] for e in self.history],running_since_ms=self.running_since_ms,timeout=self.clock_timeout))
         return record
 
     @classmethod
-    def from_record(cls, record):
-        if not isinstance(record, dict) or type(record.get("version")) is not int or record["version"] not in (1,2):
+    def from_record(cls, record, *, historical=False):
+        if not isinstance(record, dict) or type(record.get("version")) is not int or record["version"] not in (1,2,3):
             raise ValueError("Unsupported game record")
         seed = record["seed"]
         if type(seed) is not int or not 0 <= seed < 2**32:
@@ -171,12 +220,21 @@ class Game:
             raise ValueError("Invalid move history")
         mode="standard"
         acknowledgments=[None]*len(moves)
-        if record["version"]==2:
-            if record.get("policy")!=jr.POLICY:raise ValueError("Unsupported journey policy")
-            mode=jr.POLICY
+        elapsed=[None]*len(moves)
+        clock=None
+        if record["version"] in (2,3):
+            mode=jr.POLICY if record["version"]==2 else dc.POLICY
+            if record.get("policy")!=mode:raise ValueError("Unsupported journey policy")
             acknowledgments=record.get("acknowledgments")
             if not isinstance(acknowledgments,list) or len(acknowledgments)!=len(moves) or any(not isinstance(a,list) for a in acknowledgments):
                 raise ValueError("Invalid journey acknowledgment history")
+        if record["version"]==3:
+            clock=record.get("clock")
+            if not isinstance(clock,dict) or set(clock)!={"elapsed_ms","running_since_ms","timeout"} or type(clock["timeout"]) is not bool:
+                raise ValueError("Invalid decision clock record")
+            elapsed=clock["elapsed_ms"]
+            if not isinstance(elapsed,list) or len(elapsed)!=len(moves):raise ValueError("Invalid elapsed time history")
+            if clock["running_since_ms"] is not None:dc.timestamp(clock["running_since_ms"])
         # The explicit saved permutation is authoritative, including valid legacy
         # layouts that differ from today's seeded lottery. Do not generate a
         # new layout merely to throw it away. Replay still checks every move.
@@ -184,8 +242,21 @@ class Game:
         game = cls.__new__(cls)
         game._initialize(seed,record["opponent"],record["difficulty"],
                          record.get("human_side","white"),validated_layout,mode=mode)
-        for move,ack in zip(moves,acknowledgments):
-            game.move(move,ack)
+        for move,ack,spent in zip(moves,acknowledgments,elapsed):
+            game.move(move,ack,elapsed_ms=spent)
+        if clock is not None:
+            anchor=clock["running_since_ms"]
+            if historical:
+                if anchor is not None or clock["timeout"]:raise ValueError("Invalid historical clock")
+                game.historical=True
+            elif clock["timeout"]:
+                if anchor is not None or game.result_info()[0]:raise ValueError("Invalid timeout record")
+                game.clock_timeout=True;game.decision[game.turn_side()]=0
+            elif game.result_info()[0]:
+                if anchor is not None:raise ValueError("Finished clock cannot run")
+            else:
+                if moves and anchor is None:raise ValueError("Missing active clock anchor")
+                game.running_since_ms=anchor
         return game
 
     def at_ply(self, ply):
@@ -194,14 +265,19 @@ class Game:
             raise ValueError("Invalid review ply")
         record = self.record()
         record["moves"] = record["moves"][:ply]
-        if record["version"]==2:record["acknowledgments"]=record["acknowledgments"][:ply]
+        if record["version"] in (2,3):record["acknowledgments"]=record["acknowledgments"][:ply]
+        if record["version"]==3:
+            record["clock"]=dict(elapsed_ms=record["clock"]["elapsed_ms"][:ply],running_since_ms=None,timeout=False)
+            return self.from_record(record,historical=True)
         return self.from_record(record)
 
     def fresh_layout(self, opponent, difficulty, human_side="white",mode=None):
         record = self.record()
         record.update(moves=[], opponent=opponent, difficulty=difficulty, human_side=human_side)
         mode=self.mode if mode is None else mode
-        if mode==jr.POLICY:record.update(version=2,policy=jr.POLICY,acknowledgments=[])
+        record.pop("clock",None)
+        if mode==dc.POLICY:record.update(version=3,policy=dc.POLICY,acknowledgments=[],clock=dict(elapsed_ms=[],running_since_ms=None,timeout=False))
+        elif mode==jr.POLICY:record.update(version=2,policy=jr.POLICY,acknowledgments=[])
         elif mode=="standard":
             record.update(version=1);record.pop("policy",None);record.pop("acknowledgments",None)
         else:raise ValueError("Invalid mode")
@@ -246,6 +322,7 @@ class Game:
         return sorted(result.values(), key=lambda p:(p["side"]!="white",p["name"]))
 
     def undo(self):
+        if self.decision is not None:raise ValueError("Undo is disabled in Journey Classical")
         if not self.history:
             raise ValueError("No moves to undo")
         record = self.record()
@@ -270,7 +347,7 @@ class Game:
         game.headers["Black"] = "Stockfish" if self.opponent=="stockfish" and self.human_side=="white" else "Human / Black"
         game.headers["SemanticSeed"] = str(self.seed)
         if self.remaining is not None:
-            result,termination=self.result_info();game.headers["Result"]=result or "*";game.headers["SemanticPolicy"]=jr.POLICY
+            result,termination=self.result_info();game.headers["Result"]=result or "*";game.headers["SemanticPolicy"]=self.mode
             if termination:game.headers["Termination"]=termination
         return str(game) + "\n"
 
@@ -278,10 +355,10 @@ class Game:
         b = self.board
         result,termination=self.result_info()
         state=dict(seed=self.seed, opponent=self.opponent, difficulty=self.difficulty, human_side=self.human_side,
-                    computer_due=self.computer_due(), can_undo=len(self.history) > (1 if self.opponent=="stockfish" and self.human_side=="black" else 0), fen=b.fen(), turn="white" if b.turn else "black",
+                    computer_due=self.computer_due(), can_undo=self.decision is None and len(self.history) > (1 if self.opponent=="stockfish" and self.human_side=="black" else 0), fen=b.fen(), turn="white" if b.turn else "black",
                     check=b.is_check(), result=result,
                     termination=termination,
-                    legal=[m.uci() for m in b.legal_moves] if result is None else [],
+                    legal=[m.uci() for m in b.legal_moves] if result is None and (self.decision is None or self.running_since_ms is not None) else [],
                     squares=[dict(square=chess.square_name(s), **self.locations[s],
                                   piece=dict(**self.ids[s], symbol=b.piece_at(s).symbol(),
                                              capability=chess.piece_name(b.piece_type_at(s)),
@@ -290,4 +367,5 @@ class Game:
                              for s in sorted(self.locations, key=lambda s: (-chess.square_rank(s),chess.square_file(s)))],
                     history=self.history)
         if self.remaining is not None:state["journey"]=self.journey_state(include_quotes=True)
+        if self.decision is not None:state["decision_clock"]=self.clock_state()
         return state

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 from uuid import uuid4
+from time import time_ns
 from semantic import Game
 from archive import Archive
 
@@ -39,8 +40,26 @@ class Session:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
 
-    def state(self):
-        return dict(self.game.state(), revision=self.revision, roster=self.game.roster())
+    def refresh_clock(self,now=None):
+        now=time_ns()//1_000_000 if now is None else now
+        if self.game.running_since_ms is not None:
+            # Only a timeout changes durable state/revision during a read.
+            # Ordinary observations never rewrite the save.
+            side=self.game.turn_side()
+            if now<self.game.running_since_ms:
+                raise ValueError("Server clock moved backwards; correct system time")
+            if now-self.game.running_since_ms>=self.game.decision[side]:
+                candidate=deepcopy(self.game)
+                if candidate.settle_timeout(now):
+                    self._save(candidate)
+                    self.game=candidate;self.revision=uuid4().hex
+        return now
+
+    def state(self,now=None):
+        now=self.refresh_clock(now)
+        result=dict(self.game.state(), revision=self.revision, roster=self.game.roster())
+        if self.game.decision is not None:result["decision_clock"]["server_now_ms"]=now
+        return result
 
     def review(self, revision, ply):
         if revision != self.revision:
@@ -62,22 +81,22 @@ class Session:
         uid=self.archive.save(self.game)
         return dict(id=uid, **self.archive.listing())
 
-    def replace_game(self,revision,operation):
+    def replace_game(self,revision,operation,now=None):
         self.require_revision(revision)
         # Validate candidate first. Preserve outgoing history before replacing live state.
         candidate=operation(deepcopy(self.game))
-        if self.game.history:
+        if self.game.history or self.game.decision is not None and (self.game.running_since_ms is not None or self.game.clock_timeout):
             self.archive.save(self.game)
         self._save(candidate)
         self.game=candidate
         self.revision=uuid4().hex
-        return self.state()
+        return self.state(now)
 
-    def transact(self, revision, operation):
+    def transact(self, revision, operation,now=None):
         if revision != self.revision:
             raise StaleState("Game changed in another request; refreshed state. Retry your move.")
         candidate = operation(deepcopy(self.game))
         self._save(candidate)
         self.game = candidate
         self.revision = uuid4().hex
-        return self.state()
+        return self.state(now)

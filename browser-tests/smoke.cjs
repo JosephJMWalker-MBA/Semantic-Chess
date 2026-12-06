@@ -284,6 +284,27 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(await page.locator('#board .context-cost').count(),2);
   await page.locator('#firstPly').click();await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='5:00');
   await page.locator('#livePly').click();await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='4:41');
+  // A new Classical game is explicitly started, not charged by page load.
+  const classicalRecord={...journeyRecord,version:3,policy:'journey-classical-v1',clock:{elapsed_ms:[],running_since_ms:null,timeout:false}};
+  const classicalImport=await page.request.post(base+'/api/import',{data:{revision:(await get()).revision,record:classicalRecord}});
+  assert.equal(classicalImport.status(),200,await classicalImport.text());
+  await page.reload();await page.locator('#board .tile').first().waitFor();
+  await page.locator('#startDecisionClock').waitFor({state:'visible'});
+  assert.equal(await page.locator('#whiteDecision').textContent(),'60:00');
+  assert.equal((await get()).legal.length,0);
+  await page.locator('#startDecisionClock').click();
+  await page.waitForFunction(()=>document.querySelector('#startDecisionClock').hidden);
+  const started=await get();assert.equal(started.decision_clock.active_side,'white');
+  await page.locator('#board [data-square="e2"]').click();await page.locator('#board [data-square="e4"]').click();
+  await page.locator('#journeyDialog').waitFor({state:'visible'});
+  assert.match(await page.locator('#journeyWarning').textContent(),/continues/);
+  await page.locator('#journeyConfirm').click();
+  await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='4:41');
+  const timed=await get();assert.equal(timed.decision_clock.active_side,'black');
+  assert.equal(timed.history.at(-1).decision.after_ms,3630000-timed.history.at(-1).decision.elapsed_ms);
+  assert(await page.locator('#undo').isDisabled());
+  await page.reload();await page.locator('#board .tile').first().waitFor();
+  assert.equal((await get()).decision_clock.running_since_ms,timed.decision_clock.running_since_ms);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

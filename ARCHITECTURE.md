@@ -51,3 +51,6 @@ Journey is not a presentation layer. Server-side journey_rules.py freezes a pilo
 
 ## v1.1-rc4 — narrative companion
 Journey state derives conflict locations from the fixed policy and layout, not from currently legal moves. Both renderers add noninteractive cost markers independent of decorative overlays. Soundtrack selection is read-only browsing and links only; no game-state authority, player APIs or external fetch until user follows a link.
+
+## v1.1-rc5 — timed policy boundary
+Game owns deterministic decision balances and record v3. Session refreshes a durable timeout on API access; ordinary reads leave revision unchanged. Server samples the clock at request admission, never accepts client elapsed time. Browser extrapolates samples and refreshes on a timer/visibility, never adjudicates. Existing untimed records and projection contract unchanged. See JOURNEY_CLASSICAL.md.
