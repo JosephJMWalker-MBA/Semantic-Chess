@@ -5,6 +5,7 @@ import chess
 from archive import canonical
 from investment_ledger import build_ledger
 from study_recommendations import recommend
+from pattern_observatory import observe
 
 VALUES={chess.PAWN:1,chess.KNIGHT:3,chess.BISHOP:3,chess.ROOK:5,chess.QUEEN:9,chess.KING:0}
 
@@ -71,7 +72,16 @@ def build_report(game):
         metric["most_traveled"]=[dict(name=p["name"],id=p["id"],journeys=p["moves"],captures=p["captures"])
             for p in ranked[:3]]
     result,termination=game.result_info()
-    report=dict(version=3,study_recommendations=recommend(game),investment_ledger=build_ledger(game,roster),record_sha256=sha256(canonical(game.record())).hexdigest(),
+    patterns=observe(game)
+    studies=recommend(game)
+    for moment in patterns['items']:
+        for pattern in moment['patterns']:
+            uid=pattern['study_id']
+            if uid and not any(item['id']==uid for item in studies['items']):
+                studies['items'].append(dict(id=uid,title=pattern['title'],reason='A related geometric pattern occurred in the record. Practice a separate authored position; this is not a diagnosis.',ply=moment['ply'],side=moment['side']))
+    if studies['items'] and patterns['items']:
+        studies['reason']='Related practice from observable events, not a diagnosis of errors or an engine evaluation.'
+    report=dict(version=4,pattern_observatory=patterns,study_recommendations=studies,investment_ledger=build_ledger(game,roster),record_sha256=sha256(canonical(game.record())).hexdigest(),
         seed=game.seed,opponent=game.opponent,human_side=game.human_side,
         difficulty=game.difficulty,plies=len(game.history),
         result=result or "*",

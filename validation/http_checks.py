@@ -127,7 +127,9 @@ def protocol():
     assert state()==after
     report=post("/api/report")
     assert report["plies"]==1 and state()==after
-    assert report["version"]==3 and report["investment_ledger"]==after["investment_ledger"]
+    assert report["version"]==4 and report["investment_ledger"]==after["investment_ledger"]
+    assert report["pattern_observatory"]["version"]==1
+    assert not report["pattern_observatory"]["eligible"] and report["pattern_observatory"]["items"]==[]
     assert not report["study_recommendations"]["eligible"] and report["study_recommendations"]["items"]==[]
     record=call("/api/export/json")
     invalid=dict(record,moves=["e2e8"])

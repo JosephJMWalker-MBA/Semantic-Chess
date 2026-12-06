@@ -53,7 +53,46 @@ function renderLedger(select,card,snapshot){
  const draw=()=>{card.replaceChildren();const p=ledger.characters.find(x=>x.id===select.value);if(p)characterDetails(card,p,ledger)};
  select.onchange=draw;draw();
 }
-function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,definitions,investment,studies},data){
+function renderPatterns(parent,observatory){
+ if(!parent)return;
+ parent.replaceChildren();
+ if(!observatory)return;
+ addText(parent,'p',observatory.reason);
+ if(!observatory.items.length){if(observatory.eligible)addText(parent,'p','No supported newly established patterns were recorded.');return}
+ const controls=document.createElement('div');controls.className='pattern-controls';parent.append(controls);
+ const label=addText(controls,'label','Pattern '),filter=document.createElement('select');label.append(filter);
+ for(const [value,title] of [['all','All patterns'],['fork','Knight forks'],['pin','Absolute pins'],['discovery','Discovered attacks'],['coordination','Friendly protection']]){
+  const option=addText(filter,'option',title);option.value=value;
+ }
+ const momentLabel=addText(controls,'label','Moment '),select=document.createElement('select');momentLabel.append(select);
+ const toggle=addText(controls,'button','Show before move');toggle.type='button';toggle.className='action';
+ const details=document.createElement('div');details.className='report-block';parent.append(details);
+ let entries=[],before=false;
+ const ns='http://www.w3.org/2000/svg',glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+ function svg(tag,attrs){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n}
+ function center(s){return [(s.charCodeAt(0)-97)*40+20,(8-Number(s[1]))*40+20]}
+ function draw(){
+  details.replaceChildren();const entry=entries[Number(select.value)];toggle.disabled=!entry;
+  toggle.textContent=before?'Show after move':'Show before move';
+  if(!entry){addText(details,'p','No recorded moments of this type.');return}
+  const {moment,pattern}=entry;
+  addText(details,'h3','Ply '+moment.ply+' · '+moment.side+' · '+moment.san+' · '+pattern.title);
+  addText(details,'p',pattern.description);
+  addText(details,'p',(before?'Before the committed move.':'After the committed move. Links: '+pattern.edges.map(e=>e.join(' → ')).join(', ')));
+  const board=svg('svg',{viewBox:'0 0 320 320',class:'pattern-board',role:'img','aria-label':(before?'Before':'After')+' ply '+moment.ply+' '+moment.san});
+  const position=before?moment.before:moment.after;
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+   const s=String.fromCharCode(97+x)+(8-y),p=position[s];
+   board.append(svg('rect',{x:x*40,y:y*40,width:40,height:40,fill:(x+y)%2?'#6e817d':'#d8d1bd'}));
+   if(p){const t=svg('text',{x:x*40+20,y:y*40+29,'text-anchor':'middle','font-size':30,fill:p===p.toUpperCase()?'#fff':'#192129',stroke:p===p.toUpperCase()?'#192129':'#d8d1bd','stroke-width':0.4});t.textContent=glyph[p];board.append(t)}
+  }
+  if(!before)for(const [a,b] of pattern.edges){const [x1,y1]=center(a),[x2,y2]=center(b);board.append(svg('line',{x1,y1,x2,y2,stroke:'#d68a13','stroke-width':4,'stroke-linecap':'round',opacity:0.8}));board.append(svg('circle',{cx:x2,cy:y2,r:7,fill:'none',stroke:'#d68a13','stroke-width':3}))}
+  details.append(board);
+ }
+ function populate(){entries=observatory.items.flatMap(moment=>moment.patterns.filter(p=>filter.value==='all'||p.kind===filter.value).map(pattern=>({moment,pattern})));select.replaceChildren();entries.forEach(({moment,pattern},i)=>{const option=addText(select,'option','Ply '+moment.ply+' · '+moment.san+' · '+pattern.title);option.value=i});select.disabled=!entries.length;before=false;draw()}
+ filter.onchange=populate;select.onchange=()=>{before=false;draw()};toggle.onclick=()=>{before=!before;draw()};populate();
+}
+function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,definitions,investment,studies,patterns},data){
  reportStatus.textContent=(data.result==='*'?'In progress':data.result+' · '+data.termination)+' · '+data.plies+' plies · Seed '+data.seed;
  rows.replaceChildren();
  for(const [key,label] of [['plies','Turns taken'],['journeys','Character journeys'],['characters_moved','Characters moved (of 16)'],['distinct_destinations','Distinct destinations'],['captures','Captures'],['checks','Checks delivered'],['castles','Castling moves'],['minor_developed','Original minor pieces moved (of 4)'],['active_characters','Characters remaining'],['remaining_material','Remaining material'],['promotions','Self-actualizations']]){
@@ -87,6 +126,7 @@ function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,defin
   }
   investment.append(table);
  }
+ renderPatterns(patterns,data.pattern_observatory);
  studies.replaceChildren();
  const related=data.study_recommendations;
  if(related){

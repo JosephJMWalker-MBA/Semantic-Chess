@@ -89,6 +89,7 @@ main{max-width:none}section{grid-template-columns:minmax(0,1fr) minmax(220px,300
 .report-block{background:#171c25;padding:12px;border-radius:8px;min-width:0;overflow-wrap:anywhere}
 .report-block h3{margin:0 0 8px;font-size:15px}
 .report-block p{font-size:13px;line-height:1.5;margin:5px 0}
+.pattern-board{display:block;width:min(100%,320px);height:auto;margin:10px auto}.pattern-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pattern-controls select{max-width:100%}
 #reportChart{width:100%;height:auto;display:block;background:#151923;border-radius:8px}
 #reportStatus{min-height:1.5em;color:#e8d5ab}
 @media(max-width:480px){.report-grid{grid-template-columns:1fr}.report-table{font-size:12px}}
@@ -261,6 +262,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <h3>Material balance</h3><svg id="reportChart" viewBox="0 0 600 180" role="img" aria-label="White minus Black material balance over the game"></svg>
  <p>Positive values favor White in material only; negative values favor Black. This is not engine evaluation.</p>
  <div id="reportSides" class="report-grid"></div>
+ <h3>Pattern Observatory</h3><div id="reportPatterns"></div>
  <h3>Related Academy practice</h3><div id="reportStudies"></div>
  <h3>Self-actualizations</h3><div id="reportPromotions"></div>
  <details id="reportInvestmentDetails"><summary>Character investment ledger</summary><div id="reportInvestment" style="overflow-x:auto"></div></details>
@@ -651,7 +653,7 @@ archiveFile.onchange=async()=>{
 };
 const reportDialog=document.querySelector('#reportDialog'), reportStatus=document.querySelector('#reportStatus'), reportBody=document.querySelector('#reportBody');
 let reportData=null, reportSerial=0;
-const reportElements={reportStatus,reportBody,rows:document.querySelector('#reportRows'),chart:document.querySelector('#reportChart'),sides:document.querySelector('#reportSides'),promotions:document.querySelector('#reportPromotions'),definitions:document.querySelector('#reportDefinitions'),investment:document.querySelector('#reportInvestment'),studies:document.querySelector('#reportStudies')};
+const reportElements={reportStatus,reportBody,rows:document.querySelector('#reportRows'),chart:document.querySelector('#reportChart'),sides:document.querySelector('#reportSides'),promotions:document.querySelector('#reportPromotions'),definitions:document.querySelector('#reportDefinitions'),investment:document.querySelector('#reportInvestment'),studies:document.querySelector('#reportStudies'),patterns:document.querySelector('#reportPatterns')};
 function displayReport(data){
  window.SemanticPanels.renderReport(reportElements,data);
  reportData=data;
