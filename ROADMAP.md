@@ -106,3 +106,6 @@ Tactile procedural cue layer, audition/volume/perspective, local soundtrack file
 
 ## v1.1-rc7 — adaptive music director
 Temporary local regional audio catalog, independent volume, explicit start/stop, queued two-deck fades, microphone ducking and bounded resource lifecycle. Next physical audition and authored assets, then material foley and ambiance; no rules changes.
+
+## v1.1-rc8 — material acoustics
+Add distinct bounded procedural profiles for each pack, mixed contact/castling and identity-based promotion. Neutral mode and preview; verify source-controlled behavior, then physically audition. Next: character investment ledger and local playtest feedback; original soundtrack still awaits recordings.

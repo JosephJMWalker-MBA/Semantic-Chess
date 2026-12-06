@@ -60,3 +60,6 @@ Soundscape is local presentation only: explicit audio unlock, independent cue en
 
 ## v1.1-rc7 — local music director
 music-director.js selects a live arrival or explicit manual slot, resolves local file catalog with General fallback, and owns two media decks with serialized crossfades. The presentation module never alters game or clocks; reviews render historical state while audio observes live state. Each deck owns and revokes its own object URL. Suno links remain separate browser-local metadata. No external playback API.
+
+## v1.1-rc8 — acoustic profile resolution
+Soundscape maps the current collection assignment for the event's actor, captured identity and castling rook to bounded procedural voice parameters. No square/territory inference or stored game changes. Captured identities are resolved from the event, not a missing board piece. Listening perspective determines primary contact. Pure voice plans allow tests independent of audio hardware.

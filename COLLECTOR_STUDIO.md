@@ -12,3 +12,6 @@ Three source-controlled material studies (Heritage, Art Deco, Porcelain) share t
 4. Prototype a handful of promising designs in printable geometry; validate stable bases, clear piece distinction, material safety and tolerances. Compare explicit purchase interest with real costs before any limited production.
 
 No claims about user demand or manufacturability are established. Appearance IDs are source-controlled and should remain stable; materially changed variants should receive new IDs. Future collectible design contracts may add geometry, but must preserve recognizable capabilities, identity and cross-renderer acceptance. Collectible appearance is independent of location representation (flags, poles, future landmarks).
+
+## RC8 sensory identity
+Collector IDs now optionally resolve procedural material timbres in Soundscape; appearance preferences do not change gameplay. Neutral reference and independent audition allow comparisons before making new material variants. No preference tracking has been added.

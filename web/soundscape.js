@@ -11,6 +11,32 @@ const cues=Object.freeze({
  promotion:[[330,.19,.14,0],[495,.19,.12,.075],[660,.25,.10,.15]]
 });
 const names=Object.freeze({select:'Selection',move:'Landing',capture:'Capture',loss:'Character lost',castle:'Castling',promotion:'Self-actualization'});
+// Original timbre studies, not measured acoustic models or samples.
+// The neutral profile preserves the RC7 cue; pack profiles change resonance, not rules.
+const profiles=Object.freeze({
+ neutral:Object.freeze({name:'Neutral reference',pitch:1,decay:1,strength:1,upper:'triangle',bend:.76}),
+ heritage:Object.freeze({name:'Heritage · warm resonance',pitch:.91,decay:.94,strength:.98,upper:'triangle',bend:.75}),
+ deco:Object.freeze({name:'Art Deco · metallic resonance',pitch:1.22,decay:1.25,strength:.82,upper:'triangle',bend:.91}),
+ porcelain:Object.freeze({name:'Porcelain · crisp resonance',pitch:1.65,decay:1.36,strength:.70,upper:'sine',bend:.97})
+});
+const profileId=id=>Object.hasOwn(profiles,id)?id:'neutral';
+function voices(name,primary='neutral',secondary=null){
+ if(!Object.hasOwn(cues,name))return [];
+ return cues[name].map(([frequency,duration,strength,offset],i)=>{
+  const alternate=(name==='castle'&&i===1)||(name==='capture'&&i>0)||(name==='loss'&&i===1);
+  const material=profileId(alternate&&secondary?secondary:primary),p=profiles[material];
+  return Object.freeze({frequency:frequency*p.pitch,duration:duration*p.decay,strength:strength*p.strength,offset,
+   waveform:frequency>300?p.upper:'sine',bend:p.bend,material});
+ });
+}
+function eventMaterials(previous,next,perspective,packFor){
+ const e=next?.history?.at(-1);
+ if(!e)return {primary:'neutral',secondary:null,promotion:'neutral'};
+ const get=id=>id?profileId(packFor(id)):'neutral';
+ const actor=get(e.actor?.id),victim=e.captured?get(e.captured.id):null;
+ const loss=!!e.captured&&perspective!=='both'&&perspective!==previous?.turn;
+ return {primary:loss?victim:actor,secondary:loss?actor:victim||(e.rook?get(e.rook.actor?.id):null),promotion:actor};
+}
 function committed(previous,next,perspective='both'){
  if(!previous||!next||next.history.length!==previous.history.length+1||previous.revision===next.revision)return [];
  const e=next.history.at(-1);
@@ -19,7 +45,7 @@ function committed(previous,next,perspective='both'){
 }
 function volume(x){return typeof x==='number'&&Number.isFinite(x)?Math.max(0,Math.min(1,x)):.5}
 function createEngine({makeContext,blocked=()=>false}){
- let context=null,master=null,enabled=false,level=.5,sequence=0,last=null,promotionTimer=null;
+ let context=null,master=null,enabled=false,level=.5,sequence=0,last=null,lastMaterial=null,lastContact=null,promotionTimer=null;
  const active=new Set();
  function stop(){if(promotionTimer!==null)clearTimeout(promotionTimer);promotionTimer=null;for(const node of active){try{node.stop()}catch{}}active.clear()}
  async function enable(){
@@ -31,30 +57,35 @@ function createEngine({makeContext,blocked=()=>false}){
  }
  function mute(){enabled=false;stop()}
  function setVolume(value){level=volume(value);if(master)master.gain.value=level*.36}
- function play(name){
+ function play(name,material='neutral',contact=null){
   if(!enabled||!context||context.state!=='running'||blocked()||!Object.hasOwn(cues,name)||level===0)return false;
   try{
    stop();const start=context.currentTime+.008;
-   for(const [frequency,duration,strength,offset] of cues[name]){
+   for(const {frequency,duration,strength,offset,waveform,bend} of voices(name,material,contact)){
     const osc=context.createOscillator(),env=context.createGain(),t=start+offset;
-    osc.type=frequency>300?'triangle':'sine';osc.frequency.setValueAtTime(frequency,t);
-    osc.frequency.exponentialRampToValueAtTime(frequency*.76,t+duration);
+    osc.type=waveform;osc.frequency.setValueAtTime(frequency,t);
+    osc.frequency.exponentialRampToValueAtTime(frequency*bend,t+duration);
     env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(strength,t+.005);
     env.gain.exponentialRampToValueAtTime(.0001,t+duration);
     osc.connect(env);env.connect(master);active.add(osc);
     osc.onended=()=>{active.delete(osc);osc.disconnect();env.disconnect()};
     osc.start(t);osc.stop(t+duration+.015);
    }
-   last=name;sequence++;return true;
+   last=name;lastMaterial=profileId(material);lastContact=contact?profileId(contact):null;sequence++;return true;
   }catch{return false}
  }
- function commit(previous,next,perspective){
+ function commit(previous,next,perspective,packFor=()=> 'neutral'){
   const selected=committed(previous,next,perspective);
-  const played=selected.length&&play(selected[0]);
-  // A promotion cue follows the impact rather than sounding over it.
-  if(played&&selected[1]){const generation=sequence;promotionTimer=setTimeout(()=>{promotionTimer=null;if(enabled&&sequence===generation)play(selected[1])},320)}
+  if(!selected.length)return;
+  const material=eventMaterials(previous,next,perspective,packFor);
+  const played=play(selected[0],material.primary,material.secondary);
+  // The promotion cue follows the actual resonance of the contact.
+  if(played&&selected[1]){
+   const generation=sequence,delay=Math.ceil(1000*Math.max(...voices(selected[0],material.primary,material.secondary).map(v=>v.offset+v.duration)))+40;
+   promotionTimer=setTimeout(()=>{promotionTimer=null;if(enabled&&sequence===generation)play(selected[1],material.promotion)},delay);
+  }
  }
- return Object.freeze({enable,mute,setVolume,play,commit,interrupt:stop,inspect:()=>({enabled,sequence,last})});
+ return Object.freeze({enable,mute,setVolume,play,commit,interrupt:stop,inspect:()=>({enabled,sequence,last,lastMaterial,lastContact})});
 }
 const key='semantic-chess.owner-soundtrack.v1';
 function safeSuno(raw){
@@ -77,8 +108,8 @@ function normalize(raw){
 }
 function load(storage){try{return normalize(JSON.parse(storage.getItem(key)))}catch{return normalize(null)}}
 function save(storage,data){try{storage.setItem(key,JSON.stringify(normalize(data)));return true}catch{return false}}
-function attach({enableButton,muteButton,volumeInput,perspective,preview,previewButton,effectStatus,
- slot,title,url,store,remove,link,linkStatus,getSnapshot,storage,blocked}){
+function attach({enableButton,muteButton,volumeInput,perspective,preview,previewButton,effectStatus,materialMode,previewMaterial,
+ slot,title,url,store,remove,link,linkStatus,getSnapshot,storage,blocked,packFor}){
  const doc=slot.ownerDocument;
  const engine=createEngine({makeContext:()=>new (root.AudioContext||root.webkitAudioContext)(),blocked});
  let owner=load(storage),rosterKey='',generation=0;
@@ -88,7 +119,10 @@ function attach({enableButton,muteButton,volumeInput,perspective,preview,preview
  volumeInput.oninput=()=>engine.setVolume(Number(volumeInput.value)/100);
  engine.setVolume(Number(volumeInput.value)/100);
  for(const [id,name] of Object.entries(names))preview.add(new Option(name,id));
- preview.value='move';previewButton.onclick=()=>engine.play(preview.value);writeStatus();
+ for(const [id,p] of Object.entries(profiles))previewMaterial.add(new Option(p.name,id));
+ previewMaterial.value='heritage';preview.value='move';
+ const materialFor=id=>materialMode.checked?profileId(packFor(id)):'neutral';
+ previewButton.onclick=()=>engine.play(preview.value,previewMaterial.value);writeStatus();
  function showSlot(){
   const t=owner[slot.value];title.value=t?.title||'';url.value=t?.url||'';
   link.hidden=!t;if(t){link.href=t.url;link.textContent='Listen on Suno: '+t.title}else link.removeAttribute('href');
@@ -108,8 +142,8 @@ function attach({enableButton,muteButton,volumeInput,perspective,preview,preview
    slot.value=choices.some(([id])=>id===old)?old:'general';rosterKey=nextKey;showSlot();
   }
  }
- return Object.freeze({render,select:()=>engine.play('select'),commit:(before,after)=>engine.commit(before,after,perspective.value),interrupt:engine.interrupt,inspect:engine.inspect});
+ return Object.freeze({render,select:square=>{const p=getSnapshot()?.squares.find(s=>s.square===square)?.piece;if(p)engine.play('select',materialFor(p.id))},commit:(before,after)=>engine.commit(before,after,perspective.value,materialFor),interrupt:engine.interrupt,inspect:engine.inspect});
 }
-const api=Object.freeze({committed,createEngine,safeSuno,normalize,load,save,attach});
+const api=Object.freeze({committed,profiles,voices,eventMaterials,createEngine,safeSuno,normalize,load,save,attach});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticSoundscape=api;
 })(typeof window!=='undefined'?window:globalThis);
