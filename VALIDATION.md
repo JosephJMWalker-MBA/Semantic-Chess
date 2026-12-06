@@ -123,3 +123,5 @@ RC17 adds exact accepted sets, primary-pass/secondary-fail alternatives, actual 
 RC18 builds on RC17 full pass. Tests enumerate exact eligible successful moves, incompatibility, admission, dominance and other-priority retry; HTTP and browser tests verify declaration, lock, reconsideration and live nonmutation. Full validation pending.
 
 RC19 builds on RC18 full pass. Tests enumerate all legal candidates, exact optimal sets, cost component equality with Journey quotes, context evidence and no mutation; browser checks preservation and context feedback. Full validation pending.
+
+RC20 builds on RC19 full pass. Tests cover identity, capture/en passant, revisit, promotion, castling with context, replay/undo, report equality, bounded budget clamp and Classical clock separation. HTTP and browser verify report and inspector including captured characters. Full validation pending.

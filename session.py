@@ -7,6 +7,7 @@ import tempfile
 from uuid import uuid4
 from time import time_ns
 from semantic import Game
+from investment_ledger import build_ledger
 from archive import Archive
 
 class StaleState(ValueError):
@@ -57,7 +58,8 @@ class Session:
 
     def state(self,now=None):
         now=self.refresh_clock(now)
-        result=dict(self.game.state(), revision=self.revision, roster=self.game.roster())
+        roster=self.game.roster()
+        result=dict(self.game.state(), revision=self.revision, roster=roster, investment_ledger=build_ledger(self.game,roster))
         if self.game.decision is not None:result["decision_clock"]["server_now_ms"]=now
         return result
 
@@ -65,7 +67,8 @@ class Session:
         if revision != self.revision:
             raise StaleState("Game changed; return to live play and retry.")
         game = self.game.at_ply(ply)
-        return dict(game.state(), revision=self.revision, roster=game.roster(), review_ply=ply)
+        roster=game.roster()
+        return dict(game.state(), revision=self.revision, roster=roster, review_ply=ply, investment_ledger=build_ledger(game,roster))
 
     def require_revision(self,revision):
         if revision != self.revision:

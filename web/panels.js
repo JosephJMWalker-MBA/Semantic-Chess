@@ -29,7 +29,31 @@ function drawReportChart(svg,points){svg.replaceChildren();
  const end=make('text',{x:584,y:172,fill:'#c4c6ce','font-size':11,'text-anchor':'end'});end.textContent=points.at(-1).ply+' plies';
  svg.setAttribute('aria-label','Material balance, White minus Black: starts at zero, ends at '+points.at(-1).balance+' after '+points.at(-1).ply+' plies');
 }
-function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,definitions},data){
+function characterDetails(parent,p,ledger){
+ addText(parent,'strong',p.name+' · '+p.capability+' · '+(p.active?'Active':'Captured'));
+ addText(parent,'p',p.initial_location+' → '+p.last_location+' · '+p.journeys+' journeys · '+p.grid_units+' grid units · '+p.distinct_locations+' distinct locations (including start) · '+p.captures+' captures');
+ if(ledger.metered)addText(parent,'p',p.assessed_travel_seconds+' travel + '+p.assessed_context_seconds+' context = '+p.assessed_total_seconds+' assessed game seconds · '+p.context_arrivals+' context arrivals');
+ else addText(parent,'p','Standard chess: no Journey time charged.');
+ if(p.promotion_at_ply!==null)addText(parent,'p','Self-actualized at ply '+p.promotion_at_ply+'; identity retained.');
+ if(p.captured_at_ply!==null){
+  const captor=ledger.characters.find(x=>x.id===p.captured_by_id);
+  addText(parent,'p','Captured at ply '+p.captured_at_ply+' by '+(captor?.name||p.captured_by_id)+'. History retained.');
+ }
+}
+function renderLedger(select,card,snapshot){
+ const ledger=snapshot.investment_ledger;
+ if(!ledger){card.textContent='Character ledger unavailable.';return}
+ const key=JSON.stringify(ledger.characters.map(p=>[p.id,p.name,p.active]));
+ if(select.dataset.inventory!==key){
+  const prior=select.value;select.replaceChildren();
+  for(const p of ledger.characters){const option=document.createElement('option');option.value=p.id;option.textContent=p.name+' · '+p.side+(p.active?'':' · captured');select.append(option)}
+  if(ledger.characters.some(p=>p.id===prior))select.value=prior;
+  select.dataset.inventory=key;
+ }
+ const draw=()=>{card.replaceChildren();const p=ledger.characters.find(x=>x.id===select.value);if(p)characterDetails(card,p,ledger)};
+ select.onchange=draw;draw();
+}
+function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,definitions,investment},data){
  reportStatus.textContent=(data.result==='*'?'In progress':data.result+' · '+data.termination)+' · '+data.plies+' plies · Seed '+data.seed;
  rows.replaceChildren();
  for(const [key,label] of [['plies','Turns taken'],['journeys','Character journeys'],['characters_moved','Characters moved (of 16)'],['distinct_destinations','Distinct destinations'],['captures','Captures'],['checks','Checks delivered'],['castles','Castling moves'],['minor_developed','Original minor pieces moved (of 4)'],['active_characters','Characters remaining'],['remaining_material','Remaining material'],['promotions','Self-actualizations']]){
@@ -47,6 +71,22 @@ function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,defin
  promotions.replaceChildren();
  if(!data.promotions.length)addText(promotions,'p','No self-actualizations in this record.');
  for(const p of data.promotions)addText(promotions,'p','Ply '+p.ply+' · '+p.name+' in '+p.location+' → '+p.capability+' capability');
+ investment.replaceChildren();
+ const ledger=data.investment_ledger;
+ if(ledger){
+  for(const side of ['white','black']){
+   const m=ledger.sides[side];
+   addText(investment,'p',side+' · '+m.journeys+' journeys · '+m.grid_units+' grid units · '+m.captured_characters+' captured characters'+(ledger.metered?' · '+m.assessed_seconds+'s assessed / '+m.charged_seconds+'s charged / '+m.uncharged_seconds+'s uncharged excess · '+m.captured_assessed_seconds+'s assessed on captured characters':' · no Journey charges'));
+  }
+  const table=document.createElement('table');table.className='report-table';
+  const header=document.createElement('tr');for(const label of ['Character','Status','Journeys','Locations','Grid units','Captures','Assessed time']){const th=addText(header,'th',label);th.scope='col'}table.append(header);
+  for(const p of ledger.characters){
+   const tr=document.createElement('tr');tr.dataset.characterId=p.id;
+   for(const value of [p.name+' · '+p.side+' · '+p.capability,p.active?'Active':'Captured',p.journeys,p.distinct_locations,p.grid_units,p.captures,ledger.metered?p.assessed_total_seconds+'s':'—'])addText(tr,'td',value);
+   table.append(tr);
+  }
+  investment.append(table);
+ }
  definitions.replaceChildren();
  for(const definition of Object.values(data.definitions))addText(definitions,'p',definition);
  addText(definitions,'p','Report schema v'+data.version+' · Record SHA-256: '+data.record_sha256);
@@ -62,7 +102,7 @@ function renderInspector(card,snapshot,{square,semantic}){
  if(semantic){const flag=document.createElement('img');flag.src='https://flagcdn.com/w160/'+s.code+'.png';flag.alt='';heading.append(flag)}
  addText(heading,'strong',p?p.name:s.name);card.append(heading);
  addText(card,'p',s.name+' · '+s.square+(p?' · '+p.capability:' · Unoccupied'));
- if(profile){addText(card,'p',profile.side+' allegiance · '+profile.moves+' journeys · '+profile.captures+' captures');if(p.self_actualized)addText(card,'p','★ Self-actualized');}
+ if(profile){addText(card,'p',profile.side+' allegiance · '+profile.moves+' journeys · '+profile.captures+' captures');if(p.self_actualized)addText(card,'p','★ Self-actualized');const ledger=snapshot.investment_ledger,entry=ledger?.characters.find(x=>x.id===p.id);if(entry){addText(card,'p',entry.distinct_locations+' distinct locations · '+entry.grid_units+' grid units'+(ledger.metered?' · '+entry.assessed_total_seconds+' assessed game seconds':''));}}
 }
 function renderJourney(card,snapshot,semantic){
  const event=snapshot.history.at(-1);card.replaceChildren();
@@ -74,5 +114,5 @@ function renderJourney(card,snapshot,semantic){
  if(event.rook&&semantic)addText(card,'p',event.rook.actor.name+' → '+event.rook.destination);
 }
 
-root.SemanticPanels=Object.freeze({renderArchive,renderReport,renderInspector,renderJourney});
+root.SemanticPanels=Object.freeze({renderArchive,renderReport,renderInspector,renderJourney,renderLedger});
 })(window);

@@ -3,6 +3,7 @@ from collections import Counter
 from hashlib import sha256
 import chess
 from archive import canonical
+from investment_ledger import build_ledger
 
 VALUES={chess.PAWN:1,chess.KNIGHT:3,chess.BISHOP:3,chess.ROOK:5,chess.QUEEN:9,chess.KING:0}
 
@@ -69,7 +70,7 @@ def build_report(game):
         metric["most_traveled"]=[dict(name=p["name"],id=p["id"],journeys=p["moves"],captures=p["captures"])
             for p in ranked[:3]]
     result,termination=game.result_info()
-    report=dict(version=1,record_sha256=sha256(canonical(game.record())).hexdigest(),
+    report=dict(version=2,investment_ledger=build_ledger(game,roster),record_sha256=sha256(canonical(game.record())).hexdigest(),
         seed=game.seed,opponent=game.opponent,human_side=game.human_side,
         difficulty=game.difficulty,plies=len(game.history),
         result=result or "*",
@@ -81,6 +82,7 @@ def build_report(game):
           journeys="One per moving character; castling counts as two journeys but one ply.",
           minor_developed="Original knights and bishops moved at least once, maximum four per side.",
           checks="Moves resulting in check, including checkmate.",
+          investment="Character investment is assessed Journey travel/context, not a value assigned to a person. Standard chess has no charge. Distinct locations include the starting square; distinct arrivals exclude it unless revisited. Grid units are Manhattan distance, not physical distance. Actual charge and any budget-clamped excess are side-level only; decision clock time is not allocated to characters.",
           scope="Descriptive game activity, not a skill, learning, or intelligence score."))
     if game.remaining is not None:report["journey"]=game.journey_state()
     return report

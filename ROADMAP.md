@@ -142,3 +142,6 @@ Two incompatible-objective cases, explicit learner priority, local Pareto feedba
 
 ## RC19 — Investment Laboratory
 Three cost comparisons under frozen Journey quotes, explicit preservation and budgets, local feedback and post-solution comparison. Next: descriptive character history ledger and conversion practice, no new penalties.
+
+## RC20 — character investment history
+Read-only per-character and side ledger in live/review/report, no new rules. Next: conversion and contextual storytelling; no extra capture penalty without explicit authorization.

@@ -90,3 +90,5 @@ RC17 decision_lab.py composes strategy predicates with explicit preservation con
 RC18 priority_lab.py evaluates binary objectives and dominance among eligible legal quiet moves only. The study endpoint accepts an explicit priority parameter for this course and rejects it for other courses. Browser declaration locks during each attempt; no new live state or save format.
 
 RC19 investment_lab.py composes strategy predicates with frozen Journey quote on a detached fixed study map. Catalog admission requires genuine alternatives and a feasible optimum. No clock or game-session writes, no acknowledgment synthesis.
+
+RC20 investment_ledger.py derives a versioned read-only ledger from committed events and canonical roster. Session state and review include it, report schema v2 includes the same ledger, portable game record unchanged. Side-level charged and assessed totals are distinct.

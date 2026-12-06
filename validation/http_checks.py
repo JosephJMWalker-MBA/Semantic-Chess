@@ -105,10 +105,12 @@ def protocol():
     assert state()==after
     prior=post("/api/review",ply=0)
     assert prior["review_ply"]==0 and len(prior["history"])==0
+    assert prior['investment_ledger']['plies']==0 and all(r['journeys']==0 for r in prior['investment_ledger']['characters'])
     call("/api/review",dict(revision=after["revision"],ply=2),400)
     assert state()==after
     report=post("/api/report")
     assert report["plies"]==1 and state()==after
+    assert report["version"]==2 and report["investment_ledger"]==after["investment_ledger"]
     record=call("/api/export/json")
     invalid=dict(record,moves=["e2e8"])
     call("/api/import",dict(revision=after["revision"],record=invalid),400)
@@ -157,6 +159,8 @@ def protocol():
     assert state()==journey
     landed=post("/api/move",uci="e2e4",acknowledgments=estimate["acknowledgments"])
     assert landed["journey"]["remaining"]=={"white":281,"black":300}
+    ledger=landed["investment_ledger"];assert ledger["sides"]["white"]["charged_seconds"]==19
+    eva=next(r for r in ledger["characters"] if r["id"]=="e2");assert eva["assessed_total_seconds"]==19 and eva["context_arrivals"]==1
     assert post("/api/review",ply=0)["journey"]["remaining"]["white"]==300
     assert post("/api/report")["journey"]["remaining"]["white"]==281
     saved=call("/api/export/json");uid=post("/api/archive/save")["id"]
