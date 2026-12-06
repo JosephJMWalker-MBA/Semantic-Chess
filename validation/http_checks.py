@@ -26,7 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
-    studies=call('/api/academy');assert len(studies)==46 and all('solution' not in p for p in studies)
+    studies=call('/api/academy');assert len(studies)==49 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
@@ -46,6 +46,11 @@ def protocol():
         answer=call('/api/academy/attempt',dict(id='strategy-outpost',move=move))
         assert answer['status']=='solved' and answer['objective']['met']
     assert call('/api/academy/attempt',dict(id='strategy-counterplay',move='d2d4'))['status']=='retry'
+    rejected=call('/api/academy/attempt',dict(id='decision-mobility-safety',move='a1b3'))
+    assert rejected['status']=='retry' and rejected['decision']['counterexample']=='axb3'
+    assert [c['met'] for c in rejected['decision']['criteria']]==[True,False]
+    accepted=call('/api/academy/attempt',dict(id='decision-mobility-safety',move='a1c2'))
+    assert accepted['status']=='solved' and accepted['decision']['met']
     assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)

@@ -34,3 +34,5 @@ test('calculation mode selects only exhaustive-defense studies',()=>{
 });
 
 test('strategy mode is isolated from authored and calculation courses',()=>{const studies=[{id:'a',course:'tactics'},{id:'b',course:'strategy'},{id:'c',course:'calculation'}];assert.equal(chooseStudy(studies,{},new Set(),'strategy').id,'b')});
+
+test('decision course is distinct from single-objective strategy',()=>{const studies=[{id:'a',course:'strategy'},{id:'b',course:'decision'}];assert.equal(chooseStudy(studies,{},new Set(),'decision').id,'b')});

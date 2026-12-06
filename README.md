@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc16: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc17: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -143,3 +143,6 @@ Learn → Practice board patterns → Calculation · every defense. A quiet quee
 
 ## v1.1-rc16 — Strategy Laboratory
 Learn → Practice board patterns → Strategy laboratory. Four constructed objective-based studies accept every legal quiet move satisfying the specified local feature: supported outpost, half-open file pressure, pawn control, or knight geometry. Before/after feature counts, alternative solutions and no engine evaluation. 46 studies total. No live changes.
+
+## v1.1-rc17 — Decision Laboratory
+Learn → Practice board patterns → Decision laboratory. Three paired-objective cases combine local improvement with preservation of a defender or avoidance of an immediate legal capture. Feedback reports each criterion separately, including a real opposing capture when applicable. 49 studies total. No live changes.

@@ -117,3 +117,5 @@ RC14 builds on validated RC13 checkpoint ee02fcc3. G01 checks legal structure mo
 RC15 builds on RC14 full pass dd56aa39. G01 enumerates unique key and complete defenses for both colors, exact expected White branches and all terminal responses. G06 verifies branch response and live nonmutation. G08 verifies both defenses, intermediate board/disabled input, no premature completion, explicit reset to next defense and final credit. Independent proof-of-learning and physical UI testing remain outside CI.
 
 RC16 builds on RC15 full pass. G01 checks exact accepted move sets and all legal candidates, objective counts, reveal and illegal/retry distinction. G05 course selection; G06 alternative solutions and live nonmutation; G08 objective feedback and progress. Learning effectiveness and strategic generality remain unverified.
+
+RC17 adds exact accepted sets, primary-pass/secondary-fail alternatives, actual legal capture counterexample and no-mutation tests; browser tests independently exercise paired feedback, failure retention and first-try accounting. Full validation pending; no learning efficacy claim.

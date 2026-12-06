@@ -133,3 +133,6 @@ Add two color variants of a quiet mate-in-two, unique key and complete legal def
 
 ## RC16 — objective-based strategy
 Four quiet-move objectives, multiple valid moves, feature-specific feedback. Next multi-objective tradeoffs, response-aware plans and conversion practice; separate from competitive live play.
+
+## RC17 — Decision Laboratory
+Three paired local objectives, preservation and immediate legal-reply counterexample, independent criterion feedback. Next: competing priorities and multi-move conversion; no live changes.
