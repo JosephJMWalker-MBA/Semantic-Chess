@@ -39,6 +39,7 @@ function create({board,projectBoard,onChoose,onFocus,canClick}){
   const moving=snapshot.squares.find(s=>s.square===selected)?.piece;
   const last=snapshot.history.at(-1)?.uci;
   const projection=projectBoard(snapshot,{semantic,layers});
+  const contexts=new Map((snapshot.journey?.conflict_locations||[]).map(x=>[x.square,x]));
   const order=flipped?[...snapshot.squares].reverse():snapshot.squares;
   for(const [index,s] of order.entries()){
    let t=tiles.get(s.square);
@@ -52,14 +53,15 @@ function create({board,projectBoard,onChoose,onFocus,canClick}){
    if(!reviewing&&!snapshot.result&&!snapshot.computer_due&&movable.has(s.square))t.classList.add('movable');
    t.tabIndex=s.square===keyboardSquare?0:-1;
    const pieceDescription=s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':'';
+   const context=contexts.get(s.square);
    const cost=selected&&snapshot.journey?Object.entries(snapshot.journey.quotes).find(([uci])=>uci.startsWith(selected+s.square))?.[1]:null;
-   t.title=s.square+(semantic&&(layers.countries!=='none'||snapshot.journey)?' · '+s.name:'')+pieceDescription+(cost?' · '+cost.total_seconds+'s journey'+(cost.context_seconds?' · briefing required':''):'');
-   t.setAttribute('aria-label',s.square+' · '+s.name+pieceDescription);
+   t.title=s.square+(semantic&&(layers.countries!=='none'||snapshot.journey)?' · '+s.name:'') +pieceDescription+(context?' · dated conflict briefing +'+context.context_seconds+'s':'')+(cost?' · '+cost.total_seconds+'s journey'+(cost.context_seconds?' · briefing required':''):'');
+   t.setAttribute('aria-label',s.square+' · '+s.name+pieceDescription+(context?' · conflict briefing surcharge '+context.context_seconds+' seconds':''));
    if(s.square===located)t.classList.add('located');
    const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;
    t.style.backgroundColor=parity?'#65727c':'#c6c3b5';
    const visual=projection[s.square],appearance=s.piece?window.SemanticCollections.resolve(collectionPreferences,s.piece):null;
-   const key=JSON.stringify([s.code,s.name,s.piece,semantic,visual.plate?.code,layers.locationStyle,appearance?.id,visual.shield,visual.character,visual.country,visual.coordinate]);
+   const key=JSON.stringify([s.code,s.name,s.piece,semantic,visual.plate?.code,layers.locationStyle,appearance?.id,context?.context_seconds,visual.shield,visual.character,visual.country,visual.coordinate]);
    if(contentKeys.get(t)!==key){
     t.replaceChildren();
     if(visual.plate){
@@ -71,6 +73,7 @@ function create({board,projectBoard,onChoose,onFocus,canClick}){
      t.append(pieceToken(s.piece,s.square,visual.shield,appearance));
      if(visual.character){const n=document.createElement('span');n.className='name';n.dataset.characterId=visual.character.id;n.dataset.visibility=visual.character.visibility;n.textContent=visual.character.text;t.append(n)}
     }
+    if(context){const marker=document.createElement('span');marker.className='context-cost';marker.textContent='+'+context.context_seconds+'s';marker.setAttribute('aria-hidden','true');t.append(marker)}
     const label=document.createElement('span');label.className='place';label.textContent=visual.country?.text||'';label.hidden=!visual.country;if(visual.country)label.dataset.visibility=visual.country.visibility;t.append(label);
     contentKeys.set(t,key);
    }

@@ -94,3 +94,6 @@ Introduce the source-controlled appearance catalog, local default and per-charac
 
 ## v1.1-rc3 — Journey rules pilot
 Introduce opt-in time budget, distance costs, dated Ukraine/Russia briefing and revision-bound acknowledgment; preserve standard mode, legal replay and records. Next: measure playability, define elapsed-time policy separately, and explore capture opportunity costs, sourced conflict coverage and optional original travel audio. No current global conflict feed or learning claim.
+
+## v1.1-rc4 — soundtrack and world context
+External curated listening links, location browse/follow, persistent conflict indicators and source links; no ads manipulation, playback control or changes to frozen Journey-v1. Next: server-authoritative classical decision clock design, then versioned timing admission and playtest.

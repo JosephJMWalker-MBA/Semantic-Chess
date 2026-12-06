@@ -91,7 +91,9 @@ class Game:
         data=dict(policy=jr.POLICY,initial_seconds=jr.INITIAL_SECONDS,remaining=dict(self.remaining),
             seconds_per_step=jr.SECONDS_PER_STEP,context_seconds=jr.CONFLICT_SECONDS,
             coverage="Dated Ukraine/Russia pilot only; unlisted places are not classified as peaceful.",
-            briefings={jr.BRIEFING_ID:dict(jr.BRIEFING)})
+            briefings={jr.BRIEFING_ID:dict(jr.BRIEFING)},
+            conflict_locations=[dict(square=chess.square_name(s),country=v['name'],code=v['code'],briefing=jr.DESTINATIONS[v['code']],context_seconds=jr.CONFLICT_SECONDS)
+                for s,v in sorted(self.locations.items()) if v['code'] in jr.DESTINATIONS])
         if include_quotes:
             data["quotes"]={m.uci():jr.quote(self.board,m,self.locations) for m in self.board.legal_moves} if self.result_info()[0] is None else {}
         return data

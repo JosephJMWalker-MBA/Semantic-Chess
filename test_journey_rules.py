@@ -48,3 +48,11 @@ class JourneyTests(unittest.TestCase):
         self.assertEqual(g.fresh_layout("human","standard",mode="standard").record()["version"],1)
         self.assertEqual(g.fresh_layout("human","standard").remaining,g.remaining)
         with self.assertRaises(ValueError):Game(seed=42,mode=POLICY,opponent="stockfish")
+
+    def test_context_locations_are_independent_of_legal_moves_and_replay(self):
+        g=fixture()
+        expected=[("e4","ua"),("e5","ru")]
+        self.assertEqual([(x["square"],x["code"]) for x in g.state()["journey"]["conflict_locations"]],expected)
+        g.move("e2e4",[BRIEFING_ID])
+        self.assertEqual(g.state()["journey"]["conflict_locations"],g.at_ply(0).state()["journey"]["conflict_locations"])
+        self.assertEqual(Game.from_record(g.record()).journey_state()["conflict_locations"],g.journey_state()["conflict_locations"])

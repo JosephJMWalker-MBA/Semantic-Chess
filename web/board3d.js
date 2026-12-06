@@ -173,6 +173,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   }
   for(const [id,entry] of pieces)if(!seen.has(id)){removePiece(entry);pieces.delete(id)}
   labels.replaceChildren();labelEntries.length=0;
+  for(const c of state.journey?.conflict_locations||[])makeLabel('+'+c.context_seconds+'s','context-cost',c.square,.12);
   for(const s of state.squares){
    const visual=projection[s.square];
    if(visual.character)makeLabel(visual.character.text,'character',s.square,heights[s.piece.symbol.toLowerCase()]+.17,visual.character.id,visual.character.visibility);
@@ -251,7 +252,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   for(const l of labelEntries){
    const {x,z}=coord(l.square);
    const group=l.id?pieces.get(l.id)?.group:null;
-   projected.set(group?group.position.x:x,group?l.height+group.position.y-.025:l.height,group?group.position.z:z+(l.kind==='country'?.36:l.kind==='coordinate'?-.35:0)).project(camera);
+   projected.set(group?group.position.x:x,group?l.height+group.position.y-.025:l.height,group?group.position.z:z+(l.kind==='country'?.36:l.kind==='coordinate'?-.35:l.kind==='context-cost'?-.30:0)).project(camera);
    l.el.hidden=Boolean(group&&group.scale.x<.15)||projected.z>1||projected.z< -1||!window.SemanticLayers.visible(l.visibility,l.square,hover,selected);
    l.el.style.left=((projected.x*.5+.5)*w)+'px';l.el.style.top=((-.5*projected.y+.5)*h)+'px';
   }
@@ -304,6 +305,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    if(entry.shield?.visible)row.shield={code:textureCode(entry.face.material.map),artwork:entry.face.visible,attached:entry.shield.parent===entry.group};
   }
   for(const label of labelEntries){
+   if(label.kind==='context-cost')continue; // separately verified Journey-only cost overlay
    const row=rows[label.el.dataset.square],kind=label.kind;
    if(!row||row[kind]!==null)throw Error('Duplicate or misplaced scene label');
    row[kind]={text:label.el.textContent,visibility:label.visibility,...(kind==='character'?{id:label.el.dataset.characterId}:{})};

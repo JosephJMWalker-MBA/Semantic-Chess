@@ -48,3 +48,6 @@ Subdued is a new plate activation policy: all locations remain projected and emp
 
 ## v1.1-rc3 — governed rule extension
 Journey is not a presentation layer. Server-side journey_rules.py freezes a pilot policy; Game quotes and charges committed moves, checks required acknowledgment IDs before mutation, derives balances by replay, and retains separate v2 records. Standard records remain v1. The client presents quotes, costs and sourced briefings; all input paths share confirmation. Budget outcome overrides conventional outcome at exhaustion. No live feed, client-supplied costs, wall-clock enforcement or Stockfish in Journey. See JOURNEY_MODE.md.
+
+## v1.1-rc4 — narrative companion
+Journey state derives conflict locations from the fixed policy and layout, not from currently legal moves. Both renderers add noninteractive cost markers independent of decorative overlays. Soundtrack selection is read-only browsing and links only; no game-state authority, player APIs or external fetch until user follows a link.
