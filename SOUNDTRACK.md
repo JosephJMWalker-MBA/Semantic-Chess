@@ -16,3 +16,6 @@ Future curated regional playlists should have title, artist, source, language/re
 
 ## RC5 implementation boundary
 Journey Classical implements the proposed separate 60+30 decision clock and 300-second travel ledger, with explicit start, persisted anchor and server adjudication. No pause/resume in the pilot; reading counts toward decision time. See JOURNEY_CLASSICAL.md for the governing specification. The prior section records the original proposal.
+
+## RC6 owner soundtrack direction
+See AUDIO_DIRECTION.md. Soundtrack now supports local rights-cleared audio playback and owner-managed Suno share links, alongside the separate older reference catalog. Original tactile cues are independently opt-in. No bundled songs or automatic region transitions yet.

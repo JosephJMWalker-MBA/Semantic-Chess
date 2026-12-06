@@ -221,7 +221,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <div class="sidebar-panel" data-pane="atlas" hidden><h2>World atlas</h2><div class="atlas-panel"><label for="atlas">Locate a country</label><select id="atlas"><option value="">Choose a location…</option></select><label for="roster">Character passport</label><select id="roster"><option value="">Choose a character…</option></select><div id="characterCard" aria-live="polite">Explore a character's current capability, journeys and captures.</div></div></div>
 <div class="sidebar-panel" data-pane="learn" hidden><h2>Flag practice</h2><p>Recognize countries independently of your chess game.</p><button class="action" id="flagPractice" type="button">Practice flags</button><p>Choose Learn layers to reveal names on hover.</p></div>
 <div class="sidebar-panel" data-pane="voice" hidden><h2>Voice control</h2><label><input type="checkbox" id="narrate"> Narrate computer moves</label><button class="action" id="listen">🎙 Listen</button><div id="heard" role="status"></div><form id="voiceform"><label for="command">Command preview (e.g. Eva to Japan)</label><input id="command" autocomplete="off"><button class="action" type="submit">Preview move</button></form><button class="action" id="confirm" disabled>Confirm move</button></div>
-<div class="sidebar-panel" data-pane="soundtrack" hidden><h2>Soundtrack &amp; reflection</h2><p>Choose music for the journey. Tracks open on YouTube in a separate tab; playback is yours to control.</p><label for="soundtrackLocation">Listening location <select id="soundtrackLocation"><option value="">Follow latest arrival</option></select></label><h3 id="soundtrackFocus"></h3><div id="regionalTracks"></div><h3>Reflection</h3><div id="reflectionTracks"></div><h3>Conflict briefing locations</h3><p id="contextCoverage"></p><div id="contextLocations"></div><small>Curated associations are not national anthems or claims about a whole culture. No automatic playback or tracking.</small></div>
+<div class="sidebar-panel" data-pane="soundtrack" hidden><h2>Soundtrack &amp; reflection</h2><h3>Sound design</h3><p>Original tactile effects, separate from music. Choose a listening perspective for captures.</p><div class="controls"><button class="action" type="button" id="enableEffects">Enable effects</button><button class="action" type="button" id="muteEffects">Mute</button></div><label>Effects volume <input type="range" id="effectsVolume" min="0" max="100" value="50"></label><label>Perspective <select id="audioPerspective"><option value="both">Shared tabletop</option><option value="white">White</option><option value="black">Black</option></select></label><label>Audition <select id="effectPreview"></select></label><button class="action" type="button" id="playEffect">Preview effect</button><p id="effectStatus" role="status"></p><h3>Original soundtrack</h3><label>Local audio file <input id="soundtrackFile" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.opus"></label><audio id="localSoundtrack" controls preload="none" style="width:100%"></audio><label><input id="soundtrackLoop" type="checkbox" checked> Loop soundtrack</label><button class="action" type="button" id="clearSoundtrack">Unload file</button><p id="musicStatus">No local soundtrack loaded.</p><h3>Your Suno catalog</h3><label>Track assignment <select id="ownerTrackSlot"><option value="general">General / reflection</option></select></label><label>Track title <input id="ownerTrackTitle" maxlength="120" type="text"></label><label>Suno share link <input id="ownerTrackUrl" maxlength="400" type="url" placeholder="https://suno.com/s/…"></label><div class="controls"><button class="action" type="button" id="saveOwnerTrack">Save link</button><button class="action" type="button" id="removeOwnerTrack">Remove</button></div><a id="ownerTrackLink" target="_blank" rel="noopener noreferrer" hidden></a><p id="ownerTrackStatus" role="status">Links saved in this browser; no automatic streaming.</p><h3>Listening references</h3><p>Earlier references open in a separate tab; playback is yours to control.</p><label for="soundtrackLocation">Listening location <select id="soundtrackLocation"><option value="">Follow latest arrival</option></select></label><h3 id="soundtrackFocus"></h3><div id="regionalTracks"></div><h3>Reflection</h3><div id="reflectionTracks"></div><h3>Conflict briefing locations</h3><p id="contextCoverage"></p><div id="contextLocations"></div><small>Curated associations are not national anthems or claims about a whole culture. No automatic playback or tracking.</small></div>
 <div class="sidebar-panel" data-pane="collections" hidden><h2>Collector Studio</h2><p>Equip artistic collections without changing the characters, their capabilities or the world.</p><label for="collectionDefault">Default collection <select id="collectionDefault"></select></label><p id="collectionDescription"></p><h3>Individual character</h3><label for="collectionCharacter">Character <select id="collectionCharacter"><option value="">Choose a character…</option></select></label><label for="collectionOverride">Appearance <select id="collectionOverride" disabled><option value="">Use default collection</option></select></label><p id="collectionStatus" role="status"></p><button class="action" id="collectionReset" type="button">Restore Heritage</button><p id="collectionStorage" role="status">Preferences stay in this browser. No usage tracking.</p><small>These are digital material studies, not purchased items or physical product promises. Appearance follows character identity, including in history review.</small></div>
 <div class="sidebar-panel" data-pane="settings" hidden><h2>Game setup</h2><label>Rules <select id="gameMode"><option value="standard">Standard chess</option><option value="journey-v1">Journey pilot · time budget</option><option value="journey-classical-v1">Journey Classical · 60+30</option></select></label><p id="journeySetupNote" hidden></p><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish</option></select></label><label>Play as <select id="humanSide"><option value="white">White</option><option value="black">Black</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="sameSeed">Replay this layout</button><div id="seed"></div><h3>Stacked overlays</h3><label>Square flags <select id="flagLayer"><option value="none">Off</option><option value="subdued">All · empty subdued</option><option value="occupied">Occupied only</option><option value="all">All squares</option></select></label><label>Location artwork <select id="locationStyle"><option value="plate">Full-square flag</option><option value="pole">Miniature flagpole</option></select></label><label><input type="checkbox" id="shieldLayer" checked> Country shields</label><label for="flagIntensity">Occupied flag intensity <output id="flagIntensityValue">36%</output><input id="flagIntensity" type="range" min="10" max="85" step="1" value="36"></label><label>Character names <select id="characterLayer"><option value="none">Hidden</option><option value="hover">Hover / selection</option><option value="always">Always visible</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label><label><input type="checkbox" id="coordinateLayer"> Coordinates</label><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><h3>Interaction</h3><label><input type="checkbox" id="dragEnabled" checked> Drag pieces in 2D</label><label><input type="checkbox" id="motion2d"> Animate journeys in 2D</label><label id="motionControl" hidden><input type="checkbox" id="journeyMotion" checked> Animate journeys in 3D</label><button class="action" id="mode">Traditional board</button><button class="action" id="resetLayers" type="button">Reset layers</button><p id="layerStorage" role="status">Display preferences stay in this browser.</p><small>Flag artwork by FlagCDN. Visual layers do not change chess rules.</small></div>
 </aside></section></main>
@@ -264,6 +264,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <script src="/web/diagnostics.js"></script>
 <script src="/web/collections.js"></script>
 <script src="/web/soundtrack.js"></script>
+<script src="/web/soundscape.js"></script>
 <script src="/web/board2d.js"></script>
 <script src="/web/history.js"></script>
 <script src="/web/commands.js"></script>
@@ -308,7 +309,7 @@ document.querySelector('#reviewNote').hidden=!reviewState;
 const slider=document.querySelector('#reviewSlider'), ply=reviewState?reviewState.review_ply:live.history.length;
 slider.max=live.history.length;slider.value=ply;document.querySelector('#reviewPosition').textContent=ply+' / '+live.history.length;
 document.querySelector('#firstPly').disabled=ply===0;document.querySelector('#prevPly').disabled=ply===0;document.querySelector('#nextPly').disabled=ply===live.history.length;document.querySelector('#livePly').disabled=!reviewState;
-renderAtlas(stateView);renderInspector(stateView);renderJourney(stateView);collectorStudio.render(stateView);soundtrackStudio.render(stateView);renderJourneyClock(stateView);syncDecisionClock(stateView);
+renderAtlas(stateView);renderInspector(stateView);renderJourney(stateView);collectorStudio.render(stateView);soundtrackStudio.render(stateView);soundscapeStudio.render(stateView);renderJourneyClock(stateView);syncDecisionClock(stateView);
 const state=stateView;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty+' · You: '+state.human_side:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!live.computer_due||!!reviewState;status.textContent=(reviewState?'Review · ':'')+(state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':''));
 board2d.render(state,{semantic,layers,collectionPreferences,reviewing:!!reviewState,flipped,selected,located,keyboardSquare,flat:document.querySelector('#pieceStyle').value==='flat',dragEnabled:document.querySelector('#dragEnabled').checked});
 window.SemanticHistory.render(log,live.history,{ply,semantic,reviewing:!!reviewState,onReview:goReview});
@@ -351,11 +352,11 @@ async function choose(s){
  if(reviewState||state.result||state.computer_due)return;
  const moves=selected?state.legal.filter(m=>m.startsWith(selected+s)):[];
  if(moves.length){await selectDestination(moves);return}
- selected=state.legal.some(m=>m.startsWith(s))?s:null;render();
+ const prior=selected;selected=state.legal.some(m=>m.startsWith(s))?s:null;if(selected&&selected!==prior)soundscapeStudio.select();render();
 }
 const gestures=window.SemanticInteraction.create({
  board,getContext:()=>({...moveContext(),allowed:window.SemanticInteraction.canMove(moveContext())}),
- onSelect:s=>{selected=s;inspected=s;located=null;render()},
+ onSelect:s=>{if(selected!==s)soundscapeStudio.select();selected=s;inspected=s;located=null;render()},
  onDrop:selectDestination,dragEnabled:()=>document.querySelector('#dragEnabled').checked,
  motionEnabled:()=>document.querySelector('#motion2d').checked
 });
@@ -379,7 +380,7 @@ document.querySelector('#mode').onclick=()=>applyPreset(semantic?'classic':'play
 
 async function presentMove(next){
  // The server has already committed the move. Animation is optional, never authoritative.
- state=next;selected=null;located=null;inspected=next.history.at(-1)?.uci.slice(2,4)||null;
+ const previous=state;state=next;selected=null;located=null;inspected=next.history.at(-1)?.uci.slice(2,4)||null;
  try{
   if(threeView&&!stage3d.hidden&&document.querySelector('#journeyMotion').checked){
    status.textContent=next.history.at(-1).actor.name+' is traveling…';
@@ -388,7 +389,7 @@ async function presentMove(next){
    await gestures.animate(next);
   }
  }catch(e){fallback3d('3D animation unavailable; 2D remains playable.')}
- finally{render()}
+ finally{render();soundscapeStudio.commit(previous,next)}
 }
 async function computerTurn(){
  if(state.computer_due){
@@ -652,6 +653,17 @@ const collectorStudio=collectionModel.attach({
   document.querySelector('#collectionStorage').textContent=saved?'Appearance preferences saved locally. No usage tracking.':'Browser storage unavailable; appearance applies to this page only.';
   if(state)render();else collectorStudio.render();
  }
+});
+let soundscapeStorage=null;try{soundscapeStorage=window.localStorage}catch{}
+const soundscapeStudio=window.SemanticSoundscape.attach({
+ enableButton:document.querySelector('#enableEffects'),muteButton:document.querySelector('#muteEffects'),
+ volumeInput:document.querySelector('#effectsVolume'),perspective:document.querySelector('#audioPerspective'),
+ preview:document.querySelector('#effectPreview'),previewButton:document.querySelector('#playEffect'),effectStatus:document.querySelector('#effectStatus'),
+ fileInput:document.querySelector('#soundtrackFile'),audio:document.querySelector('#localSoundtrack'),loop:document.querySelector('#soundtrackLoop'),
+ clearFile:document.querySelector('#clearSoundtrack'),musicStatus:document.querySelector('#musicStatus'),
+ slot:document.querySelector('#ownerTrackSlot'),title:document.querySelector('#ownerTrackTitle'),url:document.querySelector('#ownerTrackUrl'),
+ store:document.querySelector('#saveOwnerTrack'),remove:document.querySelector('#removeOwnerTrack'),link:document.querySelector('#ownerTrackLink'),
+ linkStatus:document.querySelector('#ownerTrackStatus'),getSnapshot:()=>reviewState||state,storage:soundscapeStorage,blocked:()=>listening
 });
 const soundtrackStudio=window.SemanticSoundtrack.attach({
  select:document.querySelector('#soundtrackLocation'),title:document.querySelector('#soundtrackFocus'),

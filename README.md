@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc5: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc6: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -108,3 +108,6 @@ Follow the latest arrival or browse a country in Soundtrack. Two verified musica
 
 ## v1.1-rc5 — Journey Classical
 Settings → Rules → Journey Classical · 60+30 → New game or Replay this layout, then Start clock. Separate 60-minute decision clock with 30-second increment and existing 5-minute travel budget. No pause or undo; briefing, music browsing, reload and server downtime count. Server enforces timeout on access; JSON v3 persists timing. Standard and untimed Journey remain available. See [JOURNEY_CLASSICAL.md](JOURNEY_CLASSICAL.md). Restart server after updating.
+
+## v1.1-rc6 — soundscape audition
+Soundtrack now includes explicit opt-in tactile effects, separate volume, shared/White/Black capture perspective, preview controls, local audio playback and browser-local Suno links by location. Original procedural cues are initial prototypes; no bundled soundtrack yet. See [AUDIO_DIRECTION.md](AUDIO_DIRECTION.md). Restart server after updating.

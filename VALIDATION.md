@@ -91,3 +91,5 @@ v1.1-rc3 adds G01 Journey tests for quote, acknowledgment, replay, review, undo,
 v1.1-rc4 adds soundtrack pure selection/link tests, authoritative context location replay tests, G08 external-link inspection, read-only location focus and cost marker checks, G10 Journey pointer selection/acknowledgment and 3D context markers after conventional conformance. Real playback, aesthetic effect and classical elapsed timing are not established.
 
 v1.1-rc5 adds deterministic clock ledger/start/increment/timeout/replay tests, fake-time session persistence and stale revision checks, HTTP timed start/commit/undo denial/review and browser clock start/commit/reload coverage. Physical timing, wall-clock adjustment and long-form balance remain acceptance items.
+
+v1.1-rc6 adds G03 soundscape syntax, G05 cue selection, validation, storage and fake Web Audio lifecycle, G08 real browser opt-in, preview, commit, mute, historical silence and owner link persistence. Tests inspect scheduled cues, not acoustic quality. Physical speakers/headphones and original recordings remain unverified.

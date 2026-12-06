@@ -54,3 +54,6 @@ Journey state derives conflict locations from the fixed policy and layout, not f
 
 ## v1.1-rc5 — timed policy boundary
 Game owns deterministic decision balances and record v3. Session refreshes a durable timeout on API access; ordinary reads leave revision unchanged. Server samples the clock at request admission, never accepts client elapsed time. Browser extrapolates samples and refreshes on a timer/visibility, never adjudicates. Existing untimed records and projection contract unchanged. See JOURNEY_CLASSICAL.md.
+
+## v1.1-rc6 — soundscape boundary
+Soundscape is local presentation only: explicit audio unlock, independent cue engine, committed move transition from the controller, local file object URLs, constrained Suno links in browser storage. No move authority, external playback API or audio data upload. Audio selection is independent of game records and rule policy.

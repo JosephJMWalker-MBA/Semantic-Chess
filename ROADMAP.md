@@ -100,3 +100,6 @@ External curated listening links, location browse/follow, persistent conflict in
 
 ## v1.1-rc5 — Journey Classical
 Separate server-authoritative 60+30 pilot, persisted turn anchor, elapsed ledger, timeout revision and client display. No pause or undo. Next: physical long-form playtest, travel balance and clock robustness before further costs or soundtrack expansion.
+
+## v1.1-rc6 — owner-directed audio
+Tactile procedural cue layer, audition/volume/perspective, local soundtrack file playback and owner Suno links. Next: owner listening and original soundtrack production, measured crossfades and sample-based refinement; character investment accounting remains planned.
