@@ -647,6 +647,16 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert(await page.locator('#reportPatterns svg line').count()>0);
   await page.locator('#reportClose').click();
   assert.deepEqual(await get(),patternsBefore);
+  await page.locator('#openArchive').click();await page.locator('#archiveSave').click();
+  await page.waitForFunction(()=>document.querySelector('#archiveStatus').textContent.includes('Current game saved'));
+  await page.locator('#openPatternMemory').click();
+  await page.locator('#patternMemory [data-memory-record]').first().waitFor();
+  assert.match(await page.locator('#patternMemory').textContent(),/included of/);
+  await page.locator('#patternMemory [data-memory-record]').first().click();
+  await page.locator('#reportBody').waitFor({state:'visible'});
+  assert(await page.locator('#reportPatterns svg').count()>0);
+  await page.locator('#reportClose').click();
+  assert.deepEqual(await get(),patternsBefore);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

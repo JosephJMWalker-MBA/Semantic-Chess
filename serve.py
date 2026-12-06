@@ -104,6 +104,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/api/report":
                 self.reply(200,session.report(data.get("revision"),data.get("archive_id")))
                 return
+            if self.path=="/api/pattern-memory":
+                if set(data)-{"revision","ids"}:raise ValueError("Unexpected memory fields")
+                self.reply(200,session.pattern_memory(data.get("revision"),data.get("ids")))
+                return
             if self.path=="/api/archive/save":
                 self.reply(200,session.archive_current(data.get("revision")))
                 return

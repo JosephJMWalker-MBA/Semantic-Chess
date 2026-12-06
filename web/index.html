@@ -274,7 +274,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <div class="quiz-head"><h2 id="archiveTitle">Game library</h2><button class="action" id="archiveClose" type="button">Close</button></div>
  <p>Save exact game snapshots, including flag layout and character histories. Games with moves are automatically archived before replacement.</p>
  <div class="archive-tools"><button class="action" id="archiveSave" type="button">Save current game</button><button class="action" id="archiveImport" type="button">Import game JSON</button><input type="file" id="archiveFile" accept=".json,application/json" hidden></div>
- <div id="archiveStatus" role="status"></div><div id="archiveList"></div>
+ <div id="archiveStatus" role="status"></div><div class="archive-tools"><button class="action" id="openPatternMemory" type="button">Explore pattern memory</button></div><section id="patternMemory" hidden aria-label="Pattern memory"></section><div id="archiveList"></div>
 </dialog>
 <dialog id="geographyDialog" aria-labelledby="quizTitle">
  <div class="quiz-head"><h2 id="quizTitle">Flag practice</h2><button class="action" type="button" id="quizClose">Close</button></div>
@@ -610,13 +610,15 @@ function renderAtlas(snapshot){
 atlas.onchange=()=>{if(!state)return;located=atlas.value||null;inspected=null;selected=null;roster.value='';render()};
 roster.onchange=()=>{if(!state)return;const p=(reviewState||state).roster.find(p=>p.id===roster.value);located=p?.square||null;inspected=null;selected=null;atlas.value='';render()};
 const archiveDialog=document.querySelector('#archiveDialog'), archiveStatus=document.querySelector('#archiveStatus'), archiveList=document.querySelector('#archiveList'), archiveFile=document.querySelector('#archiveFile');
-let archiveBusy=false;
+let archiveBusy=false,archiveData=null;
+const memoryPanel=document.querySelector('#patternMemory');
 function setArchiveBusy(value){
  archiveBusy=value;
- for(const id of ['archiveSave','archiveImport'])document.getElementById(id).disabled=value;
+ for(const id of ['archiveSave','archiveImport','openPatternMemory'])document.getElementById(id).disabled=value;
  for(const el of archiveList.querySelectorAll('button'))el.disabled=value;
 }
 function displayArchive(data){
+ archiveData=data;memoryPanel.hidden=true;memoryPanel.replaceChildren();
  window.SemanticPanels.renderArchive(archiveList,archiveStatus,data,{
   onResume:id=>restoreArchive('/api/archive/load',{id}),
   onReport:id=>{if(!archiveBusy){archiveDialog.close();openReport(id)}}
@@ -636,6 +638,15 @@ document.querySelector('#openArchive').onclick=async()=>{
  if(!state||busy||reviewState||archiveBusy)return;
  archiveDialog.showModal();setArchiveBusy(true);archiveStatus.textContent='Loading library…';
  try{await refreshArchive()}catch(e){archiveStatus.textContent=e.message}finally{setArchiveBusy(false)}
+};
+document.querySelector('#openPatternMemory').onclick=async()=>{
+ if(archiveBusy||busy||!archiveData)return;
+ setArchiveBusy(true);memoryPanel.hidden=false;memoryPanel.textContent='Analyzing selected saved records…';
+ const finished=archiveData.entries.filter(e=>e.result!=='*');
+ try{
+  const data=await request('/api/pattern-memory',{ids:finished.slice(0,10).map(e=>e.id)});
+  window.SemanticPanels.renderMemory(memoryPanel,data,finished.length,({record_id,ply,kind})=>{if(!archiveBusy){archiveDialog.close();openReport(record_id,{ply,kind})}});
+ }catch(e){memoryPanel.textContent=e.message}finally{setArchiveBusy(false)}
 };
 document.querySelector('#archiveClose').onclick=()=>{if(!archiveBusy)archiveDialog.close()};
 archiveDialog.addEventListener('cancel',e=>{if(archiveBusy)e.preventDefault()});
@@ -658,10 +669,10 @@ function displayReport(data){
  window.SemanticPanels.renderReport(reportElements,data);
  reportData=data;
 }
-async function openReport(archiveId=null){
+async function openReport(archiveId=null,focus=null){
  if(!state||busy||reviewState||reportDialog.open)return;
  const serial=++reportSerial;reportData=null;reportBody.hidden=true;reportStatus.textContent='Analyzing recorded moves…';reportDialog.showModal();
- try{const data=await request('/api/report',archiveId?{archive_id:archiveId}:{});if(serial===reportSerial&&reportDialog.open)displayReport(data)}
+ try{const data=await request('/api/report',archiveId?{archive_id:archiveId}:{});if(serial===reportSerial&&reportDialog.open){displayReport(data);if(focus)window.SemanticPanels.focusPattern(reportElements.patterns,focus)}}
  catch(e){if(serial===reportSerial&&reportDialog.open)reportStatus.textContent=e.message}
 }
 document.querySelector('#openReport').onclick=()=>openReport();
