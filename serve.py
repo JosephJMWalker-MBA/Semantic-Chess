@@ -71,14 +71,14 @@ class Handler(BaseHTTPRequestHandler):
                     if opponent=="stockfish" and not engine_path():
                         raise ValueError("Install Stockfish first (brew install stockfish)")
                     if data.get("same_layout") is True:
-                        return game.fresh_layout(opponent,data.get("difficulty","standard"),data.get("human_side","white"))
-                    return Game(seed=data.get("seed"),opponent=opponent,difficulty=data.get("difficulty","standard"),human_side=data.get("human_side","white"))
+                        return game.fresh_layout(opponent,data.get("difficulty","standard"),data.get("human_side","white"),data.get("mode","standard"))
+                    return Game(seed=data.get("seed"),opponent=opponent,difficulty=data.get("difficulty","standard"),human_side=data.get("human_side","white"),mode=data.get("mode","standard"))
                 if self.path=="/api/undo":
                     return game.undo()
                 if self.path=="/api/move":
                     if game.computer_due():
                         raise ValueError("It is the computer's turn")
-                    game.move(data["uci"])
+                    game.move(data["uci"],data.get("acknowledgments"))
                 elif self.path=="/api/computer":
                     if not game.computer_due():
                         raise ValueError("No computer move due")

@@ -76,7 +76,26 @@ def protocol():
     loser=next(payload for code,payload in results if code==409)
     assert state()==winner==loser["state"]
     assert len(winner["history"])==1
-    print("HTTP legality, origin, revision, read-only review/report, import rejection, archive round trip and competing writers passed")
+    # Journey mode is a separate portable ruleset with server-enforced acknowledgments.
+    journey=post("/api/reset",seed=42,mode="journey-v1")
+    record=call("/api/export/json")
+    old=next(s for s,v in record["layout"].items() if v=="ua")
+    record["layout"]["e4"],record["layout"][old]=record["layout"][old],record["layout"]["e4"]
+    journey=post("/api/import",record=record)
+    estimate=journey["journey"]["quotes"]["e2e4"]
+    assert estimate["total_seconds"]==19
+    call("/api/move",dict(revision=journey["revision"],uci="e2e4"),400)
+    assert state()==journey
+    landed=post("/api/move",uci="e2e4",acknowledgments=estimate["acknowledgments"])
+    assert landed["journey"]["remaining"]=={"white":281,"black":300}
+    assert post("/api/review",ply=0)["journey"]["remaining"]["white"]==300
+    assert post("/api/report")["journey"]["remaining"]["white"]==281
+    saved=call("/api/export/json");uid=post("/api/archive/save")["id"]
+    post("/api/reset",seed=42)
+    loaded=post("/api/archive/load",id=uid)
+    assert loaded["journey"]["remaining"]["white"]==281 and call("/api/export/json")==saved
+    assert post("/api/undo")["journey"]["remaining"]["white"]==300
+    print("HTTP legality, origin, revision, read-only review/report, import rejection, archive round trip, competing writers and Journey acknowledgment passed")
 
 def stockfish():
     for side in ("white","black"):

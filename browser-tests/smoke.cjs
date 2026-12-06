@@ -244,6 +244,28 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(promoted.history.at(-1).uci,'b7a8n');
   assert.equal(promoted.squares.find(s=>s.square==='a8').piece.id,'a2');
   assert.equal(promoted.squares.find(s=>s.square==='a8').piece.capability,'knight');
+  // Import an isolated Journey fixture with a guaranteed briefing destination.
+  const standardRecord=await (await page.request.get(base+'/api/export/json')).json();
+  const journeyRecord={...standardRecord,version:2,policy:'journey-v1',moves:[],acknowledgments:[]};
+  const oldUkraine=Object.keys(journeyRecord.layout).find(k=>journeyRecord.layout[k]==='ua');
+  [journeyRecord.layout.e4,journeyRecord.layout[oldUkraine]]=[journeyRecord.layout[oldUkraine],journeyRecord.layout.e4];
+  const journeyImport=await page.request.post(base+'/api/import',{data:{revision:(await get()).revision,record:journeyRecord}});
+  assert.equal(journeyImport.status(),200,await journeyImport.text());
+  await page.reload();await page.locator('#board .tile').first().waitFor();
+  assert.equal(await page.locator('#whiteBudget').textContent(),'5:00');
+  const journeyBefore=await get();
+  await page.locator('#board [data-square="e2"]').click();await page.locator('#board [data-square="e4"]').click();
+  await page.locator('#journeyDialog').waitFor({state:'visible'});
+  assert.match(await page.locator('#journeyQuote').textContent(),/19s/);
+  assert.match(await page.locator('#journeyBriefings').textContent(),/Ukraine/);
+  assert.deepEqual(await get(),journeyBefore);
+  await page.locator('#journeyCancel').click();assert.deepEqual(await get(),journeyBefore);
+  await page.locator('#board [data-square="e4"]').click();
+  await page.locator('#journeyConfirm').click();
+  await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='4:41');
+  assert.equal((await get()).history.at(-1).journey.total_seconds,19);
+  await page.locator('#firstPly').click();await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='5:00');
+  await page.locator('#livePly').click();await page.waitForFunction(()=>document.querySelector('#whiteBudget').textContent==='4:41');
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

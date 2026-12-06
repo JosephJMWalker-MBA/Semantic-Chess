@@ -52,7 +52,8 @@ function create({board,projectBoard,onChoose,onFocus,canClick}){
    if(!reviewing&&!snapshot.result&&!snapshot.computer_due&&movable.has(s.square))t.classList.add('movable');
    t.tabIndex=s.square===keyboardSquare?0:-1;
    const pieceDescription=s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':'';
-   t.title=s.square+(semantic&&layers.countries!=='none'?' · '+s.name:'')+pieceDescription;
+   const cost=selected&&snapshot.journey?Object.entries(snapshot.journey.quotes).find(([uci])=>uci.startsWith(selected+s.square))?.[1]:null;
+   t.title=s.square+(semantic&&(layers.countries!=='none'||snapshot.journey)?' · '+s.name:'')+pieceDescription+(cost?' · '+cost.total_seconds+'s journey'+(cost.context_seconds?' · briefing required':''):'');
    t.setAttribute('aria-label',s.square+' · '+s.name+pieceDescription);
    if(s.square===located)t.classList.add('located');
    const parity=(s.square.charCodeAt(0)-97+Number(s.square[1]))%2;

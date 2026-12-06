@@ -91,3 +91,6 @@ Subdued empty-square flags and optional miniature flagpoles in 2D/3D. Preserve f
 
 ## v1.1-rc2 — digital collector foundation
 Introduce the source-controlled appearance catalog, local default and per-character assignment, cross-renderer material integration and persistence/identity tests. Evaluate appearance physically; next explore richer geometry and explicit local opt-in preference observations. No remote data collection or manufacturing commitment.
+
+## v1.1-rc3 — Journey rules pilot
+Introduce opt-in time budget, distance costs, dated Ukraine/Russia briefing and revision-bound acknowledgment; preserve standard mode, legal replay and records. Next: measure playability, define elapsed-time policy separately, and explore capture opportunity costs, sourced conflict coverage and optional original travel audio. No current global conflict feed or learning claim.

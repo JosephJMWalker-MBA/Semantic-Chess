@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc2: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc3: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -99,3 +99,6 @@ Play now keeps every country visible: occupied flags at 36%, empty flags at 20% 
 
 ## v1.1-rc2 — Collector Studio
 Open Collections to select Heritage, Art Deco or Porcelain and optionally assign different appearances to individual named characters. Browser-local preferences are independent of chess records and location overlays; they persist through reloads and follow persistent identity through promotion. The first packs are material studies sharing familiar piece silhouettes. Restore Heritage clears assignments. No telemetry, purchasing or physical products. See [COLLECTOR_STUDIO.md](COLLECTOR_STUDIO.md). Restart the server after updating.
+
+## v1.1-rc3 — Journey pilot
+Settings → Rules → Journey pilot → New game (or Replay this layout). Two human players share the familiar chess rules but each has a 5:00 abstract travel budget, committed-move costs and a dated conflict acknowledgment pilot. Standard mode is unchanged. See [JOURNEY_MODE.md](JOURNEY_MODE.md). Restart server after updating. Journey JSON records require this version or later; PGN is lossy. No wall-clock countdown yet.

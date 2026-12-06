@@ -194,10 +194,17 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 .board .tile-flag.pole{inset:12% auto auto 8%;width:33%;height:25%;background-size:contain;background-repeat:no-repeat;background-position:left top;overflow:visible;z-index:1}
 .board .tile-flag.pole::before{content:'';position:absolute;left:-2px;top:-2px;width:2px;height:180%;background:linear-gradient(#f4e1b3,#8d7956);border-radius:2px}
 .board .tile-flag.pole::after{content:'';position:absolute;left:-5px;top:-4px;width:7px;height:7px;border-radius:50%;background:#d6bf8d}
+#journeyClock{border:1px solid #536372;border-radius:8px;padding:9px;margin-top:8px;color:#f5e9d0}
+.journey-balances{display:flex;gap:18px;margin:5px 0;font-variant-numeric:tabular-nums}
+#journeyClock small{display:block;color:#b8c0cb;font-size:12px}
+#journeyDialog{width:min(92vw,540px);max-height:85vh;overflow:auto;border:1px solid #bba26a;background:#202734;color:#f5e9d0;border-radius:12px;padding:18px}
+#journeyDialog::backdrop{background:#080b10bb}#journeyDialog a{color:#b8d7f0}
+#journeyBriefings article{border-top:1px solid #536372;margin:12px 0;padding:10px 0}
+#journeyBriefings h3{font-size:15px}#journeyWarning{color:#f4ca9b}
 </style><main>
 <header class="app-header"><div class="brand"><h1>Semantic Chess</h1><p>Same game. Different ontology.</p></div>
 <nav class="commandbar" aria-label="Game actions"><button class="action primary" id="newSetup">New game</button><button class="action" id="undo">Undo</button><button class="action" id="openArchive">Library</button><button class="action" id="openReport">Report</button><label>Board view <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><label>Layers <select id="layerPreset"><option value="play">Play</option><option value="learn">Learn</option><option value="research">Research</option><option value="classic">Classic</option><option value="custom">Custom</option></select></label></nav></header>
-<section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><div id="selectionHint" aria-live="polite">Select a character to see legal destinations.</div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead</button><button class="action" id="table3d" hidden>Tabletop</button><button class="action" id="zoomOut3d" aria-label="Zoom out" hidden>−</button><button class="action" id="zoomIn3d" aria-label="Zoom in" hidden>+</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div>
+<section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><div id="journeyClock" hidden><strong>Journey budget</strong><div class="journey-balances"><span>White <b id="whiteBudget"></b></span><span>Black <b id="blackBudget"></b></span></div><small id="journeyLast"></small><small>Abstract travel time · dated conflict pilot · no running clock yet</small></div><div id="selectionHint" aria-live="polite">Select a character to see legal destinations.</div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead</button><button class="action" id="table3d" hidden>Tabletop</button><button class="action" id="zoomOut3d" aria-label="Zoom out" hidden>−</button><button class="action" id="zoomIn3d" aria-label="Zoom in" hidden>+</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div></div>
 <aside class="sidebar"><nav class="sidebar-nav" aria-label="Board tools"><button type="button" data-panel="inspect" aria-pressed="true">Inspect</button><button type="button" data-panel="history" aria-pressed="false">History</button><button type="button" data-panel="atlas" aria-pressed="false">Atlas</button><button type="button" data-panel="learn" aria-pressed="false">Learn</button><button type="button" data-panel="voice" aria-pressed="false">Voice</button><button type="button" data-panel="settings" aria-pressed="false">Settings</button><button type="button" data-panel="collections" aria-pressed="false">Collections</button></nav>
 <div class="sidebar-panel" data-pane="inspect"><h2>Inspector</h2><div id="inspectorCard" aria-live="polite">Select a character or square to inspect.</div><h3>Latest journey</h3><div id="journeyCard" class="journey-card">No moves yet.</div><p>Country shields show the location currently occupied by a character. Names are available without crowding the board.</p><details id="layerDiagnostics"><summary>Layer diagnostics</summary><p>Read-only projection evidence. Projected does not guarantee visible artwork: hover rules, camera, occlusion and image loading remain renderer concerns.</p><label for="diagnosticSquare">Inspect square <select id="diagnosticSquare"><option value="">Follow inspector (e2 initially)</option></select></label><p id="diagnosticSummary" role="status"></p><div id="diagnosticRows"></div><button type="button" class="action" id="diagnosticExport" disabled>Export projection JSON</button></details></div>
 <div class="sidebar-panel" data-pane="history" hidden><h2>World history</h2><ol id="log"></ol><div class="game-tools"><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a></div></div>
@@ -205,8 +212,9 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <div class="sidebar-panel" data-pane="learn" hidden><h2>Flag practice</h2><p>Recognize countries independently of your chess game.</p><button class="action" id="flagPractice" type="button">Practice flags</button><p>Choose Learn layers to reveal names on hover.</p></div>
 <div class="sidebar-panel" data-pane="voice" hidden><h2>Voice control</h2><label><input type="checkbox" id="narrate"> Narrate computer moves</label><button class="action" id="listen">🎙 Listen</button><div id="heard" role="status"></div><form id="voiceform"><label for="command">Command preview (e.g. Eva to Japan)</label><input id="command" autocomplete="off"><button class="action" type="submit">Preview move</button></form><button class="action" id="confirm" disabled>Confirm move</button></div>
 <div class="sidebar-panel" data-pane="collections" hidden><h2>Collector Studio</h2><p>Equip artistic collections without changing the characters, their capabilities or the world.</p><label for="collectionDefault">Default collection <select id="collectionDefault"></select></label><p id="collectionDescription"></p><h3>Individual character</h3><label for="collectionCharacter">Character <select id="collectionCharacter"><option value="">Choose a character…</option></select></label><label for="collectionOverride">Appearance <select id="collectionOverride" disabled><option value="">Use default collection</option></select></label><p id="collectionStatus" role="status"></p><button class="action" id="collectionReset" type="button">Restore Heritage</button><p id="collectionStorage" role="status">Preferences stay in this browser. No usage tracking.</p><small>These are digital material studies, not purchased items or physical product promises. Appearance follows character identity, including in history review.</small></div>
-<div class="sidebar-panel" data-pane="settings" hidden><h2>Game setup</h2><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish</option></select></label><label>Play as <select id="humanSide"><option value="white">White</option><option value="black">Black</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="sameSeed">Replay this layout</button><div id="seed"></div><h3>Stacked overlays</h3><label>Square flags <select id="flagLayer"><option value="none">Off</option><option value="subdued">All · empty subdued</option><option value="occupied">Occupied only</option><option value="all">All squares</option></select></label><label>Location artwork <select id="locationStyle"><option value="plate">Full-square flag</option><option value="pole">Miniature flagpole</option></select></label><label><input type="checkbox" id="shieldLayer" checked> Country shields</label><label for="flagIntensity">Occupied flag intensity <output id="flagIntensityValue">36%</output><input id="flagIntensity" type="range" min="10" max="85" step="1" value="36"></label><label>Character names <select id="characterLayer"><option value="none">Hidden</option><option value="hover">Hover / selection</option><option value="always">Always visible</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label><label><input type="checkbox" id="coordinateLayer"> Coordinates</label><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><h3>Interaction</h3><label><input type="checkbox" id="dragEnabled" checked> Drag pieces in 2D</label><label><input type="checkbox" id="motion2d"> Animate journeys in 2D</label><label id="motionControl" hidden><input type="checkbox" id="journeyMotion" checked> Animate journeys in 3D</label><button class="action" id="mode">Traditional board</button><button class="action" id="resetLayers" type="button">Reset layers</button><p id="layerStorage" role="status">Display preferences stay in this browser.</p><small>Flag artwork by FlagCDN. Visual layers do not change chess rules.</small></div>
+<div class="sidebar-panel" data-pane="settings" hidden><h2>Game setup</h2><label>Rules <select id="gameMode"><option value="standard">Standard chess</option><option value="journey-v1">Journey pilot · time budget</option></select></label><p id="journeySetupNote" hidden>Two human players. 5:00 each, charged on committed travel. A dated Ukraine/Russia briefing pilot; not a global conflict map. Budget exhaustion loses the game.</p><label>Opponent <select id="opponent"><option value="human">Two players</option><option value="stockfish">Stockfish</option></select></label><label>Play as <select id="humanSide"><option value="white">White</option><option value="black">Black</option></select></label><label>Difficulty <select id="difficulty"><option value="casual">Casual</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label><button class="action" id="reset">New game / lottery</button><button class="action" id="sameSeed">Replay this layout</button><div id="seed"></div><h3>Stacked overlays</h3><label>Square flags <select id="flagLayer"><option value="none">Off</option><option value="subdued">All · empty subdued</option><option value="occupied">Occupied only</option><option value="all">All squares</option></select></label><label>Location artwork <select id="locationStyle"><option value="plate">Full-square flag</option><option value="pole">Miniature flagpole</option></select></label><label><input type="checkbox" id="shieldLayer" checked> Country shields</label><label for="flagIntensity">Occupied flag intensity <output id="flagIntensityValue">36%</output><input id="flagIntensity" type="range" min="10" max="85" step="1" value="36"></label><label>Character names <select id="characterLayer"><option value="none">Hidden</option><option value="hover">Hover / selection</option><option value="always">Always visible</option></select></label><label>Flag names <select id="labels"><option value="always">Always visible</option><option value="hover">Hover / focus</option><option value="none">Hidden</option></select></label><label><input type="checkbox" id="coordinateLayer"> Coordinates</label><label>Piece style <select id="pieceStyle"><option value="halo">Raised + halo</option><option value="flat">Raised only</option></select></label><h3>Interaction</h3><label><input type="checkbox" id="dragEnabled" checked> Drag pieces in 2D</label><label><input type="checkbox" id="motion2d"> Animate journeys in 2D</label><label id="motionControl" hidden><input type="checkbox" id="journeyMotion" checked> Animate journeys in 3D</label><button class="action" id="mode">Traditional board</button><button class="action" id="resetLayers" type="button">Reset layers</button><p id="layerStorage" role="status">Display preferences stay in this browser.</p><small>Flag artwork by FlagCDN. Visual layers do not change chess rules.</small></div>
 </aside></section></main>
+<dialog id="journeyDialog" aria-labelledby="journeyTitle"><h2 id="journeyTitle">Consider the journey</h2><p id="journeyQuote"></p><div id="journeyBriefings"></div><p id="journeyWarning" role="status"></p><button class="action" id="journeyConfirm" type="button">Commit journey</button><button class="action" id="journeyCancel" type="button">Cancel</button></dialog>
 <dialog id="promotionDialog" aria-labelledby="promotionTitle"><div class="quiz-head"><h2 id="promotionTitle">Self-actualization</h2></div><p id="promotionDetail"></p><div class="promotion-options">
 <button type="button" class="action" data-promote="q"><span aria-hidden="true">♛</span>Queen</button>
 <button type="button" class="action" data-promote="r"><span aria-hidden="true">♜</span>Rook</button>
@@ -255,7 +263,7 @@ let state, selected=null, busy=false, semantic=true, threeView=null, viewRequest
 const board=document.querySelector('#board'), status=document.querySelector('#status'), log=document.querySelector('#log');
 const layerModel=window.SemanticLayers;let preference=layerModel.normalize(null);try{preference=layerModel.load(window.localStorage)}catch{}let layers=preference.layers,inspected=null,lastPreset=preference.preset;semantic=lastPreset!=='classic';
 const voiceOffer=window.SemanticInteraction.createOfferSlot(),promotionOffer=window.SemanticInteraction.createOfferSlot();
-function moveContext(){return {snapshot:state,busy,reviewing:!!reviewState,modal:promotionDialog.open}}
+function moveContext(){return {snapshot:state,busy,reviewing:!!reviewState,modal:promotionDialog.open||document.querySelector('#journeyDialog').open}}
 const collectionModel=window.SemanticCollections;let collectionPreferences=collectionModel.normalize(null);
 try{collectionPreferences=collectionModel.load(window.localStorage)}catch{}
 const board2d=window.SemanticBoard2D.create({board,projectBoard:window.SemanticProjection.projectBoard,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>gestures.canClick()});
@@ -269,8 +277,14 @@ const request=window.SemanticTransport.create({
   state=snapshot;reviewState=null;selected=null;located=null;inspected=null;syncSettings();render();
  }
 });
-function syncSettings(){document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty;document.querySelector('#humanSide').value=state.human_side;updateSetup()}
-function updateSetup(){document.querySelector('#humanSide').disabled=document.querySelector('#opponent').value!=='stockfish';document.querySelector('#difficulty').disabled=document.querySelector('#opponent').value!=='stockfish'}
+function syncSettings(){document.querySelector('#gameMode').value=state.journey?.policy||'standard';document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty;document.querySelector('#humanSide').value=state.human_side;updateSetup()}
+function updateSetup(){
+ const journey=document.querySelector('#gameMode').value==='journey-v1',opponent=document.querySelector('#opponent');
+ if(journey)opponent.value='human';opponent.disabled=journey;
+ document.querySelector('#journeySetupNote').hidden=!journey;
+ document.querySelector('#humanSide').disabled=opponent.value!=='stockfish';document.querySelector('#difficulty').disabled=opponent.value!=='stockfish'
+}
+document.querySelector('#gameMode').onchange=updateSetup;
 document.querySelector('#opponent').onchange=updateSetup;
 function render(live=state){
 gestures.cancel();
@@ -281,7 +295,7 @@ document.querySelector('#reviewNote').hidden=!reviewState;
 const slider=document.querySelector('#reviewSlider'), ply=reviewState?reviewState.review_ply:live.history.length;
 slider.max=live.history.length;slider.value=ply;document.querySelector('#reviewPosition').textContent=ply+' / '+live.history.length;
 document.querySelector('#firstPly').disabled=ply===0;document.querySelector('#prevPly').disabled=ply===0;document.querySelector('#nextPly').disabled=ply===live.history.length;document.querySelector('#livePly').disabled=!reviewState;
-renderAtlas(stateView);renderInspector(stateView);renderJourney(stateView);collectorStudio.render(stateView);
+renderAtlas(stateView);renderInspector(stateView);renderJourney(stateView);collectorStudio.render(stateView);renderJourneyClock(stateView);
 const state=stateView;document.querySelector('#activeSettings').textContent=(state.opponent==='stockfish'?'Stockfish · '+state.difficulty+' · You: '+state.human_side:'Two players')+' · '+state.history.length+' plies · Autosaved';document.querySelector('#confirm').disabled=true;document.querySelector('#seed').textContent='Lottery seed: '+state.seed;document.querySelector('#retry').hidden=!live.computer_due||!!reviewState;status.textContent=(reviewState?'Review · ':'')+(state.result?'Game over: '+state.result+' · '+state.termination:state.turn+' to move'+(state.check?' · Check':''));
 board2d.render(state,{semantic,layers,collectionPreferences,reviewing:!!reviewState,flipped,selected,located,keyboardSquare,flat:document.querySelector('#pieceStyle').value==='flat',dragEnabled:document.querySelector('#dragEnabled').checked});
 window.SemanticHistory.render(log,live.history,{ply,semantic,reviewing:!!reviewState,onReview:goReview});
@@ -295,6 +309,7 @@ function updateSelectionHint(){
  const p=snapshot.squares.find(s=>s.square===selected)?.piece;
  const count=new Set(snapshot.legal.filter(m=>m.startsWith(selected||'--')).map(m=>m.slice(2,4))).size;
  el.textContent=p?(semantic?p.name:p.capability)+' · '+count+' legal destination'+(count===1?'':'s'):'Select a character to see legal destinations.';
+ if(p&&snapshot.journey){const costs=new Map();for(const [uci,q] of Object.entries(snapshot.journey.quotes))if(uci.startsWith(selected))costs.set(uci.slice(2,4),q.total_seconds+'s'+(q.context_seconds?' · briefing':''));if(costs.size)el.textContent+=' | '+[...costs].map(([sq,cost])=>sq+': '+cost).join(' · ')}
 }
 const promotionDialog=document.querySelector('#promotionDialog');
 function offerPromotion(moves){
@@ -317,7 +332,7 @@ async function selectDestination(moves){
  if(moves.length===1)await submitMove(moves[0]);
 }
 async function choose(s){
- if(!state||busy||promotionDialog.open)return;
+ if(!state||busy||promotionDialog.open||document.querySelector('#journeyDialog').open)return;
  inspected=s;located=null;renderInspector(reviewState||state);
  if(reviewState||state.result||state.computer_due)return;
  const moves=selected?state.legal.filter(m=>m.startsWith(selected+s)):[];
@@ -338,7 +353,7 @@ async function newGame(same=false){
  if(!state||busy||reviewState)return;
  if(state.history.length&&!window.confirm('Start a new game? Your current game will be archived automatically.'))return;
  busy=true;window.speechSynthesis?.cancel();try{
-  const options={opponent:document.querySelector('#opponent').value,difficulty:document.querySelector('#difficulty').value,human_side:document.querySelector('#humanSide').value};
+  const options={mode:document.querySelector('#gameMode').value,opponent:document.querySelector('#opponent').value,difficulty:document.querySelector('#difficulty').value,human_side:document.querySelector('#humanSide').value};
   if(same)options.same_layout=true;
   state=await request('/api/reset',options);located=null;selected=null;inspected=null;orientForSide();syncSettings();render();await computerTurn();
  }catch(e){status.textContent=e.message}finally{busy=false}
@@ -367,9 +382,43 @@ async function computerTurn(){
  await presentMove(await request('/api/computer',{}));narrateMove(state.history.at(-1));
  }
 }
-async function submitMove(move){
- if(!window.SemanticInteraction.canMove(moveContext())||!state.legal.includes(move))return;busy=true;
- try{await presentMove(await request('/api/move',{uci:move}));await computerTurn()}
+const journeyDialog=document.querySelector('#journeyDialog');
+let journeyPending=null;
+const budgetText=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+function renderJourneyClock(snapshot){
+ const journey=snapshot.journey,clock=document.querySelector('#journeyClock');clock.hidden=!journey;if(!journey)return;
+ document.querySelector('#whiteBudget').textContent=budgetText(journey.remaining.white);
+ document.querySelector('#blackBudget').textContent=budgetText(journey.remaining.black);
+ const last=snapshot.history.at(-1)?.journey;
+ document.querySelector('#journeyLast').textContent=last?'Last journey: '+last.total_seconds+'s ('+last.travel_seconds+' travel + '+last.context_seconds+' context)':'No journey costs incurred.';
+}
+function offerJourney(move){
+ const q=state.journey.quotes[move];if(!q)return;
+ const remaining=state.journey.remaining[state.turn];
+ journeyPending={revision:state.revision,move,acknowledgments:[...q.acknowledgments]};
+ document.querySelector('#journeyQuote').textContent=q.legs.map(l=>l.destination+' · '+l.country).join(' / ')+' — '+q.travel_seconds+'s travel + '+q.context_seconds+'s context = '+q.total_seconds+'s. After move: '+budgetText(Math.max(0,remaining-q.total_seconds))+'.';
+ document.querySelector('#journeyWarning').textContent=q.total_seconds>=remaining?'This move exhausts your budget and loses the Journey game, even if it gives checkmate.':'';
+ const host=document.querySelector('#journeyBriefings');host.replaceChildren();
+ for(const id of q.acknowledgments){
+  const b=state.journey.briefings[id],article=document.createElement('article'),title=document.createElement('h3'),body=document.createElement('p'),source=document.createElement('a');
+  title.textContent=b.title+' · '+b.as_of;body.textContent=b.text;source.href=b.source_url;source.textContent=b.source_title;source.target='_blank';source.rel='noopener noreferrer';
+  article.append(title,body,source);host.append(article);
+ }
+ document.querySelector('#journeyConfirm').textContent=q.acknowledgments.length?'Acknowledge and commit journey':'Commit journey';
+ journeyDialog.showModal();
+}
+document.querySelector('#journeyCancel').onclick=()=>{journeyPending=null;journeyDialog.close()};
+journeyDialog.addEventListener('cancel',()=>journeyPending=null);
+journeyDialog.addEventListener('close',()=>{if(!journeyDialog.open)journeyPending=null});
+document.querySelector('#journeyConfirm').onclick=()=>{
+ const p=journeyPending;journeyPending=null;journeyDialog.close();
+ if(p&&p.revision===state?.revision)submitMove(p.move,p.acknowledgments);
+};
+async function submitMove(move,acknowledgments=null){
+ if(!window.SemanticInteraction.canMove(moveContext())||!state.legal.includes(move))return;
+ if(state.journey&&acknowledgments===null){offerJourney(move);return}
+ busy=true;
+ try{await presentMove(await request('/api/move',{uci:move,...(acknowledgments===null?{}:{acknowledgments})}));await computerTurn()}
  catch(e){status.textContent=e.message}finally{busy=false}
 }
 document.querySelector('#retry').onclick=async()=>{if(busy||reviewState)return;busy=true;try{await computerTurn()}catch(e){status.textContent=e.message}finally{busy=false}};

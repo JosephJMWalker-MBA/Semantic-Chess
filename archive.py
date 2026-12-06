@@ -74,10 +74,11 @@ class Archive:
             self._metadata.move_to_end(uid)
             return dict(self._metadata[uid])
         game=Game.from_record(json.loads(data))
-        outcome=game.board.outcome()
+        result,_=game.result_info()
         summary=dict(id=uid,seed=game.seed,plies=len(game.history),
             opponent=game.opponent,human_side=game.human_side,difficulty=game.difficulty,
-            result=outcome.result() if outcome else "*")
+            result=result or "*")
+        if game.remaining is not None:summary["mode"]=game.mode
         self._metadata[uid]=summary
         if len(self._metadata)>MAX_METADATA_CACHE:
             self._metadata.popitem(last=False)

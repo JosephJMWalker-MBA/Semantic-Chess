@@ -45,3 +45,6 @@ Subdued is a new plate activation policy: all locations remain projected and emp
 
 ## v1.1-rc2 — collectible appearance boundary
 `collections.js` owns trusted immutable pack definitions, browser-local preference normalization and the studio controls. Renderers resolve appearance against persistent character ID plus current symbol/allegiance, independent of semantic location projection. 2D content keys include pack ID; 3D recreates a model when symbol or appearance changes and applies the same resolution during promotion. The scene inspection exposes detached material values for browser checks, not mutable objects. No new game authority or telemetry.
+
+## v1.1-rc3 — governed rule extension
+Journey is not a presentation layer. Server-side journey_rules.py freezes a pilot policy; Game quotes and charges committed moves, checks required acknowledgment IDs before mutation, derives balances by replay, and retains separate v2 records. Standard records remain v1. The client presents quotes, costs and sourced briefings; all input paths share confirmation. Budget outcome overrides conventional outcome at exhaustion. No live feed, client-supplied costs, wall-clock enforcement or Stockfish in Journey. See JOURNEY_MODE.md.

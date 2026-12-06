@@ -68,12 +68,12 @@ def build_report(game):
                       key=lambda p:(-p["moves"],-p["captures"],p["name"]))
         metric["most_traveled"]=[dict(name=p["name"],id=p["id"],journeys=p["moves"],captures=p["captures"])
             for p in ranked[:3]]
-    outcome=board.outcome()
-    return dict(version=1,record_sha256=sha256(canonical(game.record())).hexdigest(),
+    result,termination=game.result_info()
+    report=dict(version=1,record_sha256=sha256(canonical(game.record())).hexdigest(),
         seed=game.seed,opponent=game.opponent,human_side=game.human_side,
         difficulty=game.difficulty,plies=len(game.history),
-        result=outcome.result() if outcome else "*",
-        termination=outcome.termination.name.lower().replace("_"," ") if outcome else None,
+        result=result or "*",
+        termination=termination,
         sides=sides,material_timeline=timeline,promotions=promotions,
         definitions=dict(
           material="Pawn 1, knight/bishop 3, rook 5, queen 9, king excluded. Not a position evaluation.",
@@ -82,3 +82,5 @@ def build_report(game):
           minor_developed="Original knights and bishops moved at least once, maximum four per side.",
           checks="Moves resulting in check, including checkmate.",
           scope="Descriptive game activity, not a skill, learning, or intelligence score."))
+    if game.remaining is not None:report["journey"]=game.journey_state()
+    return report
