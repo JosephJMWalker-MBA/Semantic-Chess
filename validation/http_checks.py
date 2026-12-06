@@ -140,6 +140,7 @@ def protocol():
     assert post("/api/report",archive_id=uid)==report
     memory=post("/api/pattern-memory",ids=[uid,uid])
     assert memory["coverage"]["distinct"]==1 and memory["coverage"]["included"]==[]
+    assert memory["atlas"]["version"]==1 and len(memory["atlas"]["characters"])==32 and memory["atlas"]["links"]=={}
     assert memory["coverage"]["excluded"][0]["reason"]=="Unfinished record"
     call("/api/pattern-memory",dict(revision="stale",ids=[]),409)
     call("/api/pattern-memory",dict(revision=after["revision"],ids=["../bad"]),400)

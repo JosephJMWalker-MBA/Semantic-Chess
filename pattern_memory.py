@@ -3,13 +3,14 @@ from collections import defaultdict
 import chess
 from semantic import Game
 from pattern_observatory import observe
+from relationship_atlas import Atlas
 
 MAX_RECORDS=10
 MAX_PLIES_PER_RECORD=400
 MAX_TOTAL_PLIES=2000
 KINDS=("fork","pin","discovery","coordination")
 
-def identity_at_moments(game,moments):
+def identity_at_moments(game,moments,on_lifecycle=None):
     """Track original character IDs, not just square occupants or capabilities."""
     board=chess.Board()
     ids={sq:chess.square_name(sq) for sq in board.piece_map()}
@@ -17,6 +18,7 @@ def identity_at_moments(game,moments):
     by_ply={m["ply"]:m for m in moments}
     for ply,event in enumerate(game.history,1):
         move=chess.Move.from_uci(event["uci"])
+        if on_lifecycle is not None:on_lifecycle(ply,event,board,move,ids)
         src,dst=move.from_square,move.to_square
         actor=ids.pop(src)
         if board.is_en_passant(move):ids.pop(dst-8 if board.turn else dst+8)
@@ -37,6 +39,7 @@ def build_memory(archive,ids):
     selected=list(dict.fromkeys(ids))
     groups={kind:dict(kind=kind,occurrences=0,record_ids=set(),examples=[]) for kind in KINDS}
     relationships=defaultdict(lambda:dict(occurrences=0,record_ids=set(),examples=[]))
+    atlas=Atlas()
     coverage=dict(requested=len(ids),distinct=len(selected),included=[],excluded=[],plies=0,replayed_plies=0)
     for uid in selected:
         try:
@@ -54,7 +57,7 @@ def build_memory(archive,ids):
         coverage["included"].append(dict(id=uid,plies=len(moves),mode=game.mode,result=game.result_info()[0]))
         coverage["plies"]+=len(moves)
         observed=observe(game)
-        for moment,characters in identity_at_moments(game,observed["items"]):
+        for moment,characters in identity_at_moments(game,observed["items"],lambda ply,event,board,move,ids:atlas.lifecycle(uid,ply,event,board,move,ids)):
             for pattern_index,pattern in enumerate(moment["patterns"]):
                 kind=pattern["kind"]
                 evidence=dict(record_id=uid,ply=moment["ply"],side=moment["side"],san=moment["san"],kind=kind,pattern_index=pattern_index)
@@ -62,8 +65,9 @@ def build_memory(archive,ids):
                 group["occurrences"]+=1;group["record_ids"].add(uid)
                 if len(group["examples"])<3 and not any(e["record_id"]==uid for e in group["examples"]):
                     group["examples"].append(evidence)
-                for a,b in pattern["edges"]:
+                for edge_index,(a,b) in enumerate(pattern["edges"]):
                     source,target=characters[a],characters[b]
+                    atlas.pattern(kind,edge_index,source,target,evidence)
                     key=(kind,source["id"],source["capability"],target["id"],target["capability"])
                     rel=relationships[key]
                     rel.update(kind=kind,source=source,target=target)
@@ -76,7 +80,7 @@ def build_memory(archive,ids):
         return result
     recurring=[finish(g) for g in relationships.values() if len(g["record_ids"])>=2]
     recurring.sort(key=lambda g:(-g["records"],-g["occurrences"],g["kind"],g["source"]["id"],g["target"]["id"],g["source"]["capability"],g["target"]["capability"]))
-    return dict(version=1,coverage=coverage,patterns=[finish(groups[k]) for k in KINDS],
+    return dict(version=1,atlas=atlas.result(),coverage=coverage,patterns=[finish(groups[k]) for k in KINDS],
                 relationships=recurring[:50],relationship_total=len(recurring),
                 limits=dict(records=MAX_RECORDS,plies_per_record=MAX_PLIES_PER_RECORD,total_plies=MAX_TOTAL_PLIES,relationships=50),
                 reason="Counts describe selected distinct saved records, not unique real-world matches, player ability or improvement. Both sides and all selected rulesets are included.")

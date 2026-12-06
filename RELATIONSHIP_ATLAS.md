@@ -1,0 +1,9 @@
+# RC28 — Relationship Atlas
+
+Within Game Library → Explore pattern memory, select any of the 32 original character IDs. Explore one-off and recurring typed links, filter by kind/direction/record recurrence, and navigate to neighboring characters. The graph shows up to eight neighbors from the retained filtered links; glyphs represent initial capabilities, not current positions. Direction, observed capabilities, frequency and evidence are in the text list.
+
+Types: friendly protection, knight fork attack, discovered attack, pinning piece to restricted piece, restricted piece to king (not an attack), and recorded capture. Capture is not automatically a sacrifice. A separate transformation list records promotions by original pawn identity. Capture/promotion evidence includes the actual before/after board, including en passant capture square and promotion capture when applicable. Pattern evidence opens the exact archived report observation. Nothing loads or mutates the live game.
+
+Uses RC27's same admitted completed archive records, limits and integrity checks; no new endpoint, persistence, engine or telemetry. Atlas v1 is additive to memory v1. Per character, retain up to 40 typed links sorted by distinct record count then occurrence count; display exact full link totals and disclose the truncation. Two distinct-record evidence examples per link or promotion; only event snapshots referred to by retained evidence are serialized. Both sides and selected rulesets are included, distinct snapshots are not necessarily distinct real-world matches, and the atlas does not infer intention or quality.
+
+Tests: actual completed record captures, deduplication, typed pin edges, promotion/capture, en passant, retention limit, empty HTTP contract and browser filtering/graph/event review. Full CI and physical inspection required before release.
