@@ -8,9 +8,12 @@ from session import Session, StaleState
 from archive import MAX_RECORD_BYTES
 from opponent import computer_move, engine_path
 from score_analysis import ScoreWorker
+from community import Community,db_path
+import sqlite3
 
 ROOT=Path(__file__).parent
 session=None
+community=None
 score_worker=ScoreWorker()
 
 class Handler(BaseHTTPRequestHandler):
@@ -27,13 +30,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            if self.path.startswith("/api/"):session.refresh_clock()
+            if self.path.startswith("/api/") and not self.path.startswith("/api/community"):session.refresh_clock()
             self.get_resource()
         except (ValueError,KeyError,TypeError) as e:self.reply(400,{"error":str(e)})
-        except OSError:self.reply(500,{"error":"Could not access local game storage."})
+        except (OSError,sqlite3.Error):self.reply(500,{"error":"Could not access local storage."})
 
     def get_resource(self):
-        if self.path=="/api/state":
+        if self.path=="/api/community":
+            self.reply(200,community.public())
+        elif self.path.startswith("/api/community/audio/"):
+            recording=community.audio(self.path.rsplit("/",1)[1])
+            if recording is None:self.reply(404,{"error":"Recording not available"})
+            else:self.reply(200,recording[1],recording[0])
+        elif self.path=="/api/state":
             self.reply(200,session.state())
         elif self.path=="/api/archive":
             self.reply(200,session.archive.listing())
@@ -42,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200,data,"application/json; charset=utf-8","semantic-chess.json")
         elif self.path=="/api/export/pgn":
             self.reply(200,session.game.pgn().encode(),"application/x-chess-pgn","semantic-chess.pgn")
-        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js"):
+        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js"):
             name,kind=("index.html","text/html; charset=utf-8") if self.path=="/" else (self.path.rsplit("/",1)[1],"text/javascript; charset=utf-8")
             self.reply(200,(ROOT/"web"/name).read_bytes(),kind)
         else:
@@ -53,12 +62,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Origin") not in (None,f"http://127.0.0.1:{self.server.server_port}"):
                 raise ValueError("Invalid origin")
             n=int(self.headers.get("Content-Length","0"))
-            limit=MAX_RECORD_BYTES if self.path=='/api/import' else 1024
+            limit=MAX_RECORD_BYTES if self.path=='/api/import' else 8192 if self.path=="/api/community/submit" else 1024
             if not 0<n<=limit:
                 raise ValueError("Invalid body size")
             data=json.loads(self.rfile.read(n))
             if not isinstance(data,dict):
                 raise ValueError("Expected JSON object")
+            if self.path=="/api/community/submit":
+                self.reply(200,community.submit(data));return
             now=session.refresh_clock()
             if self.path=="/api/score":
                 session.require_revision(data.get("revision"))
@@ -114,11 +125,12 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(409,{"error":str(e),"state":session.state()})
         except (ValueError,KeyError,TypeError) as e:
             self.reply(400,{"error":str(e)})
-        except OSError:
+        except (OSError,sqlite3.Error):
             self.reply(500,{"error":"Could not access local game storage; previous live state retained."})
 
 if __name__=="__main__":
     session=Session(os.environ.get("SEMANTIC_SAVE_PATH") or ROOT/".semantic-chess"/"session.json")
+    community=Community(db_path(session.path))
     port=int(os.environ.get("SEMANTIC_PORT","8766"))
     with HTTPServer(("127.0.0.1",port),Handler) as server:
         print(f"Semantic Chess: http://127.0.0.1:{server.server_port}",flush=True)

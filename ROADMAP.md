@@ -112,3 +112,6 @@ Add distinct bounded procedural profiles for each pack, mixed contact/castling a
 
 ## v1.1-rc9 — position score director
 Local country/intensity variants, board heuristic and explicit Stockfish-assisted analysis with detached bounded worker. Next: listen to authored variations, evaluate dwell and phrase transitions, then character investment ledger. No game rules changed.
+
+## v1.1-rc10 — community and study foundation
+Composer, creative request and track proposal queue, explicit owner moderation, approved local audio, favorites/shuffle and story recap. Next: integrated adaptive approved mixes, compact audio controls and per-event toggles; sourced ticker and opening trainer, then authored middlegame/endgame cases. Production community authentication and public distribution admission remain separate.

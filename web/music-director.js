@@ -155,7 +155,7 @@ function attach({slot,moodSlot,mode,moodStatus,file,assign,remove,follow,volume,
  follow.onchange=choose;volume.oninput=()=>mixer.setVolume(Number(volume.value)/100);
  start.onclick=()=>{choose();void mixer.start()};stop.onclick=mixer.stop;
  mixer.setVolume(Number(volume.value)/100);list();
- return Object.freeze({observe,duck:mixer.setDuck,inspect:()=>({...mixer.inspect(),mood,mode:mode.value,source})});
+ return Object.freeze({observe,stop:mixer.stop,duck:mixer.setDuck,inspect:()=>({...mixer.inspect(),mood,mode:mode.value,source})});
 }
 const api=Object.freeze({destination,resolve,assignment,boardMood,admissible,create,attach,FADE_MS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticMusicDirector=api;

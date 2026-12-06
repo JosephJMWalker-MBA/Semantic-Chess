@@ -99,3 +99,5 @@ v1.1-rc7 adds mixer routing, catalog bounds, deterministic transition/duck/relea
 v1.1-rc8 extends G05 with bounded/distinct profiles, mixed contact and persistent-identity event resolution, and G08 with independent audition, per-character arrival, actual mixed-material capture, victim perspective and neutral fallback. Acoustic quality is not established by oscillator scheduling tests; evaluate on physical speakers/headphones.
 
 v1.1-rc9 adds G01 mood classification and bounded detached worker tests, G05 music variant resolution and visible-board heuristic, G07 real Stockfish score admission/nonmutation and G08 local intensity assignment. Physical music quality, engine signal usefulness and balanced game experience remain unverified.
+
+v1.1-rc10 adds local catalog persistence, approval/withdrawal/denial tests, HTTP pending isolation and nonmutation, JS composer/playlist/story tests and browser submission/story checks. Actual rights, listening quality, production authentication and full public community deployment are not established.

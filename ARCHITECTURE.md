@@ -66,3 +66,6 @@ Soundscape maps the current collection assignment for the event's actor, capture
 
 ## v1.1-rc9 — optional score analysis boundary
 ScoreWorker runs at most one detached board analysis in a worker, with revision-bound coarse result only. Serial HTTP handler remains the sole game mutation authority. Browser opts in explicitly, discards stale score requests, and resolves local music variants independently of game state. Default geography mode issues no score requests. No save changes.
+
+## v1.1-rc10 — community authority boundary
+Independent SQLite catalog, HTTP submit/read approved only, owner terminal moderation with explicit rights/listening attestations and local recording digest. No HTTP approval or pending listing. Playlist and position-responsive mixer are mutually exclusive. Story is pure presentation derived from displayed history. Game record and rules unchanged.

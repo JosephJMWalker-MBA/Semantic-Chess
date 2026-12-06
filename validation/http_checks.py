@@ -26,6 +26,15 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
+    submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)
+    call('/api/community/submit',dict(submission,status='approved'),400)
+    call('/api/community/submit',submission,400,origin='https://invalid.example')
+    pending=call('/api/community/submit',submission);assert pending['status']=='pending'
+    assert call('/api/community')==catalog
+    call('/api/community/audio/'+pending['id'],expect=404)
+    call('/api/community/approve',dict(id=pending['id']),404)
+    assert state()==start
     call("/api/move",dict(revision=start["revision"],uci="e2e5"),400)
     call("/api/move",dict(revision=start["revision"],uci="e2e4"),400,origin="https://invalid.example")
     call("/api/move",dict(uci="e2e4"),409)

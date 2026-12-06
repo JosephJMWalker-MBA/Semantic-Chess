@@ -32,3 +32,6 @@ Original procedural timbre profiles scale the RC7 reference's pitch, damping, am
 
 ## RC9 position-responsive score
 See POSITION_SCORE.md for mood routing, explicit analysis assistance, bounded Stockfish worker and composition brief. Geography-only remains default. The initial bands and thresholds are experiments; actual listening and player agreement remain required.
+
+## RC10 community listening
+Approved local recordings may be played as ordered/shuffled or favorites-only playlists after explicit owner review. This does not yet feed adaptive score assignment automatically. See COMMUNITY_STUDIO.md. The local mixer remains separate; both cannot play at once.
