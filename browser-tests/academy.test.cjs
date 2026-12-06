@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {order,coordinates,cleanProgress,chooseStudy,pawnGeometry}=require('../web/academy.js');
+const {order,coordinates,cleanProgress,chooseStudy,pawnGeometry,PATHWAYS,pathStudies,pathProgress,recommendStudy,modeFor}=require('../web/academy.js');
 test('both board orientations are complete and arrows map to their squares',()=>{
  for(const side of ['white','black']){
   const squares=order(side);assert.equal(new Set(squares).size,64);
@@ -46,3 +46,26 @@ test('conversion course selects dedicated studies',()=>{const studies=[{id:'a',c
 test('endgame course remains isolated',()=>{const studies=[{id:'a',course:'conversion'},{id:'b',course:'endgame'}];assert.equal(chooseStudy(studies,{},new Set(),'endgame').id,'b')});
 
 test('coordination course is independent',()=>{assert.equal(chooseStudy([{id:'a',course:'endgame'},{id:'b',course:'coordination'}],{},new Set(),'coordination').id,'b')});
+
+test('pathways cover each course once, not each practice mode',()=>{
+ const courses=PATHWAYS.flatMap(p=>p.courses);
+ assert.equal(courses.length,11);assert.equal(new Set(courses).size,11);
+ assert.equal(modeFor('tactics'),'guided');assert.equal(modeFor('endgame'),'endgame');
+ const studies=courses.map(course=>({id:course,course}));
+ assert.equal(PATHWAYS.flatMap(p=>pathStudies(studies,p.id)).length,studies.length);
+ assert.equal(recommendStudy(studies,{},'invalid'),null);
+});
+test('path recommendations cross courses and distinguish completion from unassisted',()=>{
+ const studies=[{id:'s',course:'structure'},{id:'o1',course:'opening'},{id:'o2',course:'opening'},{id:'d',course:'decision'}];
+ const p={o1:{completed:2,firstTry:0}};
+ assert.deepEqual(pathProgress(studies,p,'position'),{total:3,completed:1,unassisted:0});
+ assert.equal(recommendStudy(studies,p,'position').study.id,'o2');
+ assert.equal(recommendStudy(studies,p,'position','o2').study.id,'s');
+ p.o2={completed:1,firstTry:1};p.s={completed:1,firstTry:1};
+ assert.equal(recommendStudy(studies,p,'position').reason,'revisit');
+ assert.equal(recommendStudy(studies,p,'position').study.id,'o1');
+ p.o1.firstTry=1;
+ assert.equal(recommendStudy(studies,p,'position').reason,'review');
+ assert.equal(recommendStudy(studies,p,'position').study.id,'o1');
+ assert.equal(recommendStudy(studies,p,'position','o1').study.id,'o2');
+});

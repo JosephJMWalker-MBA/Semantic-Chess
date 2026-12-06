@@ -20,6 +20,35 @@ function cleanProgress(raw,ids){
  return out;
 }
 function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':mode==='conversion'?'conversion':mode==='endgame'?'endgame':mode==='coordination'?'coordination':'tactics'}
+const PATHWAYS=Object.freeze([
+ Object.freeze({id:'foundations',title:'Tactical foundations',description:'Recognize recurring motifs and calculate every defense.',courses:Object.freeze(['tactics','calculation'])}),
+ Object.freeze({id:'position',title:'Opening to strategy',description:'Connect move orders, pawn structures and positional improvement.',courses:Object.freeze(['opening','structure','strategy'])}),
+ Object.freeze({id:'stewardship',title:'Stewardship and judgment',description:'Preserve relationships, choose priorities and account for expenditure.',courses:Object.freeze(['decision','priority','investment'])}),
+ Object.freeze({id:'resolution',title:'Resolution',description:'Convert advantages, promote appropriately and coordinate mating techniques.',courses:Object.freeze(['conversion','endgame','coordination'])})
+]);
+function pathStudies(lessons,id){
+ const path=PATHWAYS.find(p=>p.id===id);
+ return path?path.courses.flatMap(course=>lessons.filter(x=>x.course===course)):[];
+}
+function pathProgress(lessons,progress,id){
+ const studies=pathStudies(lessons,id);
+ return {total:studies.length,completed:studies.filter(x=>progress[x.id]?.completed>0).length,
+  unassisted:studies.filter(x=>progress[x.id]?.firstTry>0).length};
+}
+function recommendStudy(lessons,progress,id,current=null){
+ const studies=pathStudies(lessons,id);
+ if(!studies.length)return null;
+ const unseen=studies.filter(x=>!progress[x.id]),assisted=studies.filter(x=>progress[x.id]&&!progress[x.id].firstTry);
+ let pool=unseen.length?unseen:assisted.length?assisted:studies;
+ const alternatives=pool.filter(x=>x.id!==current);
+ if(alternatives.length)pool=alternatives;
+ if(!unseen.length&&!assisted.length)pool=[...pool].sort((a,b)=>{
+  const x=progress[a.id],y=progress[b.id];
+  return x.firstTry/x.completed-y.firstTry/y.completed||x.completed-y.completed;
+ });
+ return {study:pool[0],reason:unseen.length?'unseen':assisted.length?'revisit':'review'};
+}
+function modeFor(course){return course==='tactics'?'guided':course}
 function pawnGeometry(pieces){
  const pawns=Object.entries(pieces).filter(([,p])=>p==='P'||p==='p');
  const chains=[],isolated=[],files=[];
@@ -52,10 +81,11 @@ function chooseStudy(lessons,progress,used,mode,rng=Math.random){
 }
 function attach({dialog,canOpen}){
  const q=id=>dialog.querySelector('#'+id),board=q('academyBoard'),overlay=q('academyArrows'),doc=dialog.ownerDocument;
- let lessons=[],lesson=null,selected=null,finished=false,pending=false,token=0,assisted=false,attempts=0,solved=0,used=new Set(),mode='guided',progress=Object.create(null),rawProgress={},step=0,position=null,clue='',trapView=false,displayPieces=null,displayArrows=[],branchNext=null,promotionMove=null;
+ let lessons=[],lesson=null,selected=null,finished=false,pending=false,token=0,assisted=false,attempts=0,solved=0,used=new Set(),mode='guided',progress=Object.create(null),rawProgress={},step=0,position=null,clue='',trapView=false,displayPieces=null,displayArrows=[],branchNext=null,promotionMove=null,pathId='';
  try{rawProgress=JSON.parse(root.localStorage.getItem(storageKey)||'{}')}catch{}
  function svg(tag,attrs){const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node}
  function render(pieces,arrows=[]){
+  const focused=board.contains(doc.activeElement)?doc.activeElement.dataset.square:null;
   displayPieces=pieces;displayArrows=arrows;board.replaceChildren();overlay.replaceChildren();
   for(const square of order(lesson.side)){
    const p=pieces[square],button=doc.createElement('button'),[x,y]=coordinates(square,lesson.side);
@@ -64,6 +94,7 @@ function attach({dialog,canOpen}){
    if(p)button.dataset.side=p===p.toUpperCase()?'white':'black';
    button.disabled=finished||pending||!!branchNext||trapView||!!promotionMove||(mode==='priority'&&!q('academyPriority').value);button.onclick=()=>choose(square);board.append(button);
   }
+  if(focused){const target=board.querySelector('[data-square="'+focused+'"]');if(target&&!target.disabled)target.focus({preventScroll:true})}
   if(mode==='structure'&&q('academyGeometry').value!=='off'){
    const g=pawnGeometry(pieces),kind=q('academyGeometry').value;
    if(kind==='files'){
@@ -146,7 +177,29 @@ function attach({dialog,canOpen}){
    container.append(line);
   }
  }
- function updateTotals(){q('academyTotals').textContent=solved+' first-try, unassisted solutions / '+attempts+' completed studies · this session';const values=Object.values(progress);q('academyLifetime').textContent=values.length+' / '+lessons.length+' distinct studies completed · '+values.reduce((n,p)=>n+p.firstTry,0)+' first-try unassisted completions across visits';}
+ function drawPathways(){
+  const panel=q('academyPathways');panel.replaceChildren();
+  for(const path of PATHWAYS){
+   const p=pathProgress(lessons,progress,path.id),row=doc.createElement('div');row.className='academy-path';row.dataset.path=path.id;
+   const button=doc.createElement('button');button.type='button';button.className='action';button.textContent=path.title;button.setAttribute('aria-pressed',String(pathId===path.id));button.disabled=!p.total;
+   button.onclick=()=>{pathId=path.id;q('academyPath').value=pathId;nextPath(null);q('academyPathOverview').open=false};
+   const detail=doc.createElement('small');detail.textContent=path.description+' '+p.completed+'/'+p.total+' completed · '+p.unassisted+' with first-try unassisted completion.';
+   const meter=doc.createElement('progress');meter.max=p.total||1;meter.value=p.completed;meter.setAttribute('aria-label',path.title+' completed studies');
+   row.append(button,detail,meter);panel.append(row);
+  }
+  const active=PATHWAYS.find(p=>p.id===pathId);
+  q('academyPathStatus').textContent=active?active.title+' · '+pathProgress(lessons,progress,pathId).completed+'/'+pathProgress(lessons,progress,pathId).total+' completed':'Free practice · choose any mode.';
+  const rec=active?recommendStudy(lessons,progress,pathId,lesson?.id):null;
+  q('academyNext').textContent=active?'Next in pathway':'Next study';
+  q('academyRecommendation').textContent=rec?({unseen:'Next: an unvisited study',revisit:'Next: revisit a study without first-try unassisted completion',review:'Next: review a previously completed study'})[rec.reason]+' · '+rec.study.title:'';
+ }
+ function nextPath(current){
+  const rec=recommendStudy(lessons,progress,pathId,current);
+  if(!rec)return;
+  mode=modeFor(rec.study.course);q('academyMode').value=mode;options();
+  q('academyLesson').value=rec.study.id;load(rec.study.id);
+ }
+ function updateTotals(){q('academyTotals').textContent=solved+' first-try, unassisted solutions / '+attempts+' completed studies · this session';const values=Object.values(progress);q('academyLifetime').textContent=values.length+' / '+lessons.length+' distinct studies completed · '+values.reduce((n,p)=>n+p.firstTry,0)+' first-try unassisted completions across visits';drawPathways();}
  function record(id,first){const p=progress[id]||{completed:0,firstTry:0};if(p.completed<1000000){p.completed++;if(first)p.firstTry++;progress[id]=p}try{root.localStorage.setItem(storageKey,JSON.stringify(progress));q('academyStorage').textContent='Progress saved in this browser.'}catch{q('academyStorage').textContent='Storage unavailable; progress stays in this tab.'}}
  function load(id){
   lesson=lessons.find(x=>x.id===id);if(!lesson)return;
@@ -177,6 +230,7 @@ function attach({dialog,canOpen}){
   q('academyStep').textContent='Decision 1 / '+lesson.step_count;render(position);updateTotals();
  }
  function next(){
+  if(pathId){nextPath(lesson?.id);return}
   const course=courseFor(mode);
   if(!lessons.some(x=>x.course===course&&!used.has(x.id)))used.clear();
   const candidate=chooseStudy(lessons,progress,used,mode);
@@ -252,23 +306,25 @@ function attach({dialog,canOpen}){
   select.replaceChildren();for(const x of lessons.filter(x=>x.course===course))select.add(new Option(x.title+' · '+x.side,x.id));
   select.disabled=mode==='mixed';q('academyLessonLabel').hidden=mode==='mixed';
  }
- q('academyMode').onchange=()=>{mode=q('academyMode').value;used.clear();options();next()};
+ q('academyMode').onchange=()=>{pathId='';q('academyPath').value='';mode=q('academyMode').value;used.clear();options();next()};
+ q('academyPath').onchange=()=>{pathId=q('academyPath').value;used.clear();if(pathId)nextPath(null);else drawPathways()};
  q('academyResetProgress').onclick=()=>{if(!root.confirm('Clear all local Academy practice progress?'))return;progress=Object.create(null);rawProgress={};try{root.localStorage.removeItem(storageKey)}catch{};updateTotals()};
  q('academyClose').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{token++;pending=false});
  return {async open(){
   if(!canOpen()||dialog.open)return;
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
-  for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson'])q(id).disabled=true;
+  for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson','academyPath'])q(id).disabled=true;
+  q('academyPathways').replaceChildren();q('academyPathStatus').textContent='Loading curriculum…';q('academyRecommendation').textContent='';
   q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyConversion').hidden=true;q('academyConversion').replaceChildren();q('academyCoordination').hidden=true;q('academyCoordination').replaceChildren();q('academyEndgame').hidden=true;q('academyEndgame').textContent='';promotionMove=null;q('academyPromotion').hidden=true;q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
   const current=++token;
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;
-   lessons=result;progress=cleanProgress({...rawProgress,...progress},lessons.map(x=>x.id));rawProgress={};q('academyMode').disabled=false;options();
+   lessons=result;progress=cleanProgress({...rawProgress,...progress},lessons.map(x=>x.id));rawProgress={};q('academyMode').disabled=false;q('academyPath').disabled=false;q('academyPath').value=pathId;options();
    next();
   }catch(e){if(token===current)q('academyFeedback').textContent=e.message}
  }};
 }
-const api=Object.freeze({order,coordinates,cleanProgress,chooseStudy,pawnGeometry,courseFor,attach});
+const api=Object.freeze({order,coordinates,cleanProgress,chooseStudy,pawnGeometry,courseFor,PATHWAYS,pathStudies,pathProgress,recommendStudy,modeFor,attach});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticAcademy=api;
 })(typeof window!=='undefined'?window:globalThis);

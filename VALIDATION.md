@@ -131,3 +131,5 @@ RC21 builds on RC20 full pass. Unit tests independently enumerate legal mating m
 RC22 builds on RC21 full pass. Tests cover opposition, both colors of the escort, exact reply, all legal promotion outcomes, cancellation and failed-attempt retention in browser, HTTP isolation. Full validation pending.
 
 RC23 builds on RC22 full pass. Tests validate complementary mate positions, role evidence, complete legal defenses, all final candidates, step bounds, browser completion and live isolation. Full validation pending.
+
+RC24 builds on RC23 full pass. JS tests check partition, tier ordering, current-study avoidance and progress semantics. Browser smoke checks four pathways, cross-course continuation, free practice and mixed-mode concealment; existing live-state equality checks retained. Full validation pending.

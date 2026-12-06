@@ -154,3 +154,6 @@ Direct opposition, mirrored pawn escort, rook underpromotion and explicit Academ
 
 ## RC23 — coordination
 Three named mating studies, verified two-defense ladder and role evidence. Next: consolidate course navigation and deepen multi-move training.
+
+## RC24 — curriculum navigation
+Four pathways, grouped modes, next-study recommendation and separate completion/unassisted coverage. No new studies or live changes. Next: post-game study recommendations and deeper repertoire-linked exercises.

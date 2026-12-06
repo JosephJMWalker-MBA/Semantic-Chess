@@ -98,3 +98,5 @@ RC21 conversion_lab.py evaluates legal moves on detached study boards; mating go
 RC22 endgame_lab.py defines bounded geometric/promotion objectives on detached boards. Sequence replay validates the sole legal reply at admission; promotion picker sends explicit UCI suffix. No game record or live changes.
 
 RC23 coordination_lab.py evaluates detached boards with explicit technique constraints and final-position geometric evidence. The existing branch traversal renders both ladder defenses; no live authority or game-record mutation.
+
+RC24 is a browser-only curriculum organization layer over the existing Academy catalog and stable local progress IDs. Pure pathway/progress/recommendation helpers have no authority over chess, grading or game records. Direct free practice remains available.
