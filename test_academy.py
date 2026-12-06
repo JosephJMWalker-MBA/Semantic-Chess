@@ -4,12 +4,15 @@ from academy import CATALOG,catalog,attempt
 
 class AcademyTests(unittest.TestCase):
     def test_valid_motifs_both_colors(self):
-        self.assertEqual(len(CATALOG),30)
+        self.assertEqual(len(CATALOG),36)
         for uid,x in CATALOG.items():
             with self.subTest(uid=uid):
                 b=chess.Board(x["fen"]);m=chess.Move.from_uci(x["solution"])
                 self.assertTrue(b.is_valid());self.assertIn(m,b.legal_moves)
                 turn=b.turn;b.push(m);motif=x["motif"]
+                if "steps" in x:
+                    self.assertGreater(len(x["steps"]),1)
+                    continue
                 if x['course']=='opening':
                     self.assertFalse(b.is_checkmate())
                     self.assertTrue(x['prefix_san'])
@@ -46,3 +49,24 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(attempt("opening-italian","f1b5")["status"],"retry")
         self.assertEqual(attempt("opening-ruy-lopez","f1b5")["san"],"Bb5")
         self.assertEqual(attempt("opening-sicilian","c7c5")["san"],"c5")
+
+    def test_sequences_and_trap(self):
+        for uid,x in CATALOG.items():
+            if "steps" not in x:continue
+            b=chess.Board(x["fen"])
+            for i,(move,reply,_,_) in enumerate(x["steps"]):
+                with self.subTest(uid=uid,step=i):
+                    answer=attempt(uid,move,step=i)
+                    b.push_uci(move)
+                    if reply:b.push_uci(reply)
+                    self.assertEqual(answer["pieces"],{chess.square_name(s):p.symbol() for s,p in b.piece_map().items()})
+                    self.assertEqual(answer["status"],"continue" if i<len(x["steps"])-1 else "solved")
+                    self.assertEqual(attempt(uid,reveal=True,step=i)["pieces"],answer["pieces"])
+        mate="sequence-backrank-deflection"
+        self.assertEqual(attempt(mate,"e7e8")["reply_san"],"Rxe8")
+        self.assertTrue(attempt(mate,"e1e8",step=1)["checkmate"])
+        trap=attempt("sequence-scholars-defense","g8f6")
+        self.assertEqual(trap["status"],"trap");self.assertTrue(trap["checkmate"])
+        self.assertEqual(trap["line"],["Nf6","Qxf7#"])
+        for step in (-1,2,True,"0"):
+            with self.assertRaises(ValueError):attempt(mate,reveal=True,step=step)

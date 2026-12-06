@@ -74,3 +74,5 @@ Independent SQLite catalog, HTTP submit/read approved only, owner terminal moder
 academy.py owns authored FENs and intended solutions, with read-only catalog/attempt endpoints independent of live session. academy.js renders isolated glyph board, solution arrows and ephemeral practice counts. No fabricated semantic identities, game mutations or engine advice.
 
 RC12 Academy distinguishes tactics and opening courses; opening positions derive from legal prefix replay; stable IDs and local normalized progress remain independent of live game records. Mixed recognition hides the answer-bearing selector.
+
+RC13 Academy sequences replay authored prior steps server-side from the isolated study FEN. The UI holds current practice step, never modifies the live game, and shows a temporary refutation board for the explicit trap. Named opening branches have scripted replies, not arbitrary analysis or a full repertoire graph.

@@ -28,7 +28,7 @@ LESSONS=[
   "Deliver checkmate in one move.",
   "The king's own pawns restrict its escape; use the open file.",
   "The rook controls the back rank. The king's own pawns prevent escape, and no defender can capture or interpose.",
-  [("e8","g8"),("f7","f8"),("h7","h8")]),
+  [("e8","g8")]),
  ("smothered","Smothered mate","6rk/6pp/3N4/8/8/8/8/K7 w - - 0 1","d6f7",
   "Deliver checkmate in one move.",
   "A knight can check without requiring an open line.",
@@ -44,8 +44,8 @@ VARIANTS=[
   "Pin the knight to its king.","A rook can establish an absolute pin on an open file.","The rook pins the knight to the king on the e-file.",[("e4","e6"),("e6","e8")]),
  ("skewer","Skewer · protected rook","3r4/8/3k5/8/R7/8/8/K5B1 w - - 0 1","a4d4",
   "Check the king and expose the rook behind it.","Find the protected checking square on the d-file.","The rook checks along the d-file; the bishop protects the attacking rook.",[("d4","d6"),("d6","d8")]),
- ("discovery","Discovered attack · edge file","q4k2/8/8/8/8/B7/7K/R7 w - - 0 1","a3d6",
-  "Uncover an attack on the queen while checking the king.","Move the bishop off the a-file with check.","The bishop checks the king and opens the rook's line to the queen.",[("d6","f8"),("a1","a8")]),
+ ("discovery","Discovered attack · edge file","q7/8/8/8/8/B7/5k1K/R7 w - - 0 1","a3c5",
+  "Uncover an attack on the queen while checking the king.","Move the bishop off the a-file with check.","The bishop checks the king and opens the rook's line to the queen.",[("c5","f2"),("a1","a8")]),
  ("back-rank","Back-rank mate · queenside","1k6/ppp5/8/8/8/8/8/3R3K w - - 0 1","d1d8",
   "Mate in one.","Notice how the pawns restrict the king.","The rook controls the back rank while the king's pawns block escape.",[("d8","b8")]),
  ("smothered","Smothered mate · opposite corner","kr6/pp6/4N3/8/8/8/8/7K w - - 0 1","e6c7",
@@ -65,6 +65,40 @@ OPENINGS=[
   "Play the characteristic Caro-Kann reply.","Use the c-pawn to support a later d5.","c6 prepares d5 and leaves the light-squared bishop's diagonal open.",[("c6","d5")]),
  ("queens-gambit","Queen's Gambit · challenge d5",["d2d4","d7d5"],"c2c4",
   "Play the characteristic Queen's Gambit move.","Offer the c-pawn to contest the center.","c4 challenges Black's d5 pawn and seeks central influence.",[("c4","d5")]),
+]
+
+# Scripted, named branches. Each tuple is (player move, opponent reply or None,
+# clue, explanation). Replay is validated at catalog construction; opponent
+# replies are illustrative unless the study explicitly verifies all defenses.
+SEQUENCES=[
+ ("italian-classical","Italian Game · classical center","opening",["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5"],None,
+  "Prepare and establish a pawn center.",
+  [("c2c3","g8f6","Prepare d4 with the c-pawn.","c3 supports a central pawn advance; Black develops a knight."),
+   ("d2d4","e5d4","Now challenge the e5 pawn.","d4 challenges the center. Black accepts the exchange."),
+   ("c3d4",None,"Recapture with the supporting pawn.","cxd4 establishes a broad pawn center. It is an illustrative line, not a forced best continuation.")],False,{}),
+ ("italian-two-knights","Italian Game · Two Knights, quiet branch","opening",["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6"],None,
+  "Develop safely against the Two Knights Defense.",
+  [("d2d3","f8c5","Support e4 before committing the center.","d3 supports e4; Black develops the bishop."),
+   ("e1g1",None,"Complete kingside castling.","Castling moves the king toward safety and brings the rook into play.")],False,{}),
+ ("sicilian-open","Open Sicilian · central exchange","opening",["e2e4","c7c5"],None,
+  "Develop a knight, open the center and recapture.",
+  [("g1f3","d7d6","Develop the kingside knight.","Nf3 develops and prepares d4. Black chooses a d6 setup."),
+   ("d2d4","c5d4","Challenge the c5 pawn.","d4 opens the center; Black exchanges on d4."),
+   ("f3d4",None,"Recapture with the developed knight.","Nxd4 centralizes the knight. Other Sicilian branches remain possible.")],False,{}),
+ ("french-advance","French Defense · Advance Variation","opening",["e2e4","e7e6","d2d4","d7d5"],None,
+  "Establish space, then support the pawn chain.",
+  [("e4e5","c7c5","Advance the e-pawn to gain space.","e5 fixes a pawn chain. Black attacks its base with c5."),
+   ("c2c3","b8c6","Support d4 against pressure.","c3 supports d4; Black increases central pressure."),
+   ("g1f3",None,"Develop and support the central pawns.","Nf3 adds support to d4 and develops a minor piece.")],False,{}),
+ ("scholars-defense","Opening trap · defend f7","tactics",["e2e4","e7e5","d1h5","b8c6","f1c4"],None,
+  "Defend against a direct mating threat, then develop.",
+  [("g7g6","h5f3","Block the queen's diagonal to f7 and attack the queen.","g6 blocks the immediate mating threat and attacks the queen. White retreats to f3, renewing pressure."),
+   ("g8f6",None,"Block the queen's line to f7 by developing.","Nf6 now blocks the queen's f-file attack. The move order matters.")],False,
+  {0:{"g8f6":("h5f7","Nf6 immediately attacks the queen, but Qxf7 is checkmate. Defend the threat first.")}}),
+ ("backrank-deflection","Back-rank mate · remove the defender","tactics",[],"r5k1/4Qppp/8/8/8/8/8/1K2R3 w - - 0 1",
+  "Force mate in two by removing the defending rook.",
+  [("e7e8","a8e8","Use a forcing queen check on the back rank.","Qe8+ forces the defending rook to capture."),
+   ("e1e8",None,"Recapture with the rook on the open file.","Rxe8# completes the back-rank mate. The queen sacrifice removed the only defender.")],True,{}),
 ]
 
 def flip(square):
@@ -93,6 +127,34 @@ def lessons():
             m=chess.Move.from_uci(uci);san.append(board.san(m));board.push(m)
         if chess.Move.from_uci(move) not in board.legal_moves:raise RuntimeError("Invalid opening study: "+uid)
         result["opening-"+uid]=dict(id="opening-"+uid,motif=uid,title=title,fen=board.fen(),solution=move,goal=goal,hint=hint,explanation=explanation,arrows=arrows,side="white" if board.turn else "black",course="opening",prefix_san=san)
+    for uid,title,course,prefix,fen,goal,steps,forced,traps in SEQUENCES:
+        board=chess.Board(fen) if fen else chess.Board();san=[]
+        for uci in prefix:
+            m=chess.Move.from_uci(uci)
+            if m not in board.legal_moves:raise RuntimeError("Invalid sequence prefix: "+uid)
+            san.append(board.san(m));board.push(m)
+        if not board.is_valid():raise RuntimeError("Invalid sequence position: "+uid)
+        initial=board.fen();side="white" if board.turn else "black"
+        for index,(move,reply,hint,explanation) in enumerate(steps):
+            for wrong,(refutation,_) in traps.get(index,{}).items():
+                trial=board.copy();m=chess.Move.from_uci(wrong)
+                if m not in trial.legal_moves:raise RuntimeError("Invalid trap move: "+uid)
+                trial.push(m);r=chess.Move.from_uci(refutation)
+                if r not in trial.legal_moves:raise RuntimeError("Invalid trap refutation: "+uid)
+                trial.push(r)
+                if not trial.is_checkmate():raise RuntimeError("Trap is not mate: "+uid)
+            m=chess.Move.from_uci(move)
+            if m not in board.legal_moves:raise RuntimeError("Invalid sequence move: "+uid)
+            board.push(m)
+            if reply:
+                r=chess.Move.from_uci(reply)
+                if r not in board.legal_moves:raise RuntimeError("Invalid sequence reply: "+uid)
+                if forced and set(board.legal_moves)!={r}:raise RuntimeError("Defense not unique: "+uid)
+                board.push(r)
+            elif index!=len(steps)-1:raise RuntimeError("Missing reply: "+uid)
+        if forced and not board.is_checkmate():raise RuntimeError("Forced sequence does not mate: "+uid)
+        result["sequence-"+uid]=dict(id="sequence-"+uid,motif=uid,title=title,fen=initial,solution=steps[0][0],goal=goal,
+            hint=steps[0][2],explanation=steps[0][3],arrows=[],side=side,course=course,prefix_san=san,steps=steps,forced=forced,traps=traps)
     return result
 CATALOG=lessons()
 
@@ -100,12 +162,14 @@ def pieces(board):
     return {chess.square_name(s):p.symbol() for s,p in board.piece_map().items()}
 
 def catalog():
-    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],prefix_san=x.get("prefix_san",[]),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
+    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=len(x.get("steps",[None])),prefix_san=x.get("prefix_san",[]),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
 
-def attempt(uid,move=None,reveal=False):
+def attempt(uid,move=None,reveal=False,step=0):
     if not isinstance(uid,str) or uid not in CATALOG:raise ValueError("Unknown puzzle")
     if type(reveal) is not bool:raise ValueError("Invalid reveal request")
     lesson=CATALOG[uid];board=chess.Board(lesson["fen"])
+    if type(step) is not int or not 0<=step<len(lesson.get("steps",[None])):raise ValueError("Invalid study step")
+    if "steps" in lesson:return sequence_attempt(lesson,board,move,reveal,step)
     if not reveal:
         if not isinstance(move,str):raise ValueError("Choose a move")
         try:m=chess.Move.from_uci(move)
@@ -115,3 +179,29 @@ def attempt(uid,move=None,reveal=False):
     m=chess.Move.from_uci(lesson["solution"]);san=board.san(m);board.push(m)
     return dict(status="revealed" if reveal else "solved",move=m.uci(),san=san,
         pieces=pieces(board),arrows=lesson["arrows"],title=lesson["title"],explanation=lesson["explanation"],checkmate=board.is_checkmate())
+
+def sequence_attempt(lesson,board,move,reveal,step):
+    steps=lesson["steps"]
+    for prior,reply,_,_ in steps[:step]:
+        board.push_uci(prior);board.push_uci(reply)
+    intended,reply,hint,explanation=steps[step]
+    if not reveal:
+        if not isinstance(move,str):raise ValueError("Choose a move")
+        try:m=chess.Move.from_uci(move)
+        except ValueError:raise ValueError("Invalid move")
+        if m not in board.legal_moves:return {"status":"illegal","message":"That move is not legal in this position."}
+        if move!=intended:
+            trap=lesson["traps"].get(step,{}).get(move)
+            if trap:
+                san=board.san(m);board.push(m);r=chess.Move.from_uci(trap[0]);response=board.san(r);board.push(r)
+                return dict(status="trap",message=trap[1],line=[san,response],refutation_pieces=pieces(board),checkmate=board.is_checkmate())
+            return {"status":"retry","message":"Legal move, but not the intended continuation in this lesson."}
+    m=chess.Move.from_uci(intended);san=board.san(m);board.push(m)
+    arrows=[(intended[:2],intended[2:4])]
+    response=None
+    if reply:
+        r=chess.Move.from_uci(reply);response=board.san(r);board.push(r);arrows.append((reply[:2],reply[2:4]))
+    done=step==len(steps)-1
+    return dict(status=("revealed" if reveal else "solved") if done else "continue",move=intended,san=san,
+        reply_san=response,pieces=pieces(board),arrows=arrows,title=lesson["title"],explanation=explanation,
+        checkmate=board.is_checkmate(),next_step=None if done else step+1,next_hint=None if done else steps[step+1][2])

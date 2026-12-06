@@ -35,6 +35,7 @@ def run_gate(name,cmd,out,env=None,timeout=180):
         status="FAIL";code=None
     entry=dict(id=name,status=status,exit_code=code,seconds=round(time.monotonic()-started,3),log=log.name)
     print(f"{name}: {status}",flush=True)
+    if status=="FAIL":print(log.read_text(errors="replace")[-6000:],flush=True)
     return entry
 
 def server_gate(name,cmd,out):
@@ -58,6 +59,7 @@ def server_gate(name,cmd,out):
                         except OSError:pass
                     time.sleep(.1)
                 print(name+": FAIL (server startup)",flush=True)
+                print(logfile.read_text(errors="replace")[-6000:],flush=True)
                 return dict(id=name,status="FAIL",reason="server startup",log=logfile.name)
             finally:
                 proc.terminate()

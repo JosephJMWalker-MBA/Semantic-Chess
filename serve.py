@@ -74,8 +74,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/api/community/submit":
                 self.reply(200,community.submit(data));return
             if self.path=="/api/academy/attempt":
-                if set(data)-{"id","move","reveal"}:raise ValueError("Unexpected puzzle fields")
-                self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False)));return
+                if set(data)-{"id","move","reveal","step"}:raise ValueError("Unexpected puzzle fields")
+                self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False),data.get("step",0)));return
             now=session.refresh_clock()
             if self.path=="/api/score":
                 session.require_revision(data.get("revision"))

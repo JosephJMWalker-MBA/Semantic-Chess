@@ -121,3 +121,6 @@ Six verified constructed motifs with color-reversed counterparts, guided and mix
 
 ## RC12 — recurring geometry and opening curriculum
 Expand six tactical motifs to two distinct geometries per side; six opening recall cases with move-order context; local progress and weak-item practice. Next multi-ply authored branches and verified defense trees.
+
+## RC13 — sequenced practice
+Correct RC12 startup failure; add named opening routes, tactical refutation and forced two-move mate. Next multiple legal defense branches and opening transpositions; keep progress descriptive.
