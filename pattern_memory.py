@@ -37,14 +37,15 @@ def build_memory(archive,ids):
     selected=list(dict.fromkeys(ids))
     groups={kind:dict(kind=kind,occurrences=0,record_ids=set(),examples=[]) for kind in KINDS}
     relationships=defaultdict(lambda:dict(occurrences=0,record_ids=set(),examples=[]))
-    coverage=dict(requested=len(ids),distinct=len(selected),included=[],excluded=[],plies=0)
+    coverage=dict(requested=len(ids),distinct=len(selected),included=[],excluded=[],plies=0,replayed_plies=0)
     for uid in selected:
         try:
             record=archive.read_record(uid)
             moves=record["moves"]
             if not isinstance(moves,list):raise ValueError("Invalid move sequence")
-            if len(moves)>MAX_PLIES_PER_RECORD or coverage["plies"]+len(moves)>MAX_TOTAL_PLIES:
+            if len(moves)>MAX_PLIES_PER_RECORD or coverage["replayed_plies"]+len(moves)>MAX_TOTAL_PLIES:
                 coverage["excluded"].append(dict(id=uid,reason="Replay limit"));continue
+            coverage["replayed_plies"]+=len(moves)
             game=Game.from_record(record)
         except (OSError,ValueError,KeyError,TypeError):
             coverage["excluded"].append(dict(id=uid,reason="Unreadable or invalid record"));continue
@@ -54,9 +55,9 @@ def build_memory(archive,ids):
         coverage["plies"]+=len(moves)
         observed=observe(game)
         for moment,characters in identity_at_moments(game,observed["items"]):
-            for pattern in moment["patterns"]:
+            for pattern_index,pattern in enumerate(moment["patterns"]):
                 kind=pattern["kind"]
-                evidence=dict(record_id=uid,ply=moment["ply"],side=moment["side"],san=moment["san"],kind=kind)
+                evidence=dict(record_id=uid,ply=moment["ply"],side=moment["side"],san=moment["san"],kind=kind,pattern_index=pattern_index)
                 group=groups[kind]
                 group["occurrences"]+=1;group["record_ids"].add(uid)
                 if len(group["examples"])<3 and not any(e["record_id"]==uid for e in group["examples"]):

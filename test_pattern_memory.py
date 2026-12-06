@@ -22,6 +22,7 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(len(result["coverage"]["included"]),2)
         self.assertEqual(result["coverage"]["excluded"],[dict(id=unfinished,reason="Unfinished record")])
         self.assertEqual(result["coverage"]["plies"],14)
+        self.assertEqual(result["coverage"]["replayed_plies"],20)
         link=next(r for r in result["relationships"] if r["kind"]=="coordination" and r["source"]["id"]=="f1" and r["target"]["id"]=="d1")
         self.assertEqual(link["records"],2)
         self.assertEqual({e["record_id"] for e in link["examples"]},{a,b})

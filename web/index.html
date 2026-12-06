@@ -645,7 +645,7 @@ document.querySelector('#openPatternMemory').onclick=async()=>{
  const finished=archiveData.entries.filter(e=>e.result!=='*');
  try{
   const data=await request('/api/pattern-memory',{ids:finished.slice(0,10).map(e=>e.id)});
-  window.SemanticPanels.renderMemory(memoryPanel,data,finished.length,({record_id,ply,kind})=>{if(!archiveBusy){archiveDialog.close();openReport(record_id,{ply,kind})}});
+  window.SemanticPanels.renderMemory(memoryPanel,data,finished.length,({record_id,ply,kind,pattern_index})=>{if(!archiveBusy){archiveDialog.close();openReport(record_id,{ply,kind,pattern_index})}});
  }catch(e){memoryPanel.textContent=e.message}finally{setArchiveBusy(false)}
 };
 document.querySelector('#archiveClose').onclick=()=>{if(!archiveBusy)archiveDialog.close()};

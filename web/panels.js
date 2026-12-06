@@ -89,13 +89,13 @@ function renderPatterns(parent,observatory){
   if(!before)for(const [a,b] of pattern.edges){const [x1,y1]=center(a),[x2,y2]=center(b);board.append(svg('line',{x1,y1,x2,y2,stroke:'#d68a13','stroke-width':4,'stroke-linecap':'round',opacity:0.8}));board.append(svg('circle',{cx:x2,cy:y2,r:7,fill:'none',stroke:'#d68a13','stroke-width':3}))}
   details.append(board);
  }
- function populate(){entries=observatory.items.flatMap(moment=>moment.patterns.filter(p=>filter.value==='all'||p.kind===filter.value).map(pattern=>({moment,pattern})));select.replaceChildren();entries.forEach(({moment,pattern},i)=>{const option=addText(select,'option','Ply '+moment.ply+' · '+moment.san+' · '+pattern.title);option.value=i;option.dataset.ply=moment.ply;option.dataset.kind=pattern.kind});select.disabled=!entries.length;before=false;draw()}
+ function populate(){entries=observatory.items.flatMap(moment=>moment.patterns.map((pattern,patternIndex)=>({moment,pattern,patternIndex})).filter(e=>filter.value==='all'||e.pattern.kind===filter.value));select.replaceChildren();entries.forEach(({moment,pattern,patternIndex},i)=>{const option=addText(select,'option','Ply '+moment.ply+' · '+moment.san+' · '+pattern.title);option.value=i;option.dataset.ply=moment.ply;option.dataset.kind=pattern.kind;option.dataset.patternIndex=patternIndex});select.disabled=!entries.length;before=false;draw()}
  filter.onchange=populate;select.onchange=()=>{before=false;draw()};toggle.onclick=()=>{before=!before;draw()};populate();
 }
-function focusPattern(parent,{ply,kind}){
+function focusPattern(parent,{ply,kind,pattern_index}){
  const [filter,moments]=parent.querySelectorAll('select');if(!filter||!moments)return;
  filter.value=kind;filter.dispatchEvent(new Event('change'));
- const option=Array.from(moments.options).find(o=>Number(o.dataset.ply)===ply&&o.dataset.kind===kind);
+ const option=Array.from(moments.options).find(o=>Number(o.dataset.ply)===ply&&o.dataset.kind===kind&&Number(o.dataset.patternIndex)===pattern_index);
  if(option){moments.value=option.value;moments.dispatchEvent(new Event('change'));parent.scrollIntoView({block:'nearest'})}
 }
 function renderMemory(parent,data,total,onEvidence){
@@ -105,7 +105,7 @@ function renderMemory(parent,data,total,onEvidence){
  addText(parent,'p',data.reason);
  addText(parent,'p',coverage.included.length+' included of '+coverage.distinct+' selected · '+total+' completed snapshots listed · '+coverage.plies+' analyzed plies. Save a completed current game to include it. Latest saved snapshots first.');
  if(coverage.excluded.length)addText(parent,'p','Excluded: '+coverage.excluded.map(e=>e.id.slice(0,8)+' · '+e.reason).join('; '));
- function evidence(block,examples){for(const e of examples){const btn=addText(block,'button','Record '+e.record_id.slice(0,8)+' · ply '+e.ply+' · '+e.san);btn.type='button';btn.className='action';btn.dataset.memoryRecord=e.record_id;btn.onclick=()=>onEvidence(e)}}
+ function evidence(block,examples){for(const e of examples){const btn=addText(block,'button','Record '+e.record_id.slice(0,8)+' · ply '+e.ply+' · '+e.san);btn.type='button';btn.className='action';btn.dataset.memoryRecord=e.record_id;btn.dataset.memoryPly=e.ply;btn.dataset.memoryIndex=e.pattern_index;btn.onclick=()=>onEvidence(e)}}
  const names={fork:'Knight forks',pin:'Absolute pins',discovery:'Discovered attacks',coordination:'New friendly protection'};
  for(const p of patterns){
   const block=document.createElement('div');block.className='report-block';parent.append(block);
