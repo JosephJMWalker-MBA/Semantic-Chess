@@ -15,10 +15,11 @@ const coord=s=>({x:s.charCodeAt(0)-97-3.5,z:8-Number(s[1])-3.5});
 function mesh(geometry,material,x=0,y=0,z=0){
  const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;
 }
-function model(type,white){
+function model(type,appearance){
  const g=new THREE.Group();
- const mat=new THREE.MeshStandardMaterial({color:white?0xf5e4c2:0x253043,roughness:.32,metalness:.16});
- const trim=new THREE.MeshStandardMaterial({color:white?0x9d783c:0x9fb6d1,roughness:.38,metalness:.45});
+ const {body,trim:trimColor,roughness,metalness}=appearance.material;
+ const mat=new THREE.MeshStandardMaterial({color:body,roughness,metalness});
+ const trim=new THREE.MeshStandardMaterial({color:trimColor,roughness:.38,metalness:.45});
  const path=profiles[type].map(([r,y])=>new THREE.Vector2(r,y));
  path.unshift(new THREE.Vector2(0,0));path.push(new THREE.Vector2(0,path.at(-1).y));
  g.add(mesh(new THREE.LatheGeometry(path,40),mat));
@@ -72,7 +73,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), projected=new THREE.Vector3();
  const tileGeo=new THREE.PlaneGeometry(.985,.985);
- const plates=new Map(),poles=new Map();let layers={...window.SemanticLayers.presets.play},projection=null;
+ const plates=new Map(),poles=new Map();let layers={...window.SemanticLayers.presets.play},projection=null,collections=window.SemanticCollections.normalize(null);
  const shieldShape=new THREE.Shape();shieldShape.moveTo(-.18,.18);shieldShape.lineTo(.18,.18);shieldShape.lineTo(.16,-.07);shieldShape.quadraticCurveTo(.12,-.16,0,-.23);shieldShape.quadraticCurveTo(-.12,-.16,-.16,-.07);shieldShape.closePath();
  function shieldGeometry(){const geometry=new THREE.ShapeGeometry(shieldShape);const p=geometry.attributes.position,uv=geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.18)/.36,(p.getY(i)+.23)/.41);return geometry}
  function mountShield(entry){
@@ -151,8 +152,8 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  function makeLabel(text,kind,square,height,id=null,visibility='always'){
   const el=document.createElement('span');el.className='label3d '+kind;el.dataset.square=square;if(id)el.dataset.characterId=id;el.textContent=text;el.dataset.visibility=visibility;labels.append(el);labelEntries.push({el,kind,square,height,id,visibility});
  }
- function update(next,selection,flags,labelMode,located=null,nextLayers=window.SemanticLayers.presets.play){
-  cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;layers=nextLayers;hover=null;projection=window.SemanticProjection.projectBoard(state,{semantic,layers});
+ function update(next,selection,flags,labelMode,located=null,nextLayers=window.SemanticLayers.presets.play,nextCollections=window.SemanticCollections.normalize(null)){
+  cancelMotion();state=next;selected=selection;semantic=flags;mode=labelMode;layers=nextLayers;collections=nextCollections;hover=null;projection=window.SemanticProjection.projectBoard(state,{semantic,layers});
   paintTiles();const seen=new Set();
   for(const s of state.squares){
    const p=s.piece,{x,z}=coord(s.square),mark=marks.get(s.square);
@@ -163,10 +164,10 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
    const checked=state.check&&p?.symbol===(state.turn==='white'?'K':'k');
    mark.visible=Boolean(checked||legal||selected===s.square||previous||located===s.square);
    mark.material.color.set(checked?0xef6b68:selected===s.square?0xffd05a:legal?(capture?0xffb86b:0x55ffad):located===s.square?0xd7a5ff:0x81c6ff);
-   if(!p)continue;seen.add(p.id);let entry=pieces.get(p.id);
-   if(entry&&entry.symbol!==p.symbol){removePiece(entry);pieces.delete(p.id);entry=null}
+   if(!p)continue;seen.add(p.id);let entry=pieces.get(p.id);const appearance=window.SemanticCollections.resolve(collections,p);
+   if(entry&&(entry.symbol!==p.symbol||entry.collection!==appearance.id)){removePiece(entry);pieces.delete(p.id);entry=null}
    if(!entry){
-    const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());scene.add(group);entry={group,symbol:p.symbol};pieces.set(p.id,entry);
+    const group=model(p.symbol.toLowerCase(),appearance);scene.add(group);entry={group,symbol:p.symbol,collection:appearance.id};pieces.set(p.id,entry);
    }
    entry.group.scale.setScalar(1);entry.group.position.set(x,.025,z);entry.group.userData.square=s.square;refreshShield(entry,projection[s.square].shield);
   }
@@ -217,9 +218,10 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
        const p=next.squares.find(s=>s.piece?.id===m.id)?.piece;
        if(!p)continue;
        const old=pieces.get(m.id);if(old)removePiece(old);
-       const group=model(p.symbol.toLowerCase(),p.symbol===p.symbol.toUpperCase());
+       const appearance=window.SemanticCollections.resolve(collections,p);
+       const group=model(p.symbol.toLowerCase(),appearance);
        const {x,z}=coord(m.to);group.position.set(x,.025,z);group.userData.square=m.to;
-       scene.add(group);const entry={group,symbol:p.symbol};pieces.set(m.id,entry);refreshShield(entry,window.SemanticProjection.projectSquare(next.squares.find(s=>s.square===m.to),{semantic,layers}).shield);
+       scene.add(group);const entry={group,symbol:p.symbol,collection:appearance.id};pieces.set(m.id,entry);refreshShield(entry,window.SemanticProjection.projectSquare(next.squares.find(s=>s.square===m.to),{semantic,layers}).shield);
        const label=labelEntries.find(l=>l.id===m.id);
        if(label){label.height=heights[p.symbol.toLowerCase()]+.17;label.el.textContent=p.name+' ★'}
       }
@@ -308,5 +310,11 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   }
   return rows;
  }
- return {update,animate,inspectScene,isFailed:()=>failed,setActive(on){active=on&&!failed;if(!active){cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion()}if(active){resize()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},tabletop(){elevation=.84;draw()},zoom(factor){distance=THREE.MathUtils.clamp(distance*factor,11,23);draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
+ function inspectAppearances(){
+  if(!active||failed||motion||!state)return null;
+  return Object.fromEntries([...pieces].map(([id,entry])=>{const [body,trim]=entry.group.children;
+   return [id,{square:entry.group.userData.square,symbol:entry.symbol,collection:entry.collection,body:'#'+body.material.color.getHexString(),trim:'#'+trim.material.color.getHexString(),roughness:body.material.roughness,metalness:body.material.metalness}];
+  }));
+ }
+ return {update,animate,inspectScene,inspectAppearances,isFailed:()=>failed,setActive(on){active=on&&!failed;if(!active){cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion()}if(active){resize()}},setOrientation(black){azimuth=black?Math.PI:0;draw()},flip(){azimuth+=Math.PI;draw()},overhead(){elevation=1.565;draw()},tabletop(){elevation=.84;draw()},zoom(factor){distance=THREE.MathUtils.clamp(distance*factor,11,23);draw()},home(){azimuth=0;elevation=1.03;distance=16.5;draw()}};
 }

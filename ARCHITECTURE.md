@@ -42,3 +42,6 @@ No runtime architecture changes. Independently verified functional and performan
 
 ## v1.1-rc1 — location artwork adapter
 Subdued is a new plate activation policy: all locations remain projected and empty intensity is capped at 20%. Projection code and opacity remain unchanged in shape; locationStyle selects a source-controlled renderer adapter (plate or pole). The 2D pole is decorative CSS; the 3D marker is a fixed square-local group with a short pole and aspect-preserving camera-facing flag, excluded from picking. This is an alternate representation of the same country, not an added ontology. Diagnostics export the artwork choice separately. Future landmark adapters must undergo extension admission, including visual and picking checks.
+
+## v1.1-rc2 — collectible appearance boundary
+`collections.js` owns trusted immutable pack definitions, browser-local preference normalization and the studio controls. Renderers resolve appearance against persistent character ID plus current symbol/allegiance, independent of semantic location projection. 2D content keys include pack ID; 3D recreates a model when symbol or appearance changes and applies the same resolution during promotion. The scene inspection exposes detached material values for browser checks, not mutable objects. No new game authority or telemetry.

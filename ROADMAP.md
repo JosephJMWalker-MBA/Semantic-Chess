@@ -88,3 +88,6 @@ Consolidate verified functional and benchmark evidence, isolated physical accept
 
 ## v1.1-rc1 — owner-directed location artwork
 Subdued empty-square flags and optional miniature flagpoles in 2D/3D. Preserve full-square look, explicit previous modes, shields and legal indicators. Next: evaluate physical flagpole scale, readability and placement before introducing landmark artwork.
+
+## v1.1-rc2 — digital collector foundation
+Introduce the source-controlled appearance catalog, local default and per-character assignment, cross-renderer material integration and persistence/identity tests. Evaluate appearance physically; next explore richer geometry and explicit local opt-in preference observations. No remote data collection or manufacturing commitment.
