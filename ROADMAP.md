@@ -124,3 +124,6 @@ Expand six tactical motifs to two distinct geometries per side; six opening reca
 
 ## RC13 — sequenced practice
 Correct RC12 startup failure; add named opening routes, tactical refutation and forced two-move mate. Next multiple legal defense branches and opening transpositions; keep progress descriptive.
+
+## RC14 — structure bridge
+Four opening-derived plans, three verified transposition pairs, study-only geometry overlays. Next: branching defense trees, multiple valid moves and full plans from structure to conversion.

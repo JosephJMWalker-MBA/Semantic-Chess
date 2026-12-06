@@ -26,7 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
-    studies=call('/api/academy');assert len(studies)==36 and all('solution' not in p for p in studies)
+    studies=call('/api/academy');assert len(studies)==40 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
@@ -34,6 +34,8 @@ def protocol():
     assert call('/api/academy/attempt',dict(id='sequence-backrank-deflection',move='e1e8',step=1))['checkmate']
     assert call('/api/academy/attempt',dict(id='sequence-scholars-defense',move='g8f6'))['status']=='trap'
     call('/api/academy/attempt',dict(id='sequence-backrank-deflection',reveal=True,step=2),400)
+    assert call('/api/academy/attempt',dict(id='structure-french-chain',move='c7c5'))['status']=='solved'
+    assert len(next(x for x in studies if x['id']=='structure-french-chain')['paths'])==2
     assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)

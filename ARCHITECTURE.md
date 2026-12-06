@@ -78,3 +78,5 @@ RC12 Academy distinguishes tactics and opening courses; opening positions derive
 RC13 Academy sequences replay authored prior steps server-side from the isolated study FEN. The UI holds current practice step, never modifies the live game, and shows a temporary refutation board for the explicit trap. Named opening branches have scripted replies, not arbitrary analysis or a full repertoire graph.
 
 RC13 repair: optional Academy import occurs only at study endpoints. Failed catalog construction is logged and returns HTTP 503; it cannot prevent normal server initialization or alter live state. Catalog validation remains mandatory in G01 and Academy integration gates.
+
+RC14 extends the existing Academy course registry with structure studies. Server validates legal prefix replay and transposition keys; browser derives structural relationships from displayed study pieces. No engine or live state mutation.

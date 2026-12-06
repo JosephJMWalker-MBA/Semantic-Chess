@@ -19,8 +19,29 @@ function cleanProgress(raw,ids){
  }
  return out;
 }
+function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':'tactics'}
+function pawnGeometry(pieces){
+ const pawns=Object.entries(pieces).filter(([,p])=>p==='P'||p==='p');
+ const chains=[],isolated=[],files=[];
+ for(const [square,p] of pawns){
+  const file=square.charCodeAt(0)-97,rank=Number(square[1]),next=rank+(p==='P'?1:-1);
+  for(const offset of [-1,1]){
+   const f=file+offset;
+   if(f>=0&&f<8&&next>=1&&next<=8){
+    const to=String.fromCharCode(97+f)+next;
+    if(pieces[to]===p)chains.push([square,to]);
+   }
+  }
+  if(!pawns.some(([s,q])=>q===p&&Math.abs(s.charCodeAt(0)-square.charCodeAt(0))===1))isolated.push(square);
+ }
+ for(const file of 'abcdefgh'){
+  const white=pawns.some(([s,p])=>s[0]===file&&p==='P'),black=pawns.some(([s,p])=>s[0]===file&&p==='p');
+  if(!white||!black)files.push({file,kind:!white&&!black?'open':!white?'white':'black'});
+ }
+ return {chains,isolated,files};
+}
 function chooseStudy(lessons,progress,used,mode,rng=Math.random){
- const course=mode==='opening'?'opening':'tactics',all=lessons.filter(x=>x.course===course);
+ const course=courseFor(mode),all=lessons.filter(x=>x.course===course);
  const pool=all.filter(x=>!used.has(x.id));
  const candidates=pool.length?pool:all;
  if(mode!=='mixed')return candidates[0]||null;
@@ -31,11 +52,11 @@ function chooseStudy(lessons,progress,used,mode,rng=Math.random){
 }
 function attach({dialog,canOpen}){
  const q=id=>dialog.querySelector('#'+id),board=q('academyBoard'),overlay=q('academyArrows'),doc=dialog.ownerDocument;
- let lessons=[],lesson=null,selected=null,finished=false,pending=false,token=0,assisted=false,attempts=0,solved=0,used=new Set(),mode='guided',progress=Object.create(null),rawProgress={},step=0,position=null,clue='',trapView=false;
+ let lessons=[],lesson=null,selected=null,finished=false,pending=false,token=0,assisted=false,attempts=0,solved=0,used=new Set(),mode='guided',progress=Object.create(null),rawProgress={},step=0,position=null,clue='',trapView=false,displayPieces=null,displayArrows=[];
  try{rawProgress=JSON.parse(root.localStorage.getItem(storageKey)||'{}')}catch{}
  function svg(tag,attrs){const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node}
  function render(pieces,arrows=[]){
-  board.replaceChildren();overlay.replaceChildren();
+  displayPieces=pieces;displayArrows=arrows;board.replaceChildren();overlay.replaceChildren();
   for(const square of order(lesson.side)){
    const p=pieces[square],button=doc.createElement('button'),[x,y]=coordinates(square,lesson.side);
    button.type='button';button.dataset.square=square;button.className='academy-square '+((x+y)%2?'dark':'light')+(selected===square?' chosen':'');
@@ -43,6 +64,26 @@ function attach({dialog,canOpen}){
    if(p)button.dataset.side=p===p.toUpperCase()?'white':'black';
    button.disabled=finished||pending;button.onclick=()=>choose(square);board.append(button);
   }
+  if(mode==='structure'&&q('academyGeometry').value!=='off'){
+   const g=pawnGeometry(pieces),kind=q('academyGeometry').value;
+   if(kind==='files'){
+    for(const f of g.files){
+     const [x]=coordinates(f.file+'1',lesson.side);
+     overlay.append(svg('rect',{x,y:0,width:1,height:8,fill:f.kind==='open'?'#e5aa32':f.kind==='white'?'#7fd5ef':'#ec91bc',opacity:.27,'data-file-kind':f.kind,'data-file':f.file}));
+    }
+    q('academyGeometrySummary').textContent=g.files.length?g.files.map(f=>f.file+' · '+(f.kind==='open'?'open':'half-open for '+f.kind)).join('; '):'No open or half-open files.';
+   }else{
+    for(const [a,b] of g.chains){
+     const [x,y]=coordinates(a,lesson.side),[u,v]=coordinates(b,lesson.side);
+     overlay.append(svg('line',{x1:x+.5,y1:y+.5,x2:u+.5,y2:v+.5,stroke:'#77d9e0','stroke-width':.13,'stroke-linecap':'round','data-chain':a+'-'+b}));
+    }
+    for(const square of g.isolated){
+     const [x,y]=coordinates(square,lesson.side);
+     overlay.append(svg('circle',{cx:x+.5,cy:y+.5,r:.41,fill:'none',stroke:'#ec91bc','stroke-width':.08,'data-isolated':square}));
+    }
+    q('academyGeometrySummary').textContent=g.chains.length+' pawn support links · '+(g.isolated.length?'isolated pawns: '+g.isolated.join(', '):'no isolated pawns');
+   }
+  }else q('academyGeometrySummary').textContent='';
   const defs=svg('defs',{}),marker=svg('marker',{id:'academyArrowHead',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'});
   marker.append(svg('path',{d:'M0 0L10 5L0 10Z',fill:'#e5aa32'}));defs.append(marker);overlay.append(defs);
   for(const [a,b] of arrows){const [x,y]=coordinates(a,lesson.side),[u,v]=coordinates(b,lesson.side);
@@ -55,13 +96,17 @@ function attach({dialog,canOpen}){
   token++;selected=null;finished=false;pending=false;assisted=false;let mistakes=0;lesson={...lesson,mistakes};step=0;position=lesson.pieces;clue=lesson.hint;trapView=false;q('academyRetry').hidden=true;
   q('academyTitle').textContent=mode==='mixed'?'Recognize the pattern':lesson.title;
   q('academyGoal').textContent=lesson.side[0].toUpperCase()+lesson.side.slice(1)+' to move. '+(mode==='mixed'?'Find the intended tactical motif.':lesson.goal);
-  q('academyPrefix').textContent=lesson.course==='opening'?'Move order: '+lesson.prefix_san.join(' '):'';
+  q('academyPrefix').textContent=lesson.prefix_san.length?'Move order: '+lesson.prefix_san.join(' '):'';
+  q('academyStructureTools').hidden=mode!=='structure';
+  q('academyGeometry').value='off';
+  q('academyTransposition').textContent=lesson.paths?.length>1?'Alternate move order: '+lesson.paths[1].join(' ')+' · Same piece placement, side to move, castling and legal en passant.':'';
+  q('academyTransposition').hidden=!(lesson.paths?.length>1);
   q('academyFeedback').textContent='Select a piece, then its destination.';
   q('academyHint').disabled=false;q('academyReveal').disabled=false;q('academyNext').disabled=false;
   q('academyStep').textContent='Decision 1 / '+lesson.step_count;render(position);updateTotals();
  }
  function next(){
-  const course=mode==='opening'?'opening':'tactics';
+  const course=courseFor(mode);
   if(!lessons.some(x=>x.course===course&&!used.has(x.id)))used.clear();
   const candidate=chooseStudy(lessons,progress,used,mode);
   if(candidate){q('academyLesson').value=candidate.id;load(candidate.id)}
@@ -95,13 +140,14 @@ function attach({dialog,canOpen}){
   if(own){selected=selected===square?null:square;render(position);return}
   if(selected)void submit(selected+square,false);
  }
+ q('academyGeometry').onchange=()=>{if(displayPieces&&lesson){if(!finished&&q('academyGeometry').value!=='off')assisted=true;render(displayPieces,displayArrows)}};
  q('academyHint').onclick=()=>{if(!lesson||finished)return;assisted=true;q('academyFeedback').textContent=clue};
  q('academyReveal').onclick=()=>{assisted=true;void submit(null,true)};
  q('academyRetry').onclick=()=>{if(!trapView)return;trapView=false;q('academyRetry').hidden=true;q('academyReveal').disabled=false;q('academyHint').disabled=false;q('academyFeedback').textContent='Try again from the original decision.';render(position)};
  q('academyNext').onclick=next;
  q('academyLesson').onchange=()=>load(q('academyLesson').value);
  function options(){
-  const select=q('academyLesson'),course=mode==='opening'?'opening':'tactics';
+  const select=q('academyLesson'),course=courseFor(mode);
   select.replaceChildren();for(const x of lessons.filter(x=>x.course===course))select.add(new Option(x.title+' · '+x.side,x.id));
   select.disabled=mode==='mixed';q('academyLessonLabel').hidden=mode==='mixed';
  }
@@ -113,7 +159,7 @@ function attach({dialog,canOpen}){
   if(!canOpen()||dialog.open)return;
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson'])q(id).disabled=true;
-  q('academyRetry').hidden=true;dialog.showModal();q('academyFeedback').textContent='Loading studies…';
+  q('academyRetry').hidden=true;q('academyStructureTools').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
   const current=++token;
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;
@@ -122,6 +168,6 @@ function attach({dialog,canOpen}){
   }catch(e){if(token===current)q('academyFeedback').textContent=e.message}
  }};
 }
-const api=Object.freeze({order,coordinates,cleanProgress,chooseStudy,attach});
+const api=Object.freeze({order,coordinates,cleanProgress,chooseStudy,pawnGeometry,courseFor,attach});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticAcademy=api;
 })(typeof window!=='undefined'?window:globalThis);

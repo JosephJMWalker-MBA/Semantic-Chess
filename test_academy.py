@@ -4,7 +4,7 @@ from academy import CATALOG,catalog,attempt
 
 class AcademyTests(unittest.TestCase):
     def test_valid_motifs_both_colors(self):
-        self.assertEqual(len(CATALOG),36)
+        self.assertEqual(len(CATALOG),40)
         for uid,x in CATALOG.items():
             with self.subTest(uid=uid):
                 b=chess.Board(x["fen"]);m=chess.Move.from_uci(x["solution"])
@@ -13,7 +13,7 @@ class AcademyTests(unittest.TestCase):
                 if "steps" in x:
                     self.assertGreater(len(x["steps"]),1)
                     continue
-                if x['course']=='opening':
+                if x['course'] in ('opening','structure'):
                     self.assertFalse(b.is_checkmate())
                     self.assertTrue(x['prefix_san'])
                 elif motif=="fork":
@@ -84,3 +84,20 @@ class AcademyTests(unittest.TestCase):
         self.assertEqual(result["pieces"]["d4"],"R")
         self.assertEqual(result["pieces"]["d6"],"k")
         self.assertEqual(result["pieces"]["d8"],"r")
+
+    def test_structure_transpositions_and_plans(self):
+        from academy import STRUCTURES,replay_prefix,position_key
+        self.assertEqual(len(STRUCTURES),4)
+        for uid,title,prefix,alternate,move,*_ in STRUCTURES:
+            with self.subTest(uid=uid):
+                b,san=replay_prefix(prefix)
+                self.assertEqual(CATALOG["structure-"+uid]["prefix_san"],san)
+                if alternate:
+                    other,other_san=replay_prefix(alternate)
+                    self.assertNotEqual(san,other_san)
+                    self.assertEqual(position_key(b),position_key(other))
+                answer=attempt("structure-"+uid,move)
+                self.assertEqual(answer["status"],"solved")
+        b,_=replay_prefix(STRUCTURES[3][2])
+        self.assertEqual(b.piece_at(chess.D4),chess.Piece(chess.PAWN,chess.WHITE))
+        self.assertFalse(b.pieces(chess.PAWN,chess.WHITE)&chess.SquareSet(chess.BB_FILE_C|chess.BB_FILE_E))

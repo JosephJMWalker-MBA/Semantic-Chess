@@ -101,6 +101,51 @@ SEQUENCES=[
    ("e1e8",None,"Recapture with the rook on the open file.","Rxe8# completes the back-rank mate. The queen sacrifice removed the only defender.")],True,{}),
 ]
 
+# Opening-derived structures. Alternate move orders must yield the same
+# board, turn, castling rights and legal en-passant opportunity.
+STRUCTURES=[
+ ("french-chain","French Advance · challenge the chain",
+  ["e2e4","e7e6","d2d4","d7d5","e4e5"],
+  ["d2d4","d7d5","e2e4","e7e6","e4e5"],
+  "c7c5","Challenge the base of White's central pawn chain.",
+  "White's d4 pawn supports e5. Attack the base with a pawn break.",
+  "c5 attacks d4, the base of the d4–e5 chain. Black seeks counterplay against White's space advantage.",
+  [("c5","d4"),("d4","e5")]),
+ ("carlsbad","Queen's Gambit Exchange · develop for the structure",
+  ["d2d4","d7d5","c2c4","e7e6","b1c3","g8f6","c4d5","e6d5"],
+  ["d2d4","g8f6","c2c4","e7e6","b1c3","d7d5","c4d5","e6d5"],
+  "c1g5","Develop a bishop actively in this exchange structure.",
+  "The bishop can pressure the knight on f6.",
+  "Bg5 develops with pressure on f6. The Carlsbad pawn structure also makes a later queenside minority attack or central e4 break possible, depending on development.",
+  [("g5","f6")]),
+ ("sicilian-files","Open Sicilian · asymmetric files",
+  ["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","a7a6"],
+  ["e2e4","c7c5","g1f3","g8f6","b1c3","d7d6","d2d4","c5d4","f3d4","a7a6"],
+  "c1e3","Develop the bishop toward a possible queenside-castling setup.",
+  "Notice the exchanged d- and c-pawns; develop the remaining bishop.",
+  "Be3 is a common development choice in this Najdorf position. White has a half-open d-file and Black a half-open c-file; both sides can use their files for pressure. Castling choices depend on the continuation.",
+  [("e3","d4")]),
+ ("isolated-queen-pawn","Queen's Gambit Accepted · isolated queen pawn",
+  ["d2d4","d7d5","c2c4","d5c4","g1f3","g8f6","e2e3","e7e6","f1c4","c7c5","e1g1","a7a6","d1e2","c5d4","e3d4"],
+  None,
+  "b8c6","Develop a piece to pressure the isolated d4 pawn.",
+  "White has no pawn on either adjacent file. Which knight move attacks d4?",
+  "Nc6 adds pressure to d4. An isolated queen pawn can offer active piece play, but cannot be defended by a friendly pawn from an adjacent file.",
+  [("c6","d4")]),
+]
+
+def replay_prefix(prefix):
+    board=chess.Board();san=[]
+    for uci in prefix:
+        m=chess.Move.from_uci(uci)
+        if m not in board.legal_moves:raise RuntimeError("Illegal structure prefix: "+uci)
+        san.append(board.san(m));board.push(m)
+    return board,san
+
+def position_key(board):
+    # Move counters/history are deliberately excluded; not a repetition claim.
+    return tuple(board.fen(en_passant="legal").split()[:4])
+
 def flip(square):
     return chess.square_name(chess.square_mirror(chess.parse_square(square)))
 
@@ -158,6 +203,17 @@ def lessons():
         if forced and not board.is_checkmate():raise RuntimeError("Forced sequence does not mate: "+uid)
         result["sequence-"+uid]=dict(id="sequence-"+uid,motif=uid,title=title,fen=initial,solution=steps[0][0],goal=goal,
             hint=steps[0][2],explanation=steps[0][3],arrows=[],side=side,course=course,prefix_san=san,steps=steps,forced=forced,traps=traps)
+    for uid,title,prefix,alternate,move,goal,hint,explanation,arrows in STRUCTURES:
+        board,san=replay_prefix(prefix)
+        paths=[san]
+        if alternate:
+            other,other_san=replay_prefix(alternate)
+            if position_key(board)!=position_key(other):raise RuntimeError("Transposition mismatch: "+uid)
+            paths.append(other_san)
+        if chess.Move.from_uci(move) not in board.legal_moves:raise RuntimeError("Invalid structure solution: "+uid)
+        result["structure-"+uid]=dict(id="structure-"+uid,motif=uid,title=title,fen=board.fen(),solution=move,
+            goal=goal,hint=hint,explanation=explanation,arrows=arrows,side="white" if board.turn else "black",
+            course="structure",prefix_san=san,paths=paths)
     return result
 CATALOG=lessons()
 
@@ -165,7 +221,7 @@ def pieces(board):
     return {chess.square_name(s):p.symbol() for s,p in board.piece_map().items()}
 
 def catalog():
-    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=len(x.get("steps",[None])),prefix_san=x.get("prefix_san",[]),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
+    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=len(x.get("steps",[None])),prefix_san=x.get("prefix_san",[]),paths=x.get("paths",[]),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
 
 def attempt(uid,move=None,reveal=False,step=0):
     if not isinstance(uid,str) or uid not in CATALOG:raise ValueError("Unknown puzzle")
@@ -178,7 +234,7 @@ def attempt(uid,move=None,reveal=False,step=0):
         try:m=chess.Move.from_uci(move)
         except ValueError:raise ValueError("Invalid move")
         if m not in board.legal_moves:return {"status":"illegal","message":"That move is not legal in this position."}
-        if move!=lesson["solution"]:return {"status":"retry","message":"Legal move, but not the intended "+("opening move" if lesson["course"]=="opening" else "motif")+". Try another or reveal the study."}
+        if move!=lesson["solution"]:return {"status":"retry","message":"Legal move, but not the intended "+("opening move" if lesson["course"]=="opening" else "plan" if lesson["course"]=="structure" else "motif")+". Try another or reveal the study."}
     m=chess.Move.from_uci(lesson["solution"]);san=board.san(m);board.push(m)
     return dict(status="revealed" if reveal else "solved",move=m.uci(),san=san,
         pieces=pieces(board),arrows=lesson["arrows"],title=lesson["title"],explanation=lesson["explanation"],checkmate=board.is_checkmate())

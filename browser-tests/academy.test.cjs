@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {order,coordinates,cleanProgress,chooseStudy}=require('../web/academy.js');
+const {order,coordinates,cleanProgress,chooseStudy,pawnGeometry}=require('../web/academy.js');
 test('both board orientations are complete and arrows map to their squares',()=>{
  for(const side of ['white','black']){
   const squares=order(side);assert.equal(new Set(squares).size,64);
@@ -15,4 +15,14 @@ test('mixed practice prioritizes unseen then weaker studies, excludes openings',
  assert.equal(chooseStudy(studies,p,new Set(),'mixed',()=>0).id,'c');
  assert.equal(chooseStudy(studies,p,new Set(['c']),'mixed',()=>0).id,'b');
  assert.equal(chooseStudy(studies,p,new Set(),'opening').id,'o');
+});
+
+test('pawn structure identifies support direction, isolation and file ownership',()=>{
+ const g=pawnGeometry({d4:'P',e5:'P',a2:'P',d5:'p',e6:'p',c8:'r'});
+ assert.deepEqual(g.chains,[['d4','e5'],['e6','d5']]);
+ assert.deepEqual(g.isolated,['a2']);
+ assert.deepEqual(g.files.find(f=>f.file==='c'),{file:'c',kind:'open'});
+ assert.deepEqual(g.files.find(f=>f.file==='a'),{file:'a',kind:'black'});
+ assert(!g.files.some(f=>f.file==='d'));
+ assert.equal(chooseStudy([{id:'p',course:'structure'}],{},new Set(),'structure').id,'p');
 });
