@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc20: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc21: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -155,3 +155,6 @@ Learn → Practice board patterns → Investment laboratory. Three study-only co
 
 ## v1.1-rc20 — character investment ledger
 Inspector → Character investment ledger includes all 32 original identities, including captured characters. Reports and review derive the same metrics from committed history. Journey assessed travel/context are separate from side-level actual charges; Standard has no charged cost. No rule or portable game-record changes. See INVESTMENT_LEDGER.md.
+
+## v1.1-rc21 — Conversion Laboratory
+Four new mate-in-one studies: full-board resolution, material temptation, stalemate avoidance and a necessary capture. Exact legal enumeration accepts all minimum-capture mating moves; feedback distinguishes checkmate from stalemate and counts pieces retained. 58 studies. No live rule changes.

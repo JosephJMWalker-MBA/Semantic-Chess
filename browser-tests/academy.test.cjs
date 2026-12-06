@@ -40,3 +40,5 @@ test('decision course is distinct from single-objective strategy',()=>{const stu
 test('priority course is separate from paired-objective studies',()=>{const studies=[{id:'a',course:'decision'},{id:'b',course:'priority'}];assert.equal(chooseStudy(studies,{},new Set(),'priority').id,'b')});
 
 test('investment course remains isolated',()=>{const studies=[{id:'a',course:'priority'},{id:'b',course:'investment'}];assert.equal(chooseStudy(studies,{},new Set(),'investment').id,'b')});
+
+test('conversion course selects dedicated studies',()=>{const studies=[{id:'a',course:'investment'},{id:'b',course:'conversion'}];assert.equal(chooseStudy(studies,{},new Set(),'conversion').id,'b')});

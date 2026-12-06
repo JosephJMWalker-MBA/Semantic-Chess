@@ -26,7 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
-    studies=call('/api/academy');assert len(studies)==54 and all('solution' not in p for p in studies)
+    studies=call('/api/academy');assert len(studies)==58 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
@@ -61,6 +61,12 @@ def protocol():
     assert expensive['status']=='retry' and expensive['investment_report']['attempt']['quote']['total_seconds']==19
     efficient=call('/api/academy/attempt',dict(id='investment-context',move='f3c3'))
     assert efficient['status']=='solved' and efficient['investment_report']['attempt']['quote']['total_seconds']==6
+    mate=call('/api/academy/attempt',dict(id='conversion-full-board',move='d8h4'))
+    assert mate['checkmate'] and mate['conversion_report']['attempt']['pieces_after']==32
+    draw=call('/api/academy/attempt',dict(id='conversion-stalemate',move='g6f7'))
+    assert draw['status']=='retry' and draw['conversion_report']['attempt']['stalemate']
+    necessary=call('/api/academy/attempt',dict(id='conversion-necessary-capture',move='h5f7'))
+    assert necessary['status']=='solved' and necessary['conversion_report']['minimum_captures']==1
     assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)

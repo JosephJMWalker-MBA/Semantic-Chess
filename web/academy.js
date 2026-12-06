@@ -19,7 +19,7 @@ function cleanProgress(raw,ids){
  }
  return out;
 }
-function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':'tactics'}
+function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':mode==='conversion'?'conversion':'tactics'}
 function pawnGeometry(pieces){
  const pawns=Object.entries(pieces).filter(([,p])=>p==='P'||p==='p');
  const chains=[],isolated=[],files=[];
@@ -114,6 +114,15 @@ function attach({dialog,canOpen}){
    panel.append(table);
   }
  }
+ function drawConversion(info,report){
+  const panel=q('academyConversion');panel.replaceChildren();if(!info)return;
+  const initial=doc.createElement('p');initial.textContent=info.pieces_before+' pieces on the board · mate in one · minimize captures only among mating moves.';panel.append(initial);
+  if(!report)return;
+  const r=report.attempt;
+  const outcome=doc.createElement('p');outcome.textContent=r.san+' · '+(r.checkmate?'Checkmate':r.stalemate?'Stalemate':r.check?'Check, not mate':'Not checkmate')+' · '+r.legal_replies+' legal replies';panel.append(outcome);
+  const count=doc.createElement('p');count.textContent='Pieces: '+r.pieces_before+' → '+r.pieces_after+' · captures: '+r.capture+(report.met?' · objective met':' · attempted position only; original board retained');panel.append(count);
+  if(report.met){const p=doc.createElement('p');p.textContent='Minimum necessary captures: '+report.minimum_captures+' · equally qualifying moves: '+report.equivalent_mates.join(', ');panel.append(p)}
+ }
  function drawCriteria(criteria){
   const container=q('academyCriteria');container.replaceChildren();
   for(const c of criteria){
@@ -136,6 +145,7 @@ function attach({dialog,canOpen}){
   q('academyObjective').hidden=mode!=='strategy';
   q('academyCriteria').hidden=mode!=='decision'&&mode!=='priority';
   q('academyInvestment').hidden=mode!=='investment';drawInvestment(lesson.investment);
+  q('academyConversion').hidden=mode!=='conversion';drawConversion(lesson.conversion);
   q('academyPriorityTools').hidden=mode!=='priority';
   q('academyPriority').replaceChildren(new Option('Choose a priority',''));
   for(const p of lesson.priorities||[])q('academyPriority').add(new Option(p.label,p.id));
@@ -167,6 +177,7 @@ function attach({dialog,canOpen}){
    const response=await fetch('/api/academy/attempt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:lesson.id,move,reveal,step,priority})});
    const result=await response.json();if(current!==token||!dialog.open)return;
    if(!response.ok)throw Error(result.error||'Study unavailable');
+   if(result.conversion_report)drawConversion(lesson.conversion,result.conversion_report);
    if(result.investment_report)drawInvestment(lesson.investment,result.investment_report);
    if(result.decision){drawCriteria(result.decision.criteria);}
    if(result.priority_report){const p=result.priority_report;drawCriteria(p.criteria);q('academyPriorityReport').textContent=p.dominated===true?'A different eligible move improves at least one objective without sacrificing the other.':p.dominated===false?'Not dominated among eligible moves on these two local criteria.':'Not an eligible candidate.';q('academyReconsider').hidden=false;}
@@ -227,7 +238,7 @@ function attach({dialog,canOpen}){
   if(!canOpen()||dialog.open)return;
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson'])q(id).disabled=true;
-  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
+  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyConversion').hidden=true;q('academyConversion').replaceChildren();q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
   const current=++token;
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;

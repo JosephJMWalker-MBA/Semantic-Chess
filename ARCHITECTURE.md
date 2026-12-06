@@ -92,3 +92,5 @@ RC18 priority_lab.py evaluates binary objectives and dominance among eligible le
 RC19 investment_lab.py composes strategy predicates with frozen Journey quote on a detached fixed study map. Catalog admission requires genuine alternatives and a feasible optimum. No clock or game-session writes, no acknowledgment synthesis.
 
 RC20 investment_ledger.py derives a versioned read-only ledger from committed events and canonical roster. Session state and review include it, report schema v2 includes the same ledger, portable game record unchanged. Side-level charged and assessed totals are distinct.
+
+RC21 conversion_lab.py evaluates legal moves on detached study boards; mating goal takes precedence over capture minimization. No live changes or record mutation.

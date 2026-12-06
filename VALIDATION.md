@@ -125,3 +125,5 @@ RC18 builds on RC17 full pass. Tests enumerate exact eligible successful moves, 
 RC19 builds on RC18 full pass. Tests enumerate all legal candidates, exact optimal sets, cost component equality with Journey quotes, context evidence and no mutation; browser checks preservation and context feedback. Full validation pending.
 
 RC20 builds on RC19 full pass. Tests cover identity, capture/en passant, revisit, promotion, castling with context, replay/undo, report equality, bounded budget clamp and Classical clock separation. HTTP and browser verify report and inspector including captured characters. Full validation pending.
+
+RC21 builds on RC20 full pass. Unit tests independently enumerate legal mating moves and verify minimum capture, material temptation, stalemate and piece counts. HTTP/browser verify outcomes and unchanged live game. Full validation pending.

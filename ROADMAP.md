@@ -145,3 +145,6 @@ Three cost comparisons under frozen Journey quotes, explicit preservation and bu
 
 ## RC20 — character investment history
 Read-only per-character and side ledger in live/review/report, no new rules. Next: conversion and contextual storytelling; no extra capture penalty without explicit authorization.
+
+## RC21 — conversion
+Four exact mate-in-one conversion studies, minimum capture among mates, full-board resolution and stalemate distinction. Next bounded multi-move conversion and endgame technique.
