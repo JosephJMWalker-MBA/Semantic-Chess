@@ -6,6 +6,7 @@ import priority_lab
 import investment_lab
 import conversion_lab
 import endgame_lab
+import coordination_lab
 
 # Sparse constructed positions teach a relationship, not a claim of optimal play.
 # Each has a color-reversed counterpart, independently checked by python-chess.
@@ -271,6 +272,7 @@ def lessons():
     result.update(investment_lab.lessons())
     result.update(conversion_lab.lessons())
     result.update(endgame_lab.lessons())
+    result.update(coordination_lab.lessons())
     return result
 CATALOG=lessons()
 
@@ -278,11 +280,12 @@ def pieces(board):
     return {chess.square_name(s):p.symbol() for s,p in board.piece_map().items()}
 
 def step_count(lesson):
+    if 'coordination' in lesson:return lesson['coordination']['horizon']
     if 'endgame' in lesson:return lesson['endgame']['horizon']
     return 1+len(lesson['branches']) if 'branches' in lesson else len(lesson.get('steps',[None]))
 
 def catalog():
-    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=step_count(x),prefix_san=x.get("prefix_san",[]),paths=x.get("paths",[]),criteria=x.get("criteria",[]),priorities=x.get("priorities",[]),investment=x.get("investment"),conversion=x.get("conversion"),endgame=x.get("endgame"),objective_label=x.get("objective_label"),objective_before=x.get("objective_before"),objective_threshold=x.get("objective_threshold"),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
+    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=step_count(x),prefix_san=x.get("prefix_san",[]),paths=x.get("paths",[]),criteria=x.get("criteria",[]),priorities=x.get("priorities",[]),investment=x.get("investment"),conversion=x.get("conversion"),endgame=x.get("endgame"),coordination=x.get("coordination"),objective_label=x.get("objective_label"),objective_before=x.get("objective_before"),objective_threshold=x.get("objective_threshold"),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
 
 def attempt(uid,move=None,reveal=False,step=0,priority=None):
     if not isinstance(uid,str) or uid not in CATALOG:raise ValueError("Unknown puzzle")
@@ -291,6 +294,7 @@ def attempt(uid,move=None,reveal=False,step=0,priority=None):
     if type(step) is not int or not 0<=step<step_count(lesson):raise ValueError("Invalid study step")
     if "priority_kind" in lesson:return priority_lab.attempt(lesson,board,move,reveal,priority)
     if priority is not None:raise ValueError("Priority is not applicable to this study")
+    if "coordination_kind" in lesson:return coordination_lab.attempt(lesson,board,move,reveal,step)
     if "endgame_kind" in lesson:return endgame_lab.attempt(lesson,board,move,reveal,step)
     if "conversion_kind" in lesson:return conversion_lab.attempt(lesson,board,move,reveal)
     if "investment_kind" in lesson:return investment_lab.attempt(lesson,board,move,reveal)

@@ -44,3 +44,5 @@ test('investment course remains isolated',()=>{const studies=[{id:'a',course:'pr
 test('conversion course selects dedicated studies',()=>{const studies=[{id:'a',course:'investment'},{id:'b',course:'conversion'}];assert.equal(chooseStudy(studies,{},new Set(),'conversion').id,'b')});
 
 test('endgame course remains isolated',()=>{const studies=[{id:'a',course:'conversion'},{id:'b',course:'endgame'}];assert.equal(chooseStudy(studies,{},new Set(),'endgame').id,'b')});
+
+test('coordination course is independent',()=>{assert.equal(chooseStudy([{id:'a',course:'endgame'},{id:'b',course:'coordination'}],{},new Set(),'coordination').id,'b')});

@@ -151,3 +151,6 @@ Four exact mate-in-one conversion studies, minimum capture among mates, full-boa
 
 ## RC22 — endgame
 Direct opposition, mirrored pawn escort, rook underpromotion and explicit Academy promotion UI. Next deeper mating proofs and coordinated conversion.
+
+## RC23 — coordination
+Three named mating studies, verified two-defense ladder and role evidence. Next: consolidate course navigation and deepen multi-move training.

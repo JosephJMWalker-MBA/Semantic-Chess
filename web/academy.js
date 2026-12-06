@@ -19,7 +19,7 @@ function cleanProgress(raw,ids){
  }
  return out;
 }
-function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':mode==='conversion'?'conversion':mode==='endgame'?'endgame':'tactics'}
+function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':mode==='conversion'?'conversion':mode==='endgame'?'endgame':mode==='coordination'?'coordination':'tactics'}
 function pawnGeometry(pieces){
  const pawns=Object.entries(pieces).filter(([,p])=>p==='P'||p==='p');
  const chains=[],isolated=[],files=[];
@@ -123,6 +123,19 @@ function attach({dialog,canOpen}){
   const count=doc.createElement('p');count.textContent='Pieces: '+r.pieces_before+' → '+r.pieces_after+' · captures: '+r.capture+(report.met?' · objective met':' · attempted position only; original board retained');panel.append(count);
   if(report.met){const p=doc.createElement('p');p.textContent='Minimum necessary captures: '+report.minimum_captures+' · equally qualifying moves: '+report.equivalent_mates.join(', ');panel.append(p)}
  }
+ function drawCoordination(info,report){
+  const panel=q('academyCoordination');panel.replaceChildren();if(!info)return;
+  const p=doc.createElement('p');p.textContent=info.defenses?'Complete all '+info.defenses+' legal defenses to the prescribed first move.':'Coordinate the specified pieces to deliver mate.';panel.append(p);
+  if(!report)return;
+  const add=value=>{const line=doc.createElement('p');line.textContent=value;panel.append(line)};
+  const describe=items=>items.map(x=>x.piece+' '+x.square).join(', ');
+  if(report.branch_total)add('Defenses completed: '+report.branch_done+' / '+report.branch_total);
+  if(report.checkers){
+   for(const c of report.checkers)add('Checking '+c.piece+' '+c.square+' · geometric support: '+(describe(c.support)||'none'));
+   for(const s of report.adjacent)add(s.square+' · '+(s.occupied_by_defender?'occupied by defending side; ':'')+(describe(s.attackers)||'no geometric attacker on final board'));
+   add('Legal replies: '+report.legal_replies+' · attacks shown on the final board, not hypothetical king-move legality.');
+  }
+ }
  function drawCriteria(criteria){
   const container=q('academyCriteria');container.replaceChildren();
   for(const c of criteria){
@@ -146,6 +159,7 @@ function attach({dialog,canOpen}){
   q('academyCriteria').hidden=mode!=='decision'&&mode!=='priority';
   q('academyInvestment').hidden=mode!=='investment';drawInvestment(lesson.investment);
   q('academyConversion').hidden=mode!=='conversion';drawConversion(lesson.conversion);
+  q('academyCoordination').hidden=mode!=='coordination';drawCoordination(lesson.coordination);
   q('academyEndgame').hidden=mode!=='endgame';q('academyEndgame').textContent=lesson.endgame?'Bounded objective · up to '+lesson.endgame.horizon+' learner moves. Promotion choices are explicit.':'';
   q('academyPriorityTools').hidden=mode!=='priority';
   q('academyPriority').replaceChildren(new Option('Choose a priority',''));
@@ -178,6 +192,7 @@ function attach({dialog,canOpen}){
    const response=await fetch('/api/academy/attempt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:lesson.id,move,reveal,step,priority})});
    const result=await response.json();if(current!==token||!dialog.open)return;
    if(!response.ok)throw Error(result.error||'Study unavailable');
+   if(result.coordination_report)drawCoordination(lesson.coordination,result.coordination_report);
    if(result.endgame_report){const r=result.endgame_report;q('academyEndgame').textContent=(r.promotion?'Promotion: '+r.promotion+' · ':'')+(r.stalemate?'Stalemate':r.insufficient_material?'Insufficient material':r.met?'Objective met':'Objective not met')+' · '+r.legal_replies+' opposing legal replies.';}
    if(result.conversion_report)drawConversion(lesson.conversion,result.conversion_report);
    if(result.investment_report)drawInvestment(lesson.investment,result.investment_report);
@@ -224,7 +239,7 @@ function attach({dialog,canOpen}){
  q('academyRetry').onclick=()=>{if(!trapView)return;trapView=false;q('academyRetry').hidden=true;q('academyReveal').disabled=false;q('academyHint').disabled=false;q('academyFeedback').textContent='Try again from the original decision.';render(position)};
  q('academyNextDefense').onclick=()=>{
   if(!branchNext||pending||!lesson)return;
-  const result=branchNext;branchNext=null;step=result.next_step;position=result.next_pieces;clue=result.next_hint;selected=null;
+  const result=branchNext;branchNext=null;if(lesson.coordination)drawCoordination(lesson.coordination,{branch_done:result.branch_done,branch_total:result.branch_total});step=result.next_step;position=result.next_pieces;clue=result.next_hint;selected=null;
   q('academyNextDefense').hidden=true;q('academyHint').disabled=false;q('academyReveal').disabled=false;
   q('academyStep').textContent='Decision '+(step+1)+' / '+lesson.step_count;
   q('academyFeedback').textContent='Return to the quiet key. Other defense: '+result.next_reply_san+'. Your move.';
@@ -245,7 +260,7 @@ function attach({dialog,canOpen}){
   if(!canOpen()||dialog.open)return;
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson'])q(id).disabled=true;
-  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyConversion').hidden=true;q('academyConversion').replaceChildren();q('academyEndgame').hidden=true;q('academyEndgame').textContent='';promotionMove=null;q('academyPromotion').hidden=true;q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
+  q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;branchNext=null;q('academyStructureTools').hidden=true;q('academyObjective').hidden=true;q('academyCriteria').hidden=true;q('academyCriteria').replaceChildren();q('academyInvestment').hidden=true;q('academyInvestment').replaceChildren();q('academyConversion').hidden=true;q('academyConversion').replaceChildren();q('academyCoordination').hidden=true;q('academyCoordination').replaceChildren();q('academyEndgame').hidden=true;q('academyEndgame').textContent='';promotionMove=null;q('academyPromotion').hidden=true;q('academyPriorityTools').hidden=true;q('academyPriorityReport').textContent='';q('academyReconsider').hidden=true;q('academyGeometrySummary').textContent='';q('academyTransposition').hidden=true;displayPieces=null;displayArrows=[];dialog.showModal();q('academyFeedback').textContent='Loading studies…';
   const current=++token;
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;

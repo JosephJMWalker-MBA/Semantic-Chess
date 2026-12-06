@@ -129,3 +129,5 @@ RC20 builds on RC19 full pass. Tests cover identity, capture/en passant, revisit
 RC21 builds on RC20 full pass. Unit tests independently enumerate legal mating moves and verify minimum capture, material temptation, stalemate and piece counts. HTTP/browser verify outcomes and unchanged live game. Full validation pending.
 
 RC22 builds on RC21 full pass. Tests cover opposition, both colors of the escort, exact reply, all legal promotion outcomes, cancellation and failed-attempt retention in browser, HTTP isolation. Full validation pending.
+
+RC23 builds on RC22 full pass. Tests validate complementary mate positions, role evidence, complete legal defenses, all final candidates, step bounds, browser completion and live isolation. Full validation pending.

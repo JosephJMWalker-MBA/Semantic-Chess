@@ -4,12 +4,15 @@ from academy import CATALOG,catalog,attempt
 
 class AcademyTests(unittest.TestCase):
     def test_valid_motifs_both_colors(self):
-        self.assertEqual(len(CATALOG),62)
+        self.assertEqual(len(CATALOG),65)
         for uid,x in CATALOG.items():
             with self.subTest(uid=uid):
                 b=chess.Board(x["fen"]);m=chess.Move.from_uci(x["solution"])
                 self.assertTrue(b.is_valid());self.assertIn(m,b.legal_moves)
                 turn=b.turn;b.push(m);motif=x["motif"]
+                if "coordination_kind" in x:
+                    self.assertIn(attempt(uid,x["solution"])["status"],("solved","continue"))
+                    continue
                 if "endgame_kind" in x:
                     self.assertTrue(attempt(uid,x["solution"])["endgame_report"]["met"])
                     continue

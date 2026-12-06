@@ -26,7 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
-    studies=call('/api/academy');assert len(studies)==62 and all('solution' not in p for p in studies)
+    studies=call('/api/academy');assert len(studies)==65 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
@@ -72,6 +72,12 @@ def protocol():
     assert call('/api/academy/attempt',dict(id='endgame-escort-white',move='a7a8q',step=1))['status']=='solved'
     assert call('/api/academy/attempt',dict(id='endgame-underpromotion',move='c7c8q'))['endgame_report']['stalemate']
     assert call('/api/academy/attempt',dict(id='endgame-underpromotion',move='c7c8r'))['status']=='solved'
+    arabian=call('/api/academy/attempt',dict(id='coordination-arabian',move='a7h7'))
+    assert arabian['checkmate'] and arabian['coordination_report']['checkers'][0]['square']=='h7'
+    root=call('/api/academy/attempt',dict(id='coordination-ladder',move='a5a7'))
+    assert root['status']=='continue'
+    assert call('/api/academy/attempt',dict(id='coordination-ladder',move='b6b8',step=1))['status']=='branch-complete'
+    assert call('/api/academy/attempt',dict(id='coordination-ladder',move='b6b8',step=2))['status']=='solved'
     assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)
