@@ -26,6 +26,11 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    studies=call('/api/academy');assert len(studies)==12 and all('solution' not in p for p in studies)
+    assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
+    assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
+    assert call('/api/academy/attempt',dict(id='smothered-black',reveal=True))['checkmate']
+    assert state()==start
     catalog=call('/api/community');assert len(catalog['requests'])==4 and catalog['tracks']==[]
     submission=dict(kind='track',title='Test-only recording',credit='Fixture',place='general',mood='calm',note='Test review',rights=True)
     call('/api/community/submit',dict(submission,status='approved'),400)

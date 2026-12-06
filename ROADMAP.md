@@ -115,3 +115,6 @@ Local country/intensity variants, board heuristic and explicit Stockfish-assiste
 
 ## v1.1-rc10 — community and study foundation
 Composer, creative request and track proposal queue, explicit owner moderation, approved local audio, favorites/shuffle and story recap. Next: integrated adaptive approved mixes, compact audio controls and per-event toggles; sourced ticker and opening trainer, then authored middlegame/endgame cases. Production community authentication and public distribution admission remain separate.
+
+## v1.1-rc11 — pattern laboratory
+Six verified constructed motifs with color-reversed counterparts, guided and mixed recall, solution arrows and session completion observations. Next: diverse geometries, failed patterns, multi-move tactics and opening repertoire; separate explicit assisted overlays.

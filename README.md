@@ -4,7 +4,7 @@ Same game. Same mathematics. Different ontology.
 
 A standard chess environment with persistent named characters and 64 named flag locations. Inspired by Crownline's authoritative engine and evidence-driven development. Promotion changes capabilities, never identity.
 
-Prototype v1.1-rc10: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
+Prototype v1.1-rc11: local two-player or Stockfish browser game; Python rules engine using python-chess. No AI strength or semantic-learning claims are established.
 
 Run `python3 -m pip install -r requirements.txt`, then `python3 serve.py` and open http://127.0.0.1:8766. Run `python3 -m unittest discover -v` for tests.
 
@@ -123,3 +123,6 @@ Soundtrack adds geography-only (default), board tension and explicit Stockfish-a
 
 ## v1.1-rc10 — Community workshop
 Create offers an in-game composer, starter creative requests, pending proposals, owner-terminal approval and approved listening library with favorites/shuffle. Story reads a concise factual recap with optional browser speech. Local pilot only; no public accounts or automatic approval. See [COMMUNITY_STUDIO.md](COMMUNITY_STUDIO.md) for moderation commands and next stages.
+
+## v1.1-rc11 — Pattern Academy
+Learn → Practice board patterns. Six motifs with mirrored examples, guided or mixed recognition, legal move checks, hints and visual arrows after solution. Separate study board leaves live game untouched. See ACADEMY.md.

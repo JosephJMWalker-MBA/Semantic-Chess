@@ -103,3 +103,5 @@ v1.1-rc9 adds G01 mood classification and bounded detached worker tests, G05 mus
 v1.1-rc10 adds local catalog persistence, approval/withdrawal/denial tests, HTTP pending isolation and nonmutation, JS composer/playlist/story tests and browser submission/story checks. Actual rights, listening quality, production authentication and full public community deployment are not established.
 
 RC10 follow-up adds explicit CLI moderation integration: missing attestations fail closed, approved test bytes and SHA-256 match, withdrawal denies retrieval, and the browser exercises favorite-only playback with a synthetic silent WAV. All operations use disposable validation storage.
+
+RC11 adds G01 legality and motif-property tests, G05 orientation/coordinate tests, G06 isolated read-only study checks and G08 interactive solve/reveal/mixed mode with unchanged live state. Training efficacy and physical UI quality remain unverified.

@@ -9,6 +9,7 @@ from archive import MAX_RECORD_BYTES
 from opponent import computer_move, engine_path
 from score_analysis import ScoreWorker
 from community import Community,db_path
+import academy
 import sqlite3
 
 ROOT=Path(__file__).parent
@@ -30,13 +31,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            if self.path.startswith("/api/") and not self.path.startswith("/api/community"):session.refresh_clock()
+            if self.path.startswith("/api/") and not self.path.startswith(("/api/community","/api/academy")):session.refresh_clock()
             self.get_resource()
         except (ValueError,KeyError,TypeError) as e:self.reply(400,{"error":str(e)})
         except (OSError,sqlite3.Error):self.reply(500,{"error":"Could not access local storage."})
 
     def get_resource(self):
-        if self.path=="/api/community":
+        if self.path=="/api/academy":
+            self.reply(200,academy.catalog())
+        elif self.path=="/api/community":
             self.reply(200,community.public())
         elif self.path.startswith("/api/community/audio/"):
             recording=community.audio(self.path.rsplit("/",1)[1])
@@ -51,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200,data,"application/json; charset=utf-8","semantic-chess.json")
         elif self.path=="/api/export/pgn":
             self.reply(200,session.game.pgn().encode(),"application/x-chess-pgn","semantic-chess.pgn")
-        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js"):
+        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js","/web/academy.js"):
             name,kind=("index.html","text/html; charset=utf-8") if self.path=="/" else (self.path.rsplit("/",1)[1],"text/javascript; charset=utf-8")
             self.reply(200,(ROOT/"web"/name).read_bytes(),kind)
         else:
@@ -70,6 +73,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Expected JSON object")
             if self.path=="/api/community/submit":
                 self.reply(200,community.submit(data));return
+            if self.path=="/api/academy/attempt":
+                if set(data)-{"id","move","reveal"}:raise ValueError("Unexpected puzzle fields")
+                self.reply(200,academy.attempt(data.get("id"),data.get("move"),data.get("reveal",False)));return
             now=session.refresh_clock()
             if self.path=="/api/score":
                 session.require_revision(data.get("revision"))

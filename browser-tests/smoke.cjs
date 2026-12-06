@@ -396,6 +396,20 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   }finally{rmSync(folder,{recursive:true,force:true})}
   assert.deepEqual(await get(),communityBefore);
   await page.locator('#quickStory').click();assert.match(await page.locator('#boardStory').textContent(),/leaves the board/);
+  const studyBefore=await get();
+  await page.locator('[data-panel="learn"]').click();await page.locator('#openAcademy').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#academyBoard button').length===64);
+  await page.locator('#academyLesson').selectOption('fork-white');
+  await page.locator('#academyBoard [data-square="d4"]').click();await page.locator('#academyBoard [data-square="e6"]').click();
+  await page.waitForFunction(()=>document.querySelector('#academyFeedback').textContent.includes('simultaneously attacks'));
+  assert.equal(await page.locator('#academyArrows line').count(),2);
+  assert.match(await page.locator('#academyTotals').textContent(),/1 first-try/);
+  await page.locator('#academyLesson').selectOption('back-rank-black');await page.locator('#academyReveal').click();
+  await page.waitForFunction(()=>document.querySelector('#academyFeedback').textContent.includes('back rank'));
+  assert.equal(await page.locator('#academyBoard [data-square="e1"]').textContent(),'♜');
+  await page.locator('#academyMode').selectOption('mixed');assert(await page.locator('#academyLesson').isDisabled());
+  assert.match(await page.locator('#academyTitle').textContent(),/Recognize/);
+  await page.locator('#academyClose').click();assert.deepEqual(await get(),studyBefore);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

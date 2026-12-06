@@ -69,3 +69,6 @@ ScoreWorker runs at most one detached board analysis in a worker, with revision-
 
 ## v1.1-rc10 — community authority boundary
 Independent SQLite catalog, HTTP submit/read approved only, owner terminal moderation with explicit rights/listening attestations and local recording digest. No HTTP approval or pending listing. Playlist and position-responsive mixer are mutually exclusive. Story is pure presentation derived from displayed history. Game record and rules unchanged.
+
+## RC11 academy boundary
+academy.py owns authored FENs and intended solutions, with read-only catalog/attempt endpoints independent of live session. academy.js renders isolated glyph board, solution arrows and ephemeral practice counts. No fabricated semantic identities, game mutations or engine advice.
