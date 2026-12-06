@@ -1,5 +1,6 @@
 """Authored, isolated tactical motif studies. No live game or engine dependency."""
 import chess
+import strategy
 
 # Sparse constructed positions teach a relationship, not a claim of optimal play.
 # Each has a color-reversed counterpart, independently checked by python-chess.
@@ -259,6 +260,7 @@ def lessons():
             goal="Force mate in two, then solve every legal defense.",hint="A quiet queen retreat can control the escape file. Look beyond checks.",
             explanation="A quiet move restricts the opposing king and prepares a mate against either defense.",
             arrows=[],side=side,course="calculation",branches=proof)
+    result.update(strategy.lessons())
     return result
 CATALOG=lessons()
 
@@ -269,13 +271,14 @@ def step_count(lesson):
     return 1+len(lesson['branches']) if 'branches' in lesson else len(lesson.get('steps',[None]))
 
 def catalog():
-    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=step_count(x),prefix_san=x.get("prefix_san",[]),paths=x.get("paths",[]),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
+    return [dict(id=x["id"],motif=x["motif"],title=x["title"],side=x["side"],course=x["course"],step_count=step_count(x),prefix_san=x.get("prefix_san",[]),paths=x.get("paths",[]),objective_label=x.get("objective_label"),objective_before=x.get("objective_before"),objective_threshold=x.get("objective_threshold"),goal=x["goal"],hint=x["hint"],pieces=pieces(chess.Board(x["fen"]))) for x in CATALOG.values()]
 
 def attempt(uid,move=None,reveal=False,step=0):
     if not isinstance(uid,str) or uid not in CATALOG:raise ValueError("Unknown puzzle")
     if type(reveal) is not bool:raise ValueError("Invalid reveal request")
     lesson=CATALOG[uid];board=chess.Board(lesson["fen"])
     if type(step) is not int or not 0<=step<step_count(lesson):raise ValueError("Invalid study step")
+    if "objective" in lesson:return strategy.attempt(lesson,board,move,reveal)
     if "branches" in lesson:return branch_attempt(lesson,board,move,reveal,step)
     if "steps" in lesson:return sequence_attempt(lesson,board,move,reveal,step)
     if not reveal:

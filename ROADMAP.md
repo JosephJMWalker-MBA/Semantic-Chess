@@ -130,3 +130,6 @@ Four opening-derived plans, three verified transposition pairs, study-only geome
 
 ## RC15 — exhaustive calculation
 Add two color variants of a quiet mate-in-two, unique key and complete legal defense proof, explicit branch traversal and completion accounting. Next more geometries, broader goals and bounded deeper proofs.
+
+## RC16 — objective-based strategy
+Four quiet-move objectives, multiple valid moves, feature-specific feedback. Next multi-objective tradeoffs, response-aware plans and conversion practice; separate from competitive live play.

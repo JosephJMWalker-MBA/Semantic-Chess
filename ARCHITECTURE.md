@@ -82,3 +82,5 @@ RC13 repair: optional Academy import occurs only at study endpoints. Failed cata
 RC14 extends the existing Academy course registry with structure studies. Server validates legal prefix replay and transposition keys; browser derives structural relationships from displayed study pieces. No engine or live state mutation.
 
 RC15 Academy admits a bounded two-ply-goal proof by exact enumeration of legal first moves, defenses and immediate mates on detached boards. Browser displays each verified defense and retains branch-transition state locally; no live authority or external engine calls.
+
+RC16 strategy.py supplies bounded local predicates for detached study boards. Catalog admission verifies at least two matching moves. Existing Academy endpoint delegates strategy attempts to predicate evaluation; no rule or record changes.
