@@ -84,6 +84,11 @@ class Session:
         self.require_revision(revision)
         return build_memory(self.archive,ids)
 
+    def personal_lab(self,revision,uid,action,**fields):
+        from personal_lab import run
+        self.require_revision(revision)
+        return run(self.archive,uid,action,**fields)
+
     def archive_current(self, revision):
         self.require_revision(revision)
         uid=self.archive.save(self.game)
