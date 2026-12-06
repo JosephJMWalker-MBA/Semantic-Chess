@@ -88,6 +88,7 @@ class Community:
         if bounty and (not isinstance(bounty,str) or not ID.fullmatch(bounty)):raise ValueError("Invalid bounty reference")
         uid=uuid4().hex
         with self.db() as con:
+            con.execute("BEGIN IMMEDIATE")
             if con.execute("SELECT COUNT(*) FROM items").fetchone()[0]>=MAX_ENTRIES:raise ValueError("Local contribution limit reached")
             if bounty and not con.execute("SELECT 1 FROM items WHERE id=? AND kind='request' AND status='approved'",(bounty,)).fetchone():
                 raise ValueError("Bounty is not open for contributions")
@@ -111,6 +112,7 @@ class Community:
         note=clean(note,"review note",1000)
         if action not in ("approve","reject","withdraw"):raise ValueError("Invalid moderation action")
         with self.db() as con:
+            con.execute("BEGIN IMMEDIATE")
             row=con.execute("SELECT kind,status,rights FROM items WHERE id=?",(uid,)).fetchone()
             if not row or (action=="withdraw" and row["status"]!="approved") or (action!="withdraw" and row["status"]!="pending"):
                 raise ValueError("Contribution is not in the required state")

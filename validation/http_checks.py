@@ -34,6 +34,30 @@ def protocol():
     assert call('/api/community')==catalog
     call('/api/community/audio/'+pending['id'],expect=404)
     call('/api/community/approve',dict(id=pending['id']),404)
+    # Separate owner process uses the exact isolated validation database.
+    import subprocess,sys,wave,tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as folder:
+        audio=Path(folder)/"fixture.wav"
+        with wave.open(str(audio),"wb") as f:
+            f.setparams((1,2,8000,8000,"NONE","not compressed"))
+            f.writeframes(bytes(16000))
+        def moderate(*args,ok=True):
+            result=subprocess.run([sys.executable,"-m","community",*args],capture_output=True,text=True,timeout=20)
+            assert (result.returncode==0)==ok,result.stderr
+        moderate("approve",pending["id"],"--file",str(audio),"--note","Missing owner attestations",ok=False)
+        assert call('/api/community')==catalog
+        moderate("approve",pending["id"],"--file",str(audio),"--confirm-listened","--confirm-rights","--note","Synthetic silent validation fixture")
+        admitted=call('/api/community')['tracks']
+        assert len(admitted)==1 and admitted[0]['id']==pending['id']
+        from hashlib import sha256
+        with urlopen(BASE+'/api/community/audio/'+pending['id'],timeout=20) as response:
+            assert response.headers['Content-Type']=='audio/wav'
+            assert response.read()==audio.read_bytes()
+        assert admitted[0]['digest']==sha256(audio.read_bytes()).hexdigest()
+        moderate("withdraw",pending["id"],"--note","Validation cleanup")
+        assert call('/api/community')==catalog
+        call('/api/community/audio/'+pending['id'],expect=404)
     assert state()==start
     call("/api/move",dict(revision=start["revision"],uci="e2e5"),400)
     call("/api/move",dict(revision=start["revision"],uci="e2e4"),400,origin="https://invalid.example")

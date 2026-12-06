@@ -101,3 +101,5 @@ v1.1-rc8 extends G05 with bounded/distinct profiles, mixed contact and persisten
 v1.1-rc9 adds G01 mood classification and bounded detached worker tests, G05 music variant resolution and visible-board heuristic, G07 real Stockfish score admission/nonmutation and G08 local intensity assignment. Physical music quality, engine signal usefulness and balanced game experience remain unverified.
 
 v1.1-rc10 adds local catalog persistence, approval/withdrawal/denial tests, HTTP pending isolation and nonmutation, JS composer/playlist/story tests and browser submission/story checks. Actual rights, listening quality, production authentication and full public community deployment are not established.
+
+RC10 follow-up adds explicit CLI moderation integration: missing attestations fail closed, approved test bytes and SHA-256 match, withdrawal denies retrieval, and the browser exercises favorite-only playback with a synthetic silent WAV. All operations use disposable validation storage.

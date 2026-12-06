@@ -378,6 +378,22 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#contributionTitle').fill('Test-only brief');await page.locator('#contributionCredit').fill('Test contributor');
   await page.locator('#contributionNote').fill('Test significance');await page.locator('#submitContribution').click();
   await page.waitForFunction(()=>document.querySelector('#communityStatus').textContent.includes('Pending ID:'));
+  // Only the owner process can admit a recording; use the disposable gate database.
+  const {spawnSync}=require('node:child_process'),{mkdtempSync,writeFileSync,rmSync}=require('node:fs'),{tmpdir}=require('node:os'),path=require('node:path');
+  const response=await page.request.post(base+'/api/community/submit',{data:{kind:'track',title:'Silent test recording',credit:'Fixture',place:'general',mood:'calm',note:'Synthetic audio',rights:true}});
+  assert.equal(response.status(),200);const pendingTrack=await response.json();
+  const folder=mkdtempSync(path.join(tmpdir(),'semantic-community-'));
+  try{
+   const file=path.join(folder,'test.wav');writeFileSync(file,wav);
+   const py=process.env.SEMANTIC_TEST_PYTHON||'python3';
+   const approval=spawnSync(py,['-m','community','approve',pendingTrack.id,'--file',file,'--confirm-listened','--confirm-rights','--note','Synthetic silent validation fixture'],{encoding:'utf8'});
+   assert.equal(approval.status,0,approval.stderr||String(approval.error));
+   await page.locator('#refreshCommunity').click();await page.waitForFunction(()=>document.querySelector('#approvedTracks').textContent.includes('Silent test recording'));
+   await page.locator('#approvedTracks button').filter({hasText:'Add favorite'}).click();
+   await page.locator('#favoritesOnly').check();await page.locator('#playCommunity').click();
+   await page.waitForFunction(()=>document.querySelector('#playlistStatus').textContent.includes('Silent test recording · Fixture'),null,{timeout:10000});
+   await page.locator('#stopCommunity').click();assert.equal(await page.locator('#playlistStatus').textContent(),'Community playlist stopped.');
+  }finally{rmSync(folder,{recursive:true,force:true})}
   assert.deepEqual(await get(),communityBefore);
   await page.locator('#quickStory').click();assert.match(await page.locator('#boardStory').textContent(),/leaves the board/);
   assert.deepEqual(errors,[]);
