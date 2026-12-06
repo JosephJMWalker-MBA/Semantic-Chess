@@ -118,3 +118,6 @@ Composer, creative request and track proposal queue, explicit owner moderation, 
 
 ## v1.1-rc11 — pattern laboratory
 Six verified constructed motifs with color-reversed counterparts, guided and mixed recall, solution arrows and session completion observations. Next: diverse geometries, failed patterns, multi-move tactics and opening repertoire; separate explicit assisted overlays.
+
+## RC12 — recurring geometry and opening curriculum
+Expand six tactical motifs to two distinct geometries per side; six opening recall cases with move-order context; local progress and weak-item practice. Next multi-ply authored branches and verified defense trees.

@@ -72,3 +72,5 @@ Independent SQLite catalog, HTTP submit/read approved only, owner terminal moder
 
 ## RC11 academy boundary
 academy.py owns authored FENs and intended solutions, with read-only catalog/attempt endpoints independent of live session. academy.js renders isolated glyph board, solution arrows and ephemeral practice counts. No fabricated semantic identities, game mutations or engine advice.
+
+RC12 Academy distinguishes tactics and opening courses; opening positions derive from legal prefix replay; stable IDs and local normalized progress remain independent of live game records. Mixed recognition hides the answer-bearing selector.

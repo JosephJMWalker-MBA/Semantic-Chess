@@ -105,3 +105,5 @@ v1.1-rc10 adds local catalog persistence, approval/withdrawal/denial tests, HTTP
 RC10 follow-up adds explicit CLI moderation integration: missing attestations fail closed, approved test bytes and SHA-256 match, withdrawal denies retrieval, and the browser exercises favorite-only playback with a synthetic silent WAV. All operations use disposable validation storage.
 
 RC11 adds G01 legality and motif-property tests, G05 orientation/coordinate tests, G06 isolated read-only study checks and G08 interactive solve/reveal/mixed mode with unchanged live state. Training efficacy and physical UI quality remain unverified.
+
+RC12 corrects RC11 skewer bitboard assertion, expands motif property tests to 24 tactical positions, tests opening prefix and named alternatives, JS progress validation/priority and G08 opening recall plus mixed-label hiding. Full workflow remains required; no learning-efficacy claim.
