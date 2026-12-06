@@ -19,7 +19,7 @@ function attach({dialog,request,onClose}){
    if(s.reviews.length>20)text(host,'p','Showing earliest 20 review suggestions. Export includes all recorded observations.');
   }catch(e){q('JournalStatus').textContent='Journal unavailable: '+e.message}
  }
- function record(action,data){if(!journal||!data.position_id)return;try{if(action==='open'){runId=journal.newRun();seq=0}if(!runId)return;journal.append({run:runId,seq:seq++,position_id:data.position_id,record_id:data.record_id,ply:data.ply,pattern_index:data.pattern_index,variant:data.variant??0,mode:data.mode,action,outcome:data.status});journalDraw()}catch(e){q('JournalStatus').textContent='Practice continues; journal not saved: '+e.message}}
+ function record(action,data){if(!journal||!data.position_id)return;try{if(action==='open'){runId=journal.enabled()?journal.newRun():null;seq=0}if(!runId)return;const saved=journal.append({run:runId,seq:seq++,position_id:data.position_id,record_id:data.record_id,ply:data.ply,pattern_index:data.pattern_index,variant:data.variant??0,mode:data.mode,action,outcome:data.status});if(!saved)runId=null;journalDraw()}catch(e){runId=null;q('JournalStatus').textContent='Practice continues; journal not saved: '+e.message}}
  function options(select,items){select.replaceChildren();for(const [value,label] of items){const o=text(select,'option',label);o.value=value}}
  function isTransfer(){return ['transfer','mixed-transfer'].includes(q('Mode').value)}
  function lock(value){pending=value;q('Cue').hidden=q('Next').hidden=!isTransfer();q('Cue').disabled=value||!current||finished||cued;q('Next').disabled=value||!current||current.variant_count<=1;for(const id of ['Record','Moment','Mode','Move','Promotion','Submit','Reveal','Reset'])q(id).disabled=value||(['Move','Promotion','Submit','Reveal'].includes(id)&&(!current||finished))||(['Moment','Reset'].includes(id)&&!moments.length);for(const b of q('Board').querySelectorAll('button'))b.disabled=value||finished;for(const b of q('JournalBody').querySelectorAll('button'))b.disabled=value}
@@ -91,7 +91,7 @@ function attach({dialog,request,onClose}){
   finally{if(token===serial)lock(false)}
  }
  async function review(e){if(pending)return;if(!Array.from(q('Record').options).some(o=>o.value===e.record_id)){q('JournalStatus').textContent='Source archive not available in this library.';return}q('Record').value=e.record_id;await load(e)}
- q('JournalEnabled').onchange=()=>{try{journal.setEnabled(q('JournalEnabled').checked);journalDraw()}catch(e){q('JournalStatus').textContent=e.message}};
+ q('JournalEnabled').onchange=()=>{try{journal.setEnabled(q('JournalEnabled').checked);runId=null;journalDraw();q('JournalStatus').textContent+=' Recording changes take effect for the next opened exercise.'}catch(e){q('JournalStatus').textContent=e.message}};
  q('JournalExport').onclick=()=>{try{const url=URL.createObjectURL(new Blob([JSON.stringify(journal.read(),null,2)],{type:'application/json'}));const a=doc.createElement('a');a.href=url;a.download='semantic-learning-journal.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){q('JournalStatus').textContent=e.message}};
  q('JournalClear').onclick=()=>{if(root.confirm('Clear all local Learning Journal observations? This cannot be undone.')){try{journal.clear();runId=null;journalDraw()}catch(e){q('JournalStatus').textContent=e.message}}};
  q('Record').onchange=()=>void load();q('Moment').onchange=q('Mode').onchange=()=>{variant=0;clear();void send('open')};q('Reset').onclick=()=>{clear();void send('open')};
