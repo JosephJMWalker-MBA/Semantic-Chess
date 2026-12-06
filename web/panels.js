@@ -98,6 +98,95 @@ function focusPattern(parent,{ply,kind,pattern_index}){
  const option=Array.from(moments.options).find(o=>Number(o.dataset.ply)===ply&&o.dataset.kind===kind&&Number(o.dataset.patternIndex)===pattern_index);
  if(option){moments.value=option.value;moments.dispatchEvent(new Event('change'));parent.scrollIntoView({block:'nearest'})}
 }
+const atlasNames={coordination:'Friendly protection',fork:'Knight fork attack',discovery:'Discovered attack',restriction:'Pinning piece → restricted piece',king_line:'Restricted piece → king',capture:'Capture'};
+const atlasGlyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function renderAtlas(parent,atlas,onEvidence){
+ if(!atlas)return;
+ const section=document.createElement('section');section.className='report-block';section.dataset.relationshipAtlas='true';parent.append(section);
+ addText(section,'h3','Relationship Atlas');addText(section,'p',atlas.reason);
+ const controls=document.createElement('div');controls.className='pattern-controls';section.append(controls);
+ function choice(labelText,options,attr){
+  const label=addText(controls,'label',labelText+' '),select=document.createElement('select');select.dataset[attr]='true';label.append(select);
+  for(const [v,t] of options){const o=addText(select,'option',t);o.value=v}return select;
+ }
+ const character=choice('Character',atlas.characters.map(c=>[c.id,c.name+' · '+c.side+' · '+c.id]),'atlasCharacter');
+ const kind=choice('Relationship',[['all','All types'],...Object.entries(atlasNames)],'atlasKind');
+ const direction=choice('Direction',[['both','Both directions'],['out','As source'],['in','As target']],'atlasDirection');
+ const repeat=choice('Frequency',[['all','All observations'],['recurring','Across multiple records']],'atlasFrequency');
+ const body=document.createElement('div');section.append(body);
+ const evidencePanel=document.createElement('div');section.append(evidencePanel);
+ const ns='http://www.w3.org/2000/svg';
+ function svg(tag,attrs){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n}
+ function eventView(e){
+  const event=atlas.events[e.event_key];if(!event)return;
+  evidencePanel.replaceChildren();
+  addText(evidencePanel,'h4','Record '+event.record_id.slice(0,8)+' · ply '+event.ply+' · '+event.san);
+  if(event.capture)addText(evidencePanel,'p',event.capture.actor.name+' captured '+event.capture.victim.name+' on '+event.capture.square+'.');
+  if(event.promotion)addText(evidencePanel,'p',event.promotion.character.name+' changed capability from '+event.promotion.character.capability+' to '+event.promotion.capability+'.');
+  const button=addText(evidencePanel,'button','Show before move');button.type='button';button.className='action';button.dataset.atlasToggle='true';
+  const boardHost=document.createElement('div');evidencePanel.append(boardHost);
+  let before=false;
+  function draw(){
+   boardHost.replaceChildren();button.textContent=before?'Show after move':'Show before move';
+   const board=svg('svg',{viewBox:'0 0 320 320',class:'pattern-board',role:'img','aria-label':(before?'Before':'After')+' recorded ply '+event.ply});
+   const position=before?event.before:event.after;
+   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    const square=String.fromCharCode(97+x)+(8-y),p=position[square];
+    board.append(svg('rect',{x:x*40,y:y*40,width:40,height:40,fill:(x+y)%2?'#6e817d':'#d8d1bd'}));
+    if(p){const t=svg('text',{x:x*40+20,y:y*40+29,'text-anchor':'middle','font-size':30,fill:p===p.toUpperCase()?'#fff':'#192129',stroke:p===p.toUpperCase()?'#192129':'#d8d1bd','stroke-width':0.4});t.textContent=atlasGlyph[p];board.append(t)}
+    if(square===(before?event.source:event.destination))board.append(svg('rect',{x:x*40+2,y:y*40+2,width:36,height:36,fill:'none',stroke:'#d68a13','stroke-width':3}));
+   }
+   boardHost.append(board);
+  }
+  button.onclick=()=>{before=!before;draw()};draw();evidencePanel.scrollIntoView({block:'nearest'});
+ }
+ function evidence(host,examples){
+  for(const e of examples){const b=addText(host,'button','Record '+e.record_id.slice(0,8)+' · ply '+e.ply+' · '+e.san);b.type='button';b.className='action';
+   if(e.event_key){b.dataset.atlasEvent=e.event_key;b.onclick=()=>eventView(e)}
+   else{b.dataset.atlasPattern='true';b.onclick=()=>onEvidence(e)}
+  }
+ }
+ function graph(c,links){
+  const peers=new Map();
+  for(const l of links){const peer=l.source.id===c.id?l.target:l.source;peers.set(peer.id,(peers.get(peer.id)||0)+l.occurrences)}
+  const all=[...peers].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),top=all.slice(0,8);
+  if(!top.length)return;
+  const plot=svg('svg',{viewBox:'0 0 400 300',class:'atlas-graph',role:'img','aria-label':'Selected character and '+top.length+' observed neighbors; counts and direction in the list below'});
+  const positions=top.map(([id,n],i)=>{const angle=-Math.PI/2+2*Math.PI*i/top.length;return {id,n,x:200+135*Math.cos(angle),y:150+108*Math.sin(angle)}});
+  for(const p of positions)plot.append(svg('line',{x1:200,y1:150,x2:p.x,y2:p.y,stroke:'#bba26a','stroke-width':Math.min(7,1+Math.log2(p.n+1))}));
+  for(const p of [{id:c.id,x:200,y:150,n:null},...positions]){
+   const node=atlas.characters.find(ch=>ch.id===p.id);
+   plot.append(svg('circle',{cx:p.x,cy:p.y,r:24,fill:p.id===c.id?'#bba26a':'#384659',stroke:'#e5d4ac'}));
+   const glyph=svg('text',{x:p.x,y:p.y+8,'text-anchor':'middle','font-size':28,fill:p.id===c.id?'#202734':'#fff'});glyph.textContent=atlasGlyph[node.initial];plot.append(glyph);
+   const caption=svg('text',{x:p.x,y:p.y+38,'text-anchor':'middle','font-size':11,fill:'#f5e9d0'});caption.textContent=node.name+' · '+node.id;plot.append(caption);
+  }
+  body.append(plot);
+  addText(body,'p','Graph shows '+top.length+' of '+all.length+' neighbors in the displayed filter. Width represents link observations; symbols show original capabilities. Direction and observed capabilities appear below.');
+  const nav=document.createElement('div');nav.className='archive-tools';body.append(nav);
+  for(const p of positions){const node=atlas.characters.find(ch=>ch.id===p.id),b=addText(nav,'button','Explore '+node.name+' ('+node.id+')');b.type='button';b.className='action';b.dataset.atlasNeighbor=node.id;b.onclick=()=>{character.value=node.id;draw()}}
+ }
+ function draw(){
+  body.replaceChildren();evidencePanel.replaceChildren();
+  const c=atlas.characters.find(ch=>ch.id===character.value);
+  const links=c.link_ids.map(id=>atlas.links[id]).filter(l=>(kind.value==='all'||l.kind===kind.value)&&(direction.value==='both'||(direction.value==='out'?l.source.id===c.id:l.target.id===c.id))&&(repeat.value==='all'||l.records>=2));
+  addText(body,'h4',c.name+' · '+c.id+' · '+c.side);
+  addText(body,'p',c.link_total+' distinct typed links · '+c.link_occurrences+' link observations in the analyzed records. '+links.length+' shown by filter from '+c.link_ids.length+' retained links.');
+  if(c.link_total>c.link_ids.length)addText(body,'p','The retained links are ranked by record count then frequency; omitted links are not included in these filters or graph.');
+  graph(c,links);
+  if(!links.length)addText(body,'p','No retained links match this filter.');
+  for(const l of links){
+   const block=document.createElement('div');block.className='atlas-link';block.dataset.atlasLink=l.kind;body.append(block);
+   addText(block,'strong',l.source.name+' ('+l.source.id+', '+l.source.capability+') → '+l.target.name+' ('+l.target.id+', '+l.target.capability+')');
+   addText(block,'p',atlasNames[l.kind]+' · '+l.occurrences+' observations across '+l.records+' records');evidence(block,l.examples);
+  }
+  addText(body,'h4','Capability transformations');
+  if(!c.promotions.length)addText(body,'p','No recorded promotions for this character.');
+  for(const p of c.promotions){const block=document.createElement('div');block.className='atlas-link';body.append(block);addText(block,'p',c.initial+' → '+p.capability+' · '+p.occurrences+' promotions across '+p.records+' records');evidence(block,p.examples)}
+ }
+ character.value='d1';
+ for(const control of [character,kind,direction,repeat])control.onchange=draw;
+ draw();
+}
 function renderMemory(parent,data,total,onEvidence){
  parent.replaceChildren();
  const {coverage,patterns,relationships}=data;
@@ -111,6 +200,7 @@ function renderMemory(parent,data,total,onEvidence){
   const block=document.createElement('div');block.className='report-block';parent.append(block);
   addText(block,'strong',names[p.kind]);addText(block,'p',p.occurrences+' observations · '+p.records+' / '+coverage.included.length+' records');evidence(block,p.examples);
  }
+ renderAtlas(parent,data.atlas,onEvidence);
  addText(parent,'h3','Recurring character relationships');
  addText(parent,'p','Same original character IDs and capabilities, in at least two selected records. '+relationships.length+' of '+data.relationship_total+' recurring links shown.');
  for(const rel of relationships){
