@@ -380,8 +380,8 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.waitForFunction(()=>document.querySelector('#communityStatus').textContent.includes('Pending ID:'));
   // Only the owner process can admit a recording; use the disposable gate database.
   const {spawnSync}=require('node:child_process'),{mkdtempSync,writeFileSync,rmSync}=require('node:fs'),{tmpdir}=require('node:os'),path=require('node:path');
-  const response=await page.request.post(base+'/api/community/submit',{data:{kind:'track',title:'Silent test recording',credit:'Fixture',place:'general',mood:'calm',note:'Synthetic audio',rights:true}});
-  assert.equal(response.status(),200);const pendingTrack=await response.json();
+  const contributionResponse=await page.request.post(base+'/api/community/submit',{data:{kind:'track',title:'Silent test recording',credit:'Fixture',place:'general',mood:'calm',note:'Synthetic audio',rights:true}});
+  assert.equal(contributionResponse.status(),200);const pendingTrack=await contributionResponse.json();
   const folder=mkdtempSync(path.join(tmpdir(),'semantic-community-'));
   try{
    const file=path.join(folder,'test.wav');writeFileSync(file,wav);
