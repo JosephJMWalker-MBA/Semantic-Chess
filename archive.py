@@ -64,8 +64,11 @@ class Archive:
             raise ValueError("Archive integrity mismatch")
         return data
 
+    def read_record(self,uid):
+        return json.loads(self._verified_bytes(uid))
+
     def read(self,uid):
-        return Game.from_record(json.loads(self._verified_bytes(uid)))
+        return Game.from_record(self.read_record(uid))
 
     def _summary(self,uid,data):
         # Call only after verifying the full byte digest. Metadata is derived from

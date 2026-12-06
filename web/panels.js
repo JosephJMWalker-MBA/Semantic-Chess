@@ -89,8 +89,35 @@ function renderPatterns(parent,observatory){
   if(!before)for(const [a,b] of pattern.edges){const [x1,y1]=center(a),[x2,y2]=center(b);board.append(svg('line',{x1,y1,x2,y2,stroke:'#d68a13','stroke-width':4,'stroke-linecap':'round',opacity:0.8}));board.append(svg('circle',{cx:x2,cy:y2,r:7,fill:'none',stroke:'#d68a13','stroke-width':3}))}
   details.append(board);
  }
- function populate(){entries=observatory.items.flatMap(moment=>moment.patterns.filter(p=>filter.value==='all'||p.kind===filter.value).map(pattern=>({moment,pattern})));select.replaceChildren();entries.forEach(({moment,pattern},i)=>{const option=addText(select,'option','Ply '+moment.ply+' · '+moment.san+' · '+pattern.title);option.value=i});select.disabled=!entries.length;before=false;draw()}
+ function populate(){entries=observatory.items.flatMap(moment=>moment.patterns.map((pattern,patternIndex)=>({moment,pattern,patternIndex})).filter(e=>filter.value==='all'||e.pattern.kind===filter.value));select.replaceChildren();entries.forEach(({moment,pattern,patternIndex},i)=>{const option=addText(select,'option','Ply '+moment.ply+' · '+moment.san+' · '+pattern.title);option.value=i;option.dataset.ply=moment.ply;option.dataset.kind=pattern.kind;option.dataset.patternIndex=patternIndex});select.disabled=!entries.length;before=false;draw()}
  filter.onchange=populate;select.onchange=()=>{before=false;draw()};toggle.onclick=()=>{before=!before;draw()};populate();
+}
+function focusPattern(parent,{ply,kind,pattern_index}){
+ const [filter,moments]=parent.querySelectorAll('select');if(!filter||!moments)return;
+ filter.value=kind;filter.dispatchEvent(new Event('change'));
+ const option=Array.from(moments.options).find(o=>Number(o.dataset.ply)===ply&&o.dataset.kind===kind&&Number(o.dataset.patternIndex)===pattern_index);
+ if(option){moments.value=option.value;moments.dispatchEvent(new Event('change'));parent.scrollIntoView({block:'nearest'})}
+}
+function renderMemory(parent,data,total,onEvidence){
+ parent.replaceChildren();
+ const {coverage,patterns,relationships}=data;
+ addText(parent,'h3','Pattern memory');
+ addText(parent,'p',data.reason);
+ addText(parent,'p',coverage.included.length+' included of '+coverage.distinct+' selected · '+total+' completed snapshots listed · '+coverage.plies+' analyzed plies. Save a completed current game to include it. Latest saved snapshots first.');
+ if(coverage.excluded.length)addText(parent,'p','Excluded: '+coverage.excluded.map(e=>e.id.slice(0,8)+' · '+e.reason).join('; '));
+ function evidence(block,examples){for(const e of examples){const btn=addText(block,'button','Record '+e.record_id.slice(0,8)+' · ply '+e.ply+' · '+e.san);btn.type='button';btn.className='action';btn.dataset.memoryRecord=e.record_id;btn.dataset.memoryPly=e.ply;btn.dataset.memoryIndex=e.pattern_index;btn.onclick=()=>onEvidence(e)}}
+ const names={fork:'Knight forks',pin:'Absolute pins',discovery:'Discovered attacks',coordination:'New friendly protection'};
+ for(const p of patterns){
+  const block=document.createElement('div');block.className='report-block';parent.append(block);
+  addText(block,'strong',names[p.kind]);addText(block,'p',p.occurrences+' observations · '+p.records+' / '+coverage.included.length+' records');evidence(block,p.examples);
+ }
+ addText(parent,'h3','Recurring character relationships');
+ addText(parent,'p','Same original character IDs and capabilities, in at least two selected records. '+relationships.length+' of '+data.relationship_total+' recurring links shown.');
+ for(const rel of relationships){
+  const block=document.createElement('div');block.className='report-block';parent.append(block);
+  addText(block,'strong',rel.source.name+' ('+rel.source.id+', '+rel.source.capability+') → '+rel.target.name+' ('+rel.target.id+', '+rel.target.capability+')');
+  addText(block,'p',names[rel.kind]+' · '+rel.occurrences+' links across '+rel.records+' records');evidence(block,rel.examples);
+ }
 }
 function renderReport({reportStatus,reportBody,rows,chart,sides,promotions,definitions,investment,studies,patterns},data){
  reportStatus.textContent=(data.result==='*'?'In progress':data.result+' · '+data.termination)+' · '+data.plies+' plies · Seed '+data.seed;
@@ -164,5 +191,5 @@ function renderJourney(card,snapshot,semantic){
  if(event.rook&&semantic)addText(card,'p',event.rook.actor.name+' → '+event.rook.destination);
 }
 
-root.SemanticPanels=Object.freeze({renderArchive,renderReport,renderInspector,renderJourney,renderLedger});
+root.SemanticPanels=Object.freeze({renderArchive,renderReport,renderInspector,renderJourney,renderLedger,renderMemory,focusPattern});
 })(window);

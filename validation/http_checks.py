@@ -138,6 +138,12 @@ def protocol():
     archived=post("/api/archive/save")
     uid=archived["id"]
     assert post("/api/report",archive_id=uid)==report
+    memory=post("/api/pattern-memory",ids=[uid,uid])
+    assert memory["coverage"]["distinct"]==1 and memory["coverage"]["included"]==[]
+    assert memory["coverage"]["excluded"][0]["reason"]=="Unfinished record"
+    call("/api/pattern-memory",dict(revision="stale",ids=[]),409)
+    call("/api/pattern-memory",dict(revision=after["revision"],ids=["../bad"]),400)
+    assert state()==after
     fresh=post("/api/reset",seed=42)
     assert not fresh["history"]
     post("/api/archive/load",id=uid)

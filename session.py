@@ -79,6 +79,11 @@ class Session:
         self.require_revision(revision)
         return build_report(self.archive.read(archive_id) if archive_id is not None else self.game)
 
+    def pattern_memory(self,revision,ids):
+        from pattern_memory import build_memory
+        self.require_revision(revision)
+        return build_memory(self.archive,ids)
+
     def archive_current(self, revision):
         self.require_revision(revision)
         uid=self.archive.save(self.game)
