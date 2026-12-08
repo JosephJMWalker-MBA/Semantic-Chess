@@ -1,0 +1,7 @@
+# RC32 — Judgment Laboratory
+
+Accessible from the Academy learning sidebar and Game Library. Three independently admitted authored Academy cases: immediate mate vs capture, mutually exclusive supported knight assignments, and mobility with or without a one-reply capture safeguard. No changes to the 65-study catalog. Each case exposes explicit criteria; a legal committed move returns a criterion vector, resulting board, check/mate/stalemate, legal reply count and a capture counterexample where applicable.
+
+Choose and lock a priority before moving. A legal decision is preserved in visit history, including whether comparison examples were viewed. Reconsidering creates a new decision rather than editing the original. Examples are deterministic qualifying moves under each priority, with counts from exhaustive legal one-move enumeration of these three authored boards only. There is no engine, full-game evaluation, judgment score, or inference of personal values. The safeguard checks only an immediate opposing reply. Capturing material is an exercise objective, not a recommendation to forgo mate.
+
+Read-only endpoints use no live state, arbitrary FEN, clock or archive. The API is stateless: UI declaration order and history are instructional, not tamper-proof evidence. History is ephemeral and separate from the Learning Journal; no new persistence. Browser and Python tests cover declaration, competing objectives, counterexample, comparison, state invariance and invalid input.
