@@ -26,6 +26,14 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    cases=call('/api/judgment');assert len(cases['cases'])==3 and all('solution' not in c for c in cases['cases'])
+    a=call('/api/judgment/attempt',dict(case_id='resolution',priority='mate',move='e1e8',compare=True))
+    assert a['met'] and a['attempt']['checkmate'] and len(a['comparison'])==2
+    b=call('/api/judgment/attempt',dict(case_id='resolution',priority='capture',move='e1e8'))
+    assert not b['met'] and b['attempt']==a['attempt']
+    call('/api/judgment/attempt',dict(case_id='resolution',move='e1e8'),400)
+    call('/api/judgment/attempt',dict(case_id='resolution',priority='mate',move='e1e8',fen='bad'),400)
+    assert state()==start
     studies=call('/api/academy');assert len(studies)==65 and all('solution' not in p for p in studies)
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4d5'))['status']=='illegal'
     assert call('/api/academy/attempt',dict(id='fork-white',move='d4e6'))['status']=='solved'
