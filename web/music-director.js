@@ -12,7 +12,7 @@ function resolve(catalog,slot,mood='any'){
  return (moods.includes(mood)&&(catalog.get(slot+':'+mood)||catalog.get('general:'+mood)))||catalog.get(slot)||catalog.get('general')||null
 }
 function assignment(slot,mood){return slot==='sanctum'?'sanctum':moods.includes(mood)?slot+':'+mood:slot}
-function atmosphereGain(mode){return mode==='silent'?0:mode==='quiet'||mode==='sanctum'?.35:1}
+function atmosphereGain(mode){return mode==='silent'?0:(mode==='quiet'||mode==='sanctum') ? 0.35 : 1}
 function boardMood(snapshot){
  if(snapshot?.result)return 'resolution';
  if(snapshot?.check)return 'tense';

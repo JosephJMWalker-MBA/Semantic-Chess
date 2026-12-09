@@ -838,6 +838,7 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(await page.locator('#dreamBranches [data-line="'+rootLegal+'"]').count(),1);
   await page.locator('#dreamBranches [data-line="'+rootLegal+'"]').click();await page.waitForFunction(()=>document.querySelector('#dreamStatus').textContent.includes('Imagined black'));
   await page.locator('#dreamClose').click();assert.deepEqual(await get(),liveDream);
+  await page.waitForFunction(()=>musicDirector.inspect().atmosphere===1);
   assert.equal(await page.evaluate(()=>musicDirector.inspect().atmosphere),1);assert.equal(await page.evaluate(()=>musicDirector.inspect().level),levelBeforeDream);
   await page.waitForFunction(()=>musicDirector.inspect().current==='general',null,{timeout:10000});
   await page.locator('#stopMusic').click();
