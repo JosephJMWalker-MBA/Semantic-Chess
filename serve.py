@@ -104,6 +104,11 @@ class Handler(BaseHTTPRequestHandler):
                 try:self.reply(200,session.private_decision_report(data["revision"]))
                 except StaleState as e:self.reply(409,{"error":str(e)})
                 return
+            if self.path=="/api/council":
+                if set(data)!={"revision","line","perspective","level"}:raise ValueError("Unexpected Council fields")
+                try:self.reply(200,session.consult_council(data["revision"],data["line"],data["perspective"],data["level"]))
+                except StaleState as e:self.reply(409,{"error":str(e)})
+                return
             if self.path=="/api/dream":
                 if set(data)-{"revision","line","scan"}:raise ValueError("Unexpected dream fields")
                 try:self.reply(200,session.dream(data.get("revision"),data.get("line"),data.get("scan",False)))

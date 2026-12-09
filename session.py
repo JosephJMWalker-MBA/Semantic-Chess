@@ -109,6 +109,17 @@ class Session:
         return bool(self.intelligence is not None and self.game.mode=="standard" and self.game.opponent=="stockfish"
                     and not self.game.result_info()[0] and self.game.turn_side()==self.game.human_side)
 
+    def consult_council(self,revision,line,perspective,level):
+        from dream import project
+        from council import prompt
+        self.require_revision(revision)
+        if not self.dream_available():raise ValueError("Council requires an assisted standard Stockfish game on your turn.")
+        _,data=project(self.game.board,line)
+        phase="end" if data["result"] else "branch" if line else "root"
+        reflection=prompt(perspective,level,phase)
+        self.decision_audit.consulted(revision,len(self.game.history),data,reflection)
+        return dict(revision=revision,line=data["line"],prompt=reflection,remaining=self.intelligence["remaining"])
+
     def dream(self,revision,line,scan=False):
         from dream import project
         from intelligence import analyze

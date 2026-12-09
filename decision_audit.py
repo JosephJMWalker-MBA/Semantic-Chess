@@ -4,12 +4,15 @@ from hashlib import sha256
 from archive import canonical
 
 MAX_LINES=512
+MAX_COUNCIL=256
 
 class DecisionAudit:
     def __init__(self):
         self.lines={}
         self.scans=[]
+        self.council={}
         self.omitted=0
+        self.omitted_council=0
     def explore(self,revision,ply,data):
         key=(revision,tuple(data["line"]))
         if key in self.lines:return
@@ -22,8 +25,17 @@ class DecisionAudit:
         self.scans.append(dict(revision=revision,ply=ply,line=list(line),san=list(san),side=side,
             best=deepcopy(scan.get("best")),depth=scan.get("depth"),critical=scan.get("critical"),
             source=source,superseded=False))
+    def consulted(self,revision,ply,data,prompt):
+        key=(revision,tuple(data["line"]),prompt["id"],prompt["level"])
+        if key in self.council:return
+        if len(self.council)>=MAX_COUNCIL:
+            self.omitted_council+=1
+            return
+        self.council[key]=dict(revision=revision,ply=ply,line=list(data["line"]),san=list(data["san"]),
+            prompt_id=prompt["id"],perspective=prompt["perspective"],level=prompt["level"],
+            question=prompt["question"],steps=list(prompt["steps"]),superseded=False)
     def undo(self,ply):
-        for item in [*self.lines.values(),*self.scans]:
+        for item in [*self.lines.values(),*self.scans,*self.council.values()]:
             if item["ply"]>=ply:item["superseded"]=True
     @staticmethod
     def compare(item,history):
@@ -51,4 +63,5 @@ class DecisionAudit:
             result=result,termination=termination,remaining=remaining,successful_scans=len(self.scans),
             lines=[self.compare(x,game.history) for x in self.lines.values()],
             scans=[self.compare(x,game.history) for x in self.scans],omitted_line_visits=self.omitted,
-            scope="Recorded hypothetical positions and successful intelligence requests only. Not proof of attention, intent, causation, or move quality. Superseded decisions are not compared with the final record. Session-local, not archived.")
+            council=[self.compare(x,game.history) for x in self.council.values()],omitted_council_visits=self.omitted_council,
+            scope="Recorded hypothetical positions, successful intelligence requests and Council prompt deliveries only. Not proof of attention, intent, causation, or move quality. Superseded decisions are not compared with the final record. Session-local, not archived.")
