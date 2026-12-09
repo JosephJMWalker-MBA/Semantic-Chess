@@ -16,7 +16,7 @@ function attach({panel,getSnapshot,storage,onMusicStart}){
  const $=id=>panel.querySelector('#'+id),doc=panel.ownerDocument;
  const place=$('composePlace'),mood=$('composeMood'),style=$('composeStyle'),meaning=$('composeMeaning'),output=$('composePrompt');
  const status=$('communityStatus'),requests=$('bountyList'),tracks=$('approvedTracks'),audio=$('communityAudio');
- let catalog={requests:[],tracks:[]},fav=[],key='',loaded=false,serial=0,currentQueue=[],index=0,objectUrl=null,abort=null,active=false,duck=false;
+ let catalog={requests:[],tracks:[]},fav=[],key='',loaded=false,serial=0,currentQueue=[],index=0,objectUrl=null,abort=null,active=false,duck=false,atmosphere=1;
  try{fav=favorites(JSON.parse(storage.getItem('semantic-chess.community.favorites.v1')))}catch{}
  function el(tag,text){const e=doc.createElement(tag);e.textContent=text;return e}
  function refreshPrompt(){output.value=prompt({place:place.selectedOptions[0]?.textContent||regions[0][1],mood:mood.value,style:style.value,significance:meaning.value})}
@@ -67,7 +67,7 @@ function attach({panel,getSnapshot,storage,onMusicStart}){
  };
  function clearAudio(){audio.pause();audio.removeAttribute('src');audio.load();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null}
  function stop(){serial++;abort?.abort();abort=null;active=false;currentQueue=[];index=0;clearAudio();$('playlistStatus').textContent='Community playlist stopped.'}
- function setVolume(){audio.volume=duck?0:Number($('communityVolume').value)/100}
+ function setVolume(){audio.volume=duck?0:Number($('communityVolume').value)/100*atmosphere}
  $('communityVolume').oninput=setVolume;
  async function playNext(){
   const token=++serial;abort?.abort();clearAudio();
@@ -90,7 +90,7 @@ function attach({panel,getSnapshot,storage,onMusicStart}){
  $('nextCommunity').onclick=()=>{if(active){index++;void playNext()}};
  $('stopCommunity').onclick=stop;
  setVolume();show();
- return Object.freeze({render,open:()=>{if(!loaded)void reload()},stop,duck:value=>{duck=!!value;setVolume()}});
+ return Object.freeze({render,open:()=>{if(!loaded)void reload()},stop,duck:value=>{duck=!!value;setVolume()},setAtmosphere:value=>{atmosphere=Number.isFinite(value)?Math.max(0,Math.min(1,value)):1;setVolume()}});
 }
 const api=Object.freeze({regions,moods,prompt,favorites,queue,attach});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticCommunity=api;
