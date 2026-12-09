@@ -17,6 +17,8 @@ class Session:
     def __init__(self, path):
         self.path = Path(path)
         self.archive = Archive(self.path.with_name(self.path.name+'.archive'))
+        from memory_vault import MemoryVault
+        self.vault=MemoryVault(self.path.with_name(self.path.name+'.private-vault'))
         self.revision = uuid4().hex
         self.challenge = None
         self.intelligence = None  # explicit new training game only; no restart refill
@@ -99,6 +101,26 @@ class Session:
                    and not self.game.result_info()[0] and self.game.turn_side()==self.game.human_side)
         cached=bool(available and self.intelligence.get("revision")==self.revision)
         return dict(enabled=self.intelligence is not None,remaining=remaining,available=bool(available and (remaining or cached)),cached=cached)
+
+    def vault_idle(self):
+        return bool(self.game.result_info()[0] or (not self.game.history and self.game.running_since_ms is None))
+
+    def vault_action(self,revision,action,uid=None,confirm=False):
+        self.require_revision(revision)
+        if not self.vault_idle():raise ValueError("Finish the current game before opening the Memory Vault.")
+        if action=="list":return self.vault.listing()
+        if confirm is not True:raise ValueError("Explicit confirmation required for saving or deleting private memory.")
+        if action=="save":
+            if self.decision_audit is None or not self.game.result_info()[0]:
+                raise ValueError("No current completed private audit to preserve.")
+            return dict(id=self.vault.save(self.game,self.decision_audit,self.intelligence["remaining"]))
+        if action=="delete":return self.vault.delete(uid)
+        raise ValueError("Unknown vault action.")
+
+    def vault_rehearsal(self,revision,uid,action,**fields):
+        self.require_revision(revision)
+        if not self.vault_idle():raise ValueError("Finish the current game before rehearsing private memory.")
+        return self.vault.rehearse(uid,action,**fields)
 
     def rehearse_decision(self,revision,action,**fields):
         from rehearsal import run
