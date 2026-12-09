@@ -4,4 +4,4 @@ Optional player-declared priority: preservation, opportunity, defense, developme
 
 Completed-game private audit preserves previous and final declarations, actual root decision if applicable, and optional player-selected assessment (served, partly, did not, uncertain, or unassessed). Only final non-superseded declarations with a committed root decision can receive an assessment. Assessments are editable/clearable, not a score or evidence of objective quality. Undo marks superseded declarations; no scoring or inference of motives. Session-only, separate export, no ordinary report/record/PGN/archive changes. No free text. No automatic career or learning progression.
 
-RC40 validation still pending at implementation start. RC41 cumulative verification required. No merge or physical acceptance claimed.
+RC40 workflow 48421721095 subsequently completed successfully (all ten gates, evidence, benchmark and readiness). RC41 cumulative verification required. Private reflection requests are serialized within the report UI and export is disabled while an update is pending. No merge or physical acceptance claimed.
