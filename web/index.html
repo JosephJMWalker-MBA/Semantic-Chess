@@ -720,11 +720,11 @@ for(const id of ['openLearning','openLearningSidebar'])document.getElementById(i
 document.querySelector('#learningClose').onclick=()=>learningDialog.close();
 const challengeDialog=document.querySelector('#challengeDialog'),challengeStatus=document.querySelector('#challengeStatus'),challengeOffers=document.querySelector('#challengeOffers'),challengeSide=document.querySelector('#challengeSide'),challengeCancel=document.querySelector('#challengeCancel');
 let challengeBusy=false,challengeSerial=0;
-function challengeLock(value){challengeBusy=value;challengeSide.disabled=value;challengeCancel.disabled=value;for(const b of challengeOffers.querySelectorAll('button'))b.disabled=value||b.dataset.allowed!=='true'}
+function challengeLock(value){challengeBusy=value;challengeSide.disabled=value||challengeSide.dataset.allowed!=='true';challengeCancel.disabled=value;for(const b of challengeOffers.querySelectorAll('button'))b.disabled=value||b.dataset.allowed!=='true'}
 function drawChallenges(data){
  challengeOffers.replaceChildren();challengeSide.replaceChildren();
  for(const side of data.allowed_sides){const opt=document.createElement('option');opt.value=side;opt.textContent=side;challengeSide.append(opt)}
- if(data.active)challengeSide.value=data.active.side;
+ challengeSide.dataset.allowed=String(data.can_accept);if(data.active)challengeSide.value=data.active.side;
  for(const offer of data.offers){
   const row=document.createElement('div'),title=document.createElement('strong'),p=document.createElement('p'),b=document.createElement('button');
   title.textContent=offer.title;p.textContent=offer.description;b.type='button';b.className='action';b.textContent=data.active?.id===offer.id?'Accepted':'Accept';b.dataset.challengeId=offer.id;b.dataset.allowed=String(data.can_accept);b.disabled=!data.can_accept;
@@ -740,7 +740,7 @@ async function challengeAction(body){
  catch(e){if(token===challengeSerial&&challengeDialog.open)challengeStatus.textContent=e.message}
  finally{if(token===challengeSerial)challengeLock(false)}
 }
-document.querySelector('#openChallenges').onclick=()=>{if(!canLearn()||challengeDialog.open)return;challengeOffers.replaceChildren();challengeCancel.hidden=true;challengeStatus.textContent='Loading challenges…';challengeDialog.showModal();void challengeAction()};
+document.querySelector('#openChallenges').onclick=()=>{if(!canLearn()||challengeDialog.open)return;challengeOffers.replaceChildren();challengeSide.replaceChildren();challengeSide.dataset.allowed='false';challengeCancel.hidden=true;challengeStatus.textContent='Loading challenges…';challengeDialog.showModal();void challengeAction()};
 document.querySelector('#challengeClose').onclick=()=>challengeDialog.close();
 challengeCancel.onclick=()=>void challengeAction({action:'cancel'});
 challengeDialog.addEventListener('close',()=>{challengeSerial++;challengeLock(false)});

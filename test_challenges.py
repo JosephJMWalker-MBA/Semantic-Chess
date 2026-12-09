@@ -36,6 +36,12 @@ class ChallengeTests(unittest.TestCase):
         self.assertIsNone(self.s.challenge)
         self.accept();self.assertIsNone(Session(self.s.path).challenge)
         with self.assertRaises(StaleState):self.s.challenge_action("stale","cancel")
+    def test_failed_save_preserves_acceptance(self):
+        from unittest.mock import patch
+        self.accept()
+        with patch.object(self.s,'_save',side_effect=OSError('test')):
+            with self.assertRaises(OSError):self.move('e2e4')
+        self.assertEqual(self.s.challenge,('steward','white'));self.assertFalse(self.s.game.history)
     def test_admission(self):
         self.move("e2e4")
         with self.assertRaises(ValueError):self.accept()

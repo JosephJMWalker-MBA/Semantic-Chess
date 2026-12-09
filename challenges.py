@@ -1,5 +1,4 @@
 """Optional, predeclared, standard-game objectives, evaluated only after completion."""
-from pattern_observatory import observe
 from report import build_report
 
 OFFERS={
