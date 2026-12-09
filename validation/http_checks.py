@@ -28,6 +28,7 @@ def protocol():
     start=state()
     assert post('/api/vault',action='list')['entries']==[]
     assert post('/api/vault/patterns',ids=[])['coverage']['included']==[]
+    call('/api/vault/transfer',dict(revision=start['revision'],id='bad',root=0,line=['g1f3'],origin='imagined',kind='coordination',mode='recognition',variant=0,action='open'),400)
     call('/api/vault/patterns',dict(revision='stale',ids=[]),409)
     call('/api/vault/patterns',dict(revision=start['revision'],ids=['bad']),400)
     call('/api/vault',dict(revision=start['revision'],action='save',confirm=True),400)
