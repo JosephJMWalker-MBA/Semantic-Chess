@@ -69,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200,data,"application/json; charset=utf-8","semantic-chess.json")
         elif self.path=="/api/export/pgn":
             self.reply(200,session.game.pgn().encode(),"application/x-chess-pgn","semantic-chess.pgn")
-        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js","/web/academy.js","/web/personal-lab.js","/web/learning-journal.js","/web/judgment.js","/web/dream.js","/web/rehearsal.js"):
+        elif self.path in ("/","/web/board3d.js","/web/geography.js","/web/journey.mjs","/web/layers.js","/web/board2d.js","/web/history.js","/web/commands.js","/web/transport.js","/web/panels.js","/web/interaction.js","/web/projection.js","/web/diagnostics.js","/web/collections.js","/web/soundtrack.js","/web/soundscape.js","/web/music-director.js","/web/community.js","/web/story.js","/web/academy.js","/web/personal-lab.js","/web/learning-journal.js","/web/judgment.js","/web/dream.js","/web/rehearsal.js","/web/private-transfer.js"):
             name,kind=("index.html","text/html; charset=utf-8") if self.path=="/" else (self.path.rsplit("/",1)[1],"text/javascript; charset=utf-8")
             self.reply(200,(ROOT/"web"/name).read_bytes(),kind)
         else:
@@ -98,6 +98,13 @@ class Handler(BaseHTTPRequestHandler):
                 if set(data)-{"case_id","priority","move","compare"}:raise ValueError("Unexpected judgment fields")
                 from judgment_lab import attempt
                 self.reply(200,attempt(data.get("case_id"),data.get("priority"),data.get("move"),data.get("compare",False)))
+                return
+            if self.path=="/api/vault/transfer":
+                required={"revision","id","root","line","origin","kind","mode","variant","action"}
+                if not required<=set(data) or set(data)-required-{"move","category"}:raise ValueError("Unexpected private transfer fields")
+                fields={k:v for k,v in data.items() if k not in ("revision","id")}
+                try:self.reply(200,session.vault_transfer(data["revision"],uid=data["id"],**fields))
+                except StaleState as e:self.reply(409,{"error":str(e)})
                 return
             if self.path=="/api/vault/patterns":
                 if set(data)!={"revision","ids"}:raise ValueError("Unexpected private pattern fields")
