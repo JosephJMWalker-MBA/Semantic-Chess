@@ -850,6 +850,8 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#dreamClose').click();assert.deepEqual(await get(),liveDream);
   await page.locator('#openReport').click();await page.locator('#reportBody').waitFor({state:'visible'});assert.equal(await page.locator('#decisionAuditPanel').isHidden(),true);await page.locator('#reportClose').click();
   const earlyAudit=await page.request.post(base+'/api/decision-audit',{data:{revision:liveDream.revision}});assert.equal(earlyAudit.status(),400);
+  await page.locator('#openLearning').click();assert.equal(await page.locator('#learningRehearsal').isDisabled(),true);await page.locator('#learningClose').click();
+  const denied=await page.request.post(base+'/api/rehearsal',{data:{revision:liveDream.revision,action:'list'}});assert.equal(denied.status(),400);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

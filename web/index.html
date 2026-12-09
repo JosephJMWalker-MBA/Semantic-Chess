@@ -82,6 +82,7 @@ main{max-width:none}section{grid-template-columns:minmax(0,1fr) minmax(220px,300
 /* RC34: constrain learning controls and long local evidence labels on narrow screens. */
 #learningDialog,#personalLabDialog,#judgmentDialog{overflow-wrap:anywhere}#personalLabDialog .pattern-controls label,#judgmentDialog .pattern-controls label{min-width:0;max-width:100%}#personalLabDialog .pattern-controls select,#judgmentDialog .pattern-controls select{max-width:100%}#learningDialog :focus-visible,#personalLabDialog :focus-visible,#judgmentDialog :focus-visible{outline:2px solid #e4c887;outline-offset:2px}
 #judgmentDialog{width:min(94vw,720px);max-height:90dvh;overflow:auto;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#judgmentDialog::backdrop{background:#080b10bb}#judgmentBoard,.judgment-result-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,400px);aspect-ratio:1;margin:10px auto}.judgment-result-board .academy-square{cursor:default}
+#rehearsalDialog{width:min(94vw,680px);max-height:90dvh;overflow:auto;overflow-wrap:anywhere;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#rehearsalDialog::backdrop{background:#080b10bb}#rehearsalBoard,.rehearsal-result-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,400px);aspect-ratio:1;margin:10px auto}.rehearsal-result-board .academy-square{cursor:default}#rehearsalDialog :focus-visible{outline:2px solid #e4c887;outline-offset:2px}#rehearsalDialog select{max-width:100%}
 #personalLabDialog{width:min(94vw,680px);max-height:90dvh;overflow:auto;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#personalLabDialog::backdrop{background:#080b10bb}#personalLabBoard,.personal-lab-result-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,400px);aspect-ratio:1;margin:10px auto}.personal-lab-result-board .academy-square{cursor:default}
 .archive-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #4d5667}
 .archive-row small{display:block;color:#c4c6ce;line-height:1.45}
@@ -279,8 +280,19 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <details id="reportInvestmentDetails"><summary>Character investment ledger</summary><div id="reportInvestment" style="overflow-x:auto"></div></details>
  <details><summary>Metric definitions and provenance</summary><div id="reportDefinitions"></div></details>
  <details id="decisionAuditPanel" hidden><summary>Private decision audit</summary><p>Compare recorded hypothetical lines and intelligence with the actual moves. This is not a judgment of intent or skill.</p><button class="action" id="decisionAuditLoad" type="button">Review private decisions</button> <button class="action" id="decisionAuditExport" type="button" disabled>Export private audit JSON</button><p id="decisionAuditStatus" role="status"></p><div id="decisionAuditBody"></div></details>
+ <button class="action" id="reportRehearsal" type="button" hidden>Rehearse a decision without seeing its history</button>
  <div class="archive-tools"><button class="action" id="reportExport" type="button">Export report JSON</button></div>
  </div>
+</dialog>
+<dialog id="rehearsalDialog" aria-labelledby="rehearsalTitle">
+ <div class="quiz-head"><h2 id="rehearsalTitle">Rehearsal of Reality</h2><button class="action" id="rehearsalClose" type="button">Close</button></div>
+ <p>Revisit a completed decision before seeing its recorded move. No engine, score, or new intelligence. The exercise cannot alter your game.</p>
+ <div class="pattern-controls"><label>Decision <select id="rehearsalMoment"></select></label><label>Support <select id="rehearsalLevel"><option value="independent">Independent</option><option value="purpose">Declared purpose</option><option value="guided">Purpose + reflection questions</option></select></label><button class="action" id="rehearsalReset" type="button">Start again</button></div>
+ <p id="rehearsalContext"></p><div id="rehearsalCue"></div><p id="rehearsalStatus" role="status"></p>
+ <div id="rehearsalBoard" aria-label="Historical position for rehearsal"></div>
+ <form id="rehearsalForm" class="pattern-controls"><label>Move <input id="rehearsalMove" maxlength="5" size="7" autocomplete="off" placeholder="e2e4"></label><label>Promotion <select id="rehearsalPromotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label><button class="action" id="rehearsalTry" type="submit">Examine my move</button></form>
+ <button class="action" id="rehearsalReveal" type="button">Reveal recorded decision</button><div id="rehearsalResult"></div>
+ <small>Current completed game and running server session only. Reopening an exercise cannot erase a prior reveal from your memory. Attempts are not journaled or scored.</small>
 </dialog>
 <dialog id="dreamDialog" aria-labelledby="dreamTitle">
  <div class="quiz-head"><h2 id="dreamTitle">The Sanctum · Dream State</h2><button class="action" id="dreamClose" type="button">Wake · return to live game</button></div>
@@ -303,7 +315,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <p id="learningSummary" role="status"></p>
  <div class="report-block"><h3>Explore</h3><p>65 authored studies across four pathways.</p><button class="action" id="learningAcademy" type="button">Chess Academy</button></div>
  <div class="report-block"><h3>Observe &amp; reflect</h3><p>Review completed games, recurring patterns and character relationships.</p><button class="action" id="learningLibrary" type="button">Game library</button> <button class="action" id="learningMemory" type="button">Pattern memory &amp; Atlas</button></div>
- <div class="report-block"><h3>Practice &amp; transfer</h3><p>Rediscover recorded moves and apply motifs to independent authored positions.</p><button class="action" id="learningPractice" type="button">Personal Pattern Laboratory</button></div>
+ <div class="report-block"><h3>Practice &amp; transfer</h3><p>Rediscover recorded moves and apply motifs to independent authored positions.</p><button class="action" id="learningPractice" type="button">Personal Pattern Laboratory</button> <button class="action" id="learningRehearsal" type="button">Rehearsal of Reality</button></div>
  <div class="report-block"><h3>Judge &amp; reconsider</h3><p>Declare objectives and compare consequences.</p><button class="action" id="learningJudgment" type="button">Judgment Laboratory</button></div>
  <div class="report-block"><h3>Return &amp; review</h3><p>Browse local practice observations, including judgment decisions, and suggested review dates.</p><button class="action" id="learningJournal" type="button">Learning Journal</button></div>
 </dialog>
@@ -363,6 +375,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
 <script src="/web/personal-lab.js"></script>
 <script src="/web/judgment.js"></script>
 <script src="/web/dream.js"></script>
+<script src="/web/rehearsal.js"></script>
 <script src="/web/interaction.js"></script>
 <script>
 let state, selected=null, busy=false, semantic=true, threeView=null, viewRequest=0, reviewState=null, located=null, keyboardSquare='e2', flipped=false, listening=false;
@@ -732,10 +745,17 @@ function openLearning(){
  try{const j=window.SemanticLearningJournal.create(localStorage),data=j.read(),s=window.SemanticLearningJournal.summarize(data.events);
   learningSummary.textContent=data.events.length+' recorded observations · '+s.due.length+' pattern reviews due · '+s.judgment.decisions+' judgment decisions · '+(j.enabled()?'recording enabled':'recording paused')+'.';
  }catch(e){learningSummary.textContent='Local journal unavailable; other learning routes remain available.'}
+ document.querySelector('#learningRehearsal').disabled=!state.intelligence?.enabled||!state.result;
  learningDialog.showModal();
 }
 for(const id of ['openLearning','openLearningSidebar'])document.getElementById(id).onclick=openLearning;
 document.querySelector('#learningClose').onclick=()=>learningDialog.close();
+let rehearsalReturn='learning';
+const rehearsalStudio=window.SemanticRehearsal.attach({dialog:document.querySelector('#rehearsalDialog'),getRevision:()=>state?.revision,
+ send:async body=>{const res=await fetch('/api/rehearsal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error||'Rehearsal unavailable');return data},
+ onClose:()=>{if(rehearsalReturn==='report')void openReport();else openLearning()}});
+document.querySelector('#learningRehearsal').onclick=()=>{if(!canLearn()||!state.intelligence?.enabled||!state.result)return;rehearsalReturn='learning';learningDialog.close();void rehearsalStudio.open(state.revision)};
+document.querySelector('#reportRehearsal').onclick=()=>{if(!canLearn()||!state.intelligence?.enabled||!state.result||document.querySelector('#reportRehearsal').hidden)return;rehearsalReturn='report';reportDialog.close();void rehearsalStudio.open(state.revision)};
 let intelligenceData=null,intelligenceMessage='',intelligenceRevision=null;
 const intelligencePanel=document.querySelector('#intelligencePanel'),intelligenceStatus=document.querySelector('#intelligenceStatus'),intelligenceResults=document.querySelector('#intelligenceResults'),intelligenceButton=document.querySelector('#intelligenceScan');
 function updateIntelligenceControl(){intelligenceButton.disabled=!state?.intelligence?.available||!!reviewState||busy||listening;document.querySelector('#openDream').disabled=!state?.intelligence?.enabled||!!state?.result||state?.computer_due||!!reviewState||busy||listening}
@@ -861,8 +881,8 @@ function displayReport(data){
 async function openReport(archiveId=null,focus=null){
  if(!state||busy||reviewState||reportDialog.open)return;
  const serial=++reportSerial;reportData=null;decisionAuditData=null;decisionAuditRevision=state.revision;
- const auditPanel=document.querySelector('#decisionAuditPanel');auditPanel.hidden=true;auditPanel.open=false;document.querySelector('#decisionAuditBody').replaceChildren();document.querySelector('#decisionAuditStatus').textContent='';document.querySelector('#decisionAuditExport').disabled=true;document.querySelector('#decisionAuditLoad').disabled=false;reportBody.hidden=true;reportStatus.textContent='Analyzing recorded moves…';reportDialog.showModal();
- try{const data=await request('/api/report',archiveId?{archive_id:archiveId}:{});if(serial===reportSerial&&reportDialog.open){displayReport(data);auditPanel.hidden=!!archiveId||!state.intelligence?.enabled||data.result==='*';if(focus)window.SemanticPanels.focusPattern(reportElements.patterns,focus)}}
+ const auditPanel=document.querySelector('#decisionAuditPanel');document.querySelector('#reportRehearsal').hidden=true;auditPanel.hidden=true;auditPanel.open=false;document.querySelector('#decisionAuditBody').replaceChildren();document.querySelector('#decisionAuditStatus').textContent='';document.querySelector('#decisionAuditExport').disabled=true;document.querySelector('#decisionAuditLoad').disabled=false;reportBody.hidden=true;reportStatus.textContent='Analyzing recorded moves…';reportDialog.showModal();
+ try{const data=await request('/api/report',archiveId?{archive_id:archiveId}:{});if(serial===reportSerial&&reportDialog.open){displayReport(data);auditPanel.hidden=!!archiveId||!state.intelligence?.enabled||data.result==='*';document.querySelector('#reportRehearsal').hidden=auditPanel.hidden;if(focus)window.SemanticPanels.focusPattern(reportElements.patterns,focus)}}
  catch(e){if(serial===reportSerial&&reportDialog.open)reportStatus.textContent=e.message}
 }
 document.querySelector('#openReport').onclick=()=>openReport();
