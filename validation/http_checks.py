@@ -27,6 +27,9 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 def protocol():
     start=state()
     assert post('/api/vault',action='list')['entries']==[]
+    assert post('/api/vault/patterns',ids=[])['coverage']['included']==[]
+    call('/api/vault/patterns',dict(revision='stale',ids=[]),409)
+    call('/api/vault/patterns',dict(revision=start['revision'],ids=['bad']),400)
     call('/api/vault',dict(revision=start['revision'],action='save',confirm=True),400)
     call('/api/vault',dict(revision=start['revision'],action='delete',id='bad',confirm=False),400)
     call('/api/vault',dict(revision='stale',action='list'),409)

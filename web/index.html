@@ -289,7 +289,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <div class="quiz-head"><h2 id="vaultTitle">Memory Vault</h2><button class="action" id="vaultClose" type="button">Return to learning</button></div>
  <p>Private, explicitly saved snapshots of completed games and deliberations. Stored locally as unencrypted files. Anyone with filesystem access may read them. No account lock or network privacy guarantee.</p>
  <p>Saving is voluntary from a completed game's report. Each saved version is immutable. Delete a selected copy when you no longer need it; deletion is not secure erasure and does not remove backups, ordinary games or exported copies.</p>
- <p id="vaultStatus" role="status"></p><div id="vaultEntries"></div>
+ <p id="vaultStatus" role="status"></p><div id="vaultEntries"></div><details id="vaultPatternPanel"><summary>Private pattern memory</summary><p>Select up to eight snapshots above to compare observed relationships at your decision roots with those explored in Dream. No new analysis engine or move recommendations.</p><button class="action" id="vaultPatternRun" type="button" disabled>Recognize patterns in selected memories</button><p id="vaultPatternStatus" role="status"></p><div id="vaultPatternResults"></div></details>
 </dialog>
 <dialog id="rehearsalDialog" aria-labelledby="rehearsalTitle">
  <div class="quiz-head"><h2 id="rehearsalTitle">Rehearsal of Reality</h2><button class="action" id="rehearsalClose" type="button">Close</button></div>
@@ -766,9 +766,9 @@ document.querySelector('#learningRehearsal').onclick=()=>{if(!canLearn()||!state
 const vaultDialog=document.querySelector('#vaultDialog'),vaultStatus=document.querySelector('#vaultStatus'),vaultEntries=document.querySelector('#vaultEntries');
 let vaultSerial=0,vaultBusy=false;
 async function vaultRequest(body){const res=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error||'Vault unavailable');return data}
-function vaultLock(value){vaultBusy=value;document.querySelector('#vaultClose').disabled=value;for(const b of vaultEntries.querySelectorAll('button'))b.disabled=value}
+function vaultLock(value){vaultBusy=value;document.querySelector('#vaultClose').disabled=value;for(const b of vaultDialog.querySelectorAll('button:not(#vaultClose):not(#vaultPatternRun),input[type=checkbox]'))b.disabled=value;document.querySelector('#vaultPatternRun').disabled=value||!vaultEntries.querySelector('input:checked')}
 async function drawVault(){
- const token=++vaultSerial,revision=state.revision;vaultLock(true);vaultStatus.textContent='Reading saved private snapshots…';vaultEntries.replaceChildren();
+ const token=++vaultSerial,revision=state.revision;vaultLock(true);vaultStatus.textContent='Reading saved private snapshots…';vaultEntries.replaceChildren();document.querySelector('#vaultPatternResults').replaceChildren();document.querySelector('#vaultPatternStatus').textContent='';
  try{
   const data=await vaultRequest({revision,action:'list'});if(token!==vaultSerial||!vaultDialog.open)return;if(state.revision!==revision)throw Error('Game changed. Reopen Vault.');
   vaultStatus.textContent=data.entries.length+' verified snapshots · capacity '+data.limit+(data.unreadable?' · '+data.unreadable+' unreadable snapshots preserved':'')+(data.truncated?' · directory exceeds listing limit':'');
@@ -776,17 +776,31 @@ async function drawVault(){
   const add=(p,t,v)=>{const el=document.createElement(t);el.textContent=v;p.append(el);return el};
   for(const entry of data.entries){
    const row=add(vaultEntries,'div','');row.dataset.vaultId=entry.id;add(row,'strong','Saved '+new Date(entry.saved_at).toLocaleString());add(row,'p',entry.side+' · '+entry.result+' · '+entry.plies+' plies · '+entry.decisions+' decisions · '+entry.id.slice(0,12));
+   const label=add(row,'label','Include in pattern memory '),check=add(label,'input','');check.type='checkbox';check.dataset.patternId=entry.id;check.onchange=()=>{const chosen=vaultEntries.querySelectorAll('input:checked');if(chosen.length>8){check.checked=false;document.querySelector('#vaultPatternStatus').textContent='Select at most eight snapshots.'}else document.querySelector('#vaultPatternStatus').textContent='';document.querySelector('#vaultPatternResults').replaceChildren();vaultLock(false)};
    const practice=add(row,'button','Rehearse');practice.type='button';practice.className='action';practice.dataset.vaultRehearse='true';practice.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,entry.id)};
    const remove=add(row,'button','Delete snapshot');remove.type='button';remove.className='action';remove.dataset.vaultDelete='true';remove.onclick=async()=>{if(vaultBusy||state.revision!==revision||!window.confirm('Delete this private snapshot? This does not erase other copies or the ordinary game.'))return;vaultLock(true);try{await vaultRequest({revision,action:'delete',id:entry.id,confirm:true});if(token===vaultSerial&&vaultDialog.open)await drawVault()}catch(e){if(token===vaultSerial&&vaultDialog.open)vaultStatus.textContent=e.message}finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}};
   }
  }catch(e){if(token===vaultSerial&&vaultDialog.open)vaultStatus.textContent=e.message}
  finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}
 }
+document.querySelector('#vaultPatternRun').onclick=async()=>{
+ if(vaultBusy||!vaultDialog.open)return;
+ const token=vaultSerial,revision=state.revision,ids=[...vaultEntries.querySelectorAll('input:checked')].map(x=>x.dataset.patternId),host=document.querySelector('#vaultPatternResults'),status=document.querySelector('#vaultPatternStatus');
+ if(!ids.length)return;host.replaceChildren();vaultLock(true);status.textContent='Replaying selected memories…';
+ try{const res=await fetch('/api/vault/patterns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,ids})});const data=await res.json();if(token!==vaultSerial||!vaultDialog.open)return;if(!res.ok)throw Error(data.error||'Pattern memory unavailable');if(state.revision!==revision)throw Error('Game changed. Reopen Vault.');
+  const add=(p,t,v)=>{const el=document.createElement(t);el.textContent=v;p.append(el);return el};const c=data.coverage;
+  status.textContent=c.included.length+' distinct game records · '+c.roots+' decision roots · '+c.actual_edges+' actual moves · '+c.imagined_edges+' imagined prefix edges'+(c.omitted_imagined_edges?' · '+c.omitted_imagined_edges+' imagined edges omitted at limit':'');
+  for(const e of c.excluded)add(host,'p',e.id.slice(0,12)+' · '+e.reason);
+  for(const g of data.patterns){const section=add(host,'section','');add(section,'h3',({fork:'Knight forks',pin:'Absolute pins',discovery:'Discovered attacks',coordination:'Friendly protection'})[g.kind]);add(section,'p','Actual: '+g.actual+' in '+g.actual_records+' records · Imagined: '+g.imagined+' in '+g.imagined_records+' records');
+   for(const e of g.examples){const item=add(section,'details','');add(item,'summary',(e.source==='actual'?'Actual':'Imagined')+' · before ply '+(e.root_ply+1)+' · '+e.side+' · '+e.san);add(item,'p',e.title+' · '+e.edges.map(pair=>pair.join(' → ')).join(', '));add(item,'p','Evidence path: '+e.line.join(' '));const b=add(item,'button','Rehearse decision root');b.type='button';b.className='action';b.dataset.patternRehearse='true';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)}}
+  }add(host,'p',data.scope);
+ }catch(e){if(token===vaultSerial&&vaultDialog.open)status.textContent=e.message}finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}
+};
 function openVault(){if(!canLearn()||vaultDialog.open)return;vaultDialog.showModal();void drawVault()}
 document.querySelector('#learningVault').onclick=()=>{if(!canLearn()||document.querySelector('#learningVault').disabled)return;learningDialog.close();openVault()};
 document.querySelector('#vaultClose').onclick=()=>{if(!vaultBusy){vaultDialog.close();openLearning()}};
 vaultDialog.addEventListener('cancel',event=>{event.preventDefault();if(!vaultBusy){vaultDialog.close();openLearning()}});
-vaultDialog.addEventListener('close',()=>{vaultSerial++;vaultBusy=false;vaultEntries.replaceChildren()});
+vaultDialog.addEventListener('close',()=>{vaultSerial++;vaultBusy=false;vaultEntries.replaceChildren();document.querySelector('#vaultPatternResults').replaceChildren()});
 document.querySelector('#reportRehearsal').onclick=()=>{if(!canLearn()||!state.intelligence?.enabled||!state.result||document.querySelector('#reportRehearsal').hidden)return;rehearsalReturn='report';reportDialog.close();void rehearsalStudio.open(state.revision)};
 let intelligenceData=null,intelligenceMessage='',intelligenceRevision=null;
 const intelligencePanel=document.querySelector('#intelligencePanel'),intelligenceStatus=document.querySelector('#intelligenceStatus'),intelligenceResults=document.querySelector('#intelligenceResults'),intelligenceButton=document.querySelector('#intelligenceScan');

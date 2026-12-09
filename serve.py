@@ -99,6 +99,11 @@ class Handler(BaseHTTPRequestHandler):
                 from judgment_lab import attempt
                 self.reply(200,attempt(data.get("case_id"),data.get("priority"),data.get("move"),data.get("compare",False)))
                 return
+            if self.path=="/api/vault/patterns":
+                if set(data)!={"revision","ids"}:raise ValueError("Unexpected private pattern fields")
+                try:self.reply(200,session.vault_patterns(data["revision"],data["ids"]))
+                except StaleState as e:self.reply(409,{"error":str(e)})
+                return
             if self.path=="/api/vault":
                 if set(data)-{"revision","action","id","confirm"}:raise ValueError("Unexpected vault fields")
                 self.reply(200,session.vault_action(data.get("revision"),data.get("action"),data.get("id"),data.get("confirm",False)));return
