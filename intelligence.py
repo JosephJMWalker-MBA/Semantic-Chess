@@ -16,10 +16,27 @@ def analyze(board):
     if not legal or len(legal)>MAX_MOVES:raise ValueError("Position outside the intelligence scan limit; no intelligence spent.")
     try:
         with chess.engine.SimpleEngine.popen_uci(path,timeout=3) as engine:
-            rows=engine.analyse(board,chess.engine.Limit(time=1.5),multipv=len(legal))
+            with engine.analysis(board,chess.engine.Limit(time=1.5),multipv=len(legal)) as stream:
+                rows=completed_depth(board,stream)
     except (OSError,TimeoutError,chess.engine.EngineError) as exc:
         raise ValueError("Intelligence scan unavailable; no intelligence spent.") from exc
     return classify(board,rows)
+
+def completed_depth(board,stream):
+    # The final iterative-deepening pass may be interrupted. Retain complete
+    # earlier depths instead of treating a partial final pass as comparable.
+    legal=set(board.legal_moves);depths={}
+    for row in stream:
+        pv=row.get("pv",[]);depth=row.get("depth")
+        if not pv or pv[0] not in legal or type(depth) is not int or depth<MIN_DEPTH or "score" not in row:
+            continue
+        bucket=depths.setdefault(depth,{})
+        if row.get("lowerbound") or row.get("upperbound"):
+            bucket.pop(pv[0],None)
+        else:bucket[pv[0]]=dict(row)
+    complete=[d for d,bucket in depths.items() if set(bucket)==legal]
+    if not complete:raise ValueError("No complete comparable scan at sufficient depth; no intelligence spent.")
+    return list(depths[max(complete)].values())
 
 def classify(board,rows):
     """Only comparable exact root evaluations at a common completed depth."""

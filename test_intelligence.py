@@ -6,7 +6,7 @@ import chess
 import chess.engine
 from session import Session,StaleState
 from semantic import Game
-from intelligence import classify
+from intelligence import classify,completed_depth
 
 class IntelligenceTests(unittest.TestCase):
     def setUp(self):
@@ -53,3 +53,14 @@ class IntelligenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):classify(b,rows[:-1])
         rows[-1]["depth"]=5
         with self.assertRaises(ValueError):classify(b,rows)
+        rows[-1]['depth']=6
+        partial=[dict(rows[0],depth=7)]
+        self.assertEqual(classify(b,completed_depth(b,rows+partial))['depth'],6)
+    def test_mate_and_black_perspective(self):
+        b=chess.Board();b.push_uci('e2e4');moves=list(b.legal_moves)
+        scores=[chess.engine.Mate(2),chess.engine.Mate(-3)]+[chess.engine.Cp(0)]*(len(moves)-2)
+        rows=[dict(pv=[m],depth=6,score=chess.engine.PovScore(score,chess.BLACK)) for m,score in zip(moves,scores)]
+        out=classify(b,rows)
+        self.assertEqual(out['best']['uci'],moves[0].uci());self.assertEqual(out['best']['mate'],2)
+        self.assertEqual(next(x for x in out['moves'] if x['uci']==moves[1].uci())['label'],'blunder')
+        self.assertEqual(next(x for x in out['moves'] if x['uci']==moves[2].uci())['label'],'missed-mate')

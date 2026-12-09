@@ -370,12 +370,13 @@ const request=window.SemanticTransport.create({
   state=snapshot;reviewState=null;selected=null;located=null;inspected=null;syncSettings();render();
  }
 });
-function syncSettings(){document.querySelector('#gameMode').value=state.journey?.policy||'standard';document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty;document.querySelector('#humanSide').value=state.human_side;updateSetup()}
+function syncSettings(){document.querySelector('#enableIntelligence').checked=!!state.intelligence?.enabled;document.querySelector('#gameMode').value=state.journey?.policy||'standard';document.querySelector('#opponent').value=state.opponent;document.querySelector('#difficulty').value=state.difficulty;document.querySelector('#humanSide').value=state.human_side;updateSetup()}
 function updateSetup(){
  const mode=document.querySelector('#gameMode').value,journey=mode!=='standard',opponent=document.querySelector('#opponent');
  if(journey)opponent.value='human';opponent.disabled=journey;
  const note=document.querySelector('#journeySetupNote');note.hidden=!journey;note.textContent=mode==='journey-classical-v1'?'Two players · 60 minutes + 30 seconds per committed move, plus a separate 5:00 travel budget. Clock continues during briefings, review and reload. No undo or pause.':'Two human players. 5:00 each, charged on committed travel. Dated Ukraine/Russia pilot; other locations unclassified.';
- document.querySelector('#humanSide').disabled=opponent.value!=='stockfish';document.querySelector('#difficulty').disabled=opponent.value!=='stockfish'
+ document.querySelector('#humanSide').disabled=opponent.value!=='stockfish';document.querySelector('#difficulty').disabled=opponent.value!=='stockfish';
+ const intel=document.querySelector('#enableIntelligence');intel.disabled=journey||opponent.value!=='stockfish';if(intel.disabled)intel.checked=false
 }
 document.querySelector('#gameMode').onchange=updateSetup;
 document.querySelector('#opponent').onchange=updateSetup;
@@ -452,11 +453,11 @@ async function newGame(same=false){
   options.intelligence=document.querySelector('#enableIntelligence').checked&&options.mode==='standard'&&options.opponent==='stockfish';
   if(same)options.same_layout=true;
   state=await request('/api/reset',options);located=null;selected=null;inspected=null;orientForSide();syncSettings();render();await computerTurn();
- }catch(e){status.textContent=e.message}finally{busy=false}
+ }catch(e){status.textContent=e.message}finally{busy=false;updateIntelligenceControl()}
 }
 document.querySelector('#reset').onclick=()=>newGame();
 document.querySelector('#sameSeed').onclick=()=>newGame(true);
-document.querySelector('#undo').onclick=async()=>{if(!state||busy||reviewState||!state.can_undo)return;busy=true;try{state=await request('/api/undo',{});selected=null;located=null;inspected=null;render()}catch(e){status.textContent=e.message}finally{busy=false}};
+document.querySelector('#undo').onclick=async()=>{if(!state||busy||reviewState||!state.can_undo)return;busy=true;try{state=await request('/api/undo',{});selected=null;located=null;inspected=null;render()}catch(e){status.textContent=e.message}finally{busy=false;updateIntelligenceControl()}};
 document.querySelector('#mode').onclick=()=>applyPreset(semantic?'classic':'play');
 
 async function presentMove(next){
@@ -520,7 +521,7 @@ async function refreshDecisionClock(){
 }
 document.querySelector('#startDecisionClock').onclick=async()=>{
  if(!state||busy||reviewState||state.decision_clock?.status!=='ready')return;
- busy=true;try{state=await request('/api/clock/start',{});selected=null;render()}catch(e){status.textContent=e.message}finally{busy=false}
+ busy=true;try{state=await request('/api/clock/start',{});selected=null;render()}catch(e){status.textContent=e.message}finally{busy=false;updateIntelligenceControl()}
 };
 setInterval(()=>drawDecisionClock(),250);
 setInterval(()=>refreshDecisionClock(),2000);
@@ -560,9 +561,9 @@ async function submitMove(move,acknowledgments=null){
  if(state.journey&&acknowledgments===null){offerJourney(move);return}
  busy=true;
  try{await presentMove(await request('/api/move',{uci:move,...(acknowledgments===null?{}:{acknowledgments})}));await computerTurn()}
- catch(e){status.textContent=e.message}finally{busy=false}
+ catch(e){status.textContent=e.message}finally{busy=false;updateIntelligenceControl()}
 }
-document.querySelector('#retry').onclick=async()=>{if(busy||reviewState)return;busy=true;try{await computerTurn()}catch(e){status.textContent=e.message}finally{busy=false}};
+document.querySelector('#retry').onclick=async()=>{if(busy||reviewState)return;busy=true;try{await computerTurn()}catch(e){status.textContent=e.message}finally{busy=false;updateIntelligenceControl()}};
 document.querySelector('#labels').onchange=updateLayers;
 document.querySelector('#pieceStyle').onchange=()=>{if(state)render()};
 const heard=document.querySelector('#heard'), command=document.querySelector('#command'), confirm=document.querySelector('#confirm');
@@ -607,7 +608,7 @@ boardView.onchange=async()=>{
    threeView=module.createBoard3D({stage:stage3d,canvas:document.querySelector('#threeCanvas'),labels:document.querySelector('#threeLabels'),info:document.querySelector('#threeInfo'),choose,fail:message=>fallback3d(message)});
   }
   if(serial!==viewRequest)return;
-  show3d(true);threeView.setOrientation(flipped);syncThree();viewStatus.textContent='3D tabletop active';
+  show3d(true);threeView.setOrientation(flipped);syncThree();renderIntelligence(state);viewStatus.textContent='3D tabletop active';
  }catch(e){if(serial===viewRequest)fallback3d('3D unavailable; 2D remains playable. '+e.message)}
 };
 document.querySelector('#flip3d').onclick=()=>{flipped=!flipped;threeView?.flip()};
@@ -625,7 +626,7 @@ async function goReview(ply){
  busy=true;
  try{reviewState=await request('/api/review',{ply});selected=null;located=null;inspected=null;render()}
  catch(e){status.textContent=e.message}
- finally{busy=false}
+ finally{busy=false;updateIntelligenceControl()}
 }
 const currentPly=()=>reviewState?reviewState.review_ply:state?.history.length||0;
 document.querySelector('#firstPly').onclick=()=>goReview(0);
@@ -683,7 +684,7 @@ async function restoreArchive(path,payload){
  try{
   state=await request(path,payload);selected=null;located=null;inspected=null;orientForSide();syncSettings();render();archiveDialog.close();
   if(state.computer_due)status.textContent='Saved position restored. Use Retry computer move to resume.';
- }catch(e){archiveStatus.textContent=e.message}finally{busy=false;setArchiveBusy(false)}
+ }catch(e){archiveStatus.textContent=e.message}finally{busy=false;setArchiveBusy(false);updateIntelligenceControl()}
 }
 document.querySelector('#openArchive').onclick=async()=>{
  if(!state||busy||reviewState||archiveBusy)return;
@@ -723,12 +724,13 @@ for(const id of ['openLearning','openLearningSidebar'])document.getElementById(i
 document.querySelector('#learningClose').onclick=()=>learningDialog.close();
 let intelligenceData=null,intelligenceMessage='',intelligenceRevision=null;
 const intelligencePanel=document.querySelector('#intelligencePanel'),intelligenceStatus=document.querySelector('#intelligenceStatus'),intelligenceResults=document.querySelector('#intelligenceResults'),intelligenceButton=document.querySelector('#intelligenceScan');
+function updateIntelligenceControl(){intelligenceButton.disabled=!state?.intelligence?.available||!!reviewState||busy||listening}
 function renderIntelligence(live){
- for(const marker of board.querySelectorAll('.intel-marker'))marker.remove();
+ for(const marker of board.querySelectorAll('.intel-marker')){const tile=marker.parentElement;tile.setAttribute('aria-label',tile.getAttribute('aria-label').replace(/ · intelligence (origin|best|near|blunder|mixed)/g,''));marker.remove()}
  const info=live.intelligence;
  if(intelligenceRevision!==live.revision){intelligenceRevision=live.revision;intelligenceData=null;intelligenceMessage=''}
  const scan=!reviewState&&intelligenceData?.scan;
- intelligenceButton.disabled=!info?.available||!!reviewState||busy;
+ updateIntelligenceControl();
  intelligenceButton.textContent=info?.cached?'Show existing reconnaissance':'Request reconnaissance';
  intelligenceResults.replaceChildren();
  intelligenceStatus.textContent=reviewState?'Return to live to use intelligence.':!info?.enabled?'Enable Training intelligence when starting a new standard game against Stockfish.':(info.remaining+' / 3 requests remaining. '+(intelligenceMessage||(!info.available?'No reconnaissance available on this turn.':'Request intelligence only when needed.')));
@@ -757,10 +759,10 @@ function renderIntelligence(live){
   else if(kinds.includes('blunder')||kinds.includes('missed-mate'))mark(square,'mixed','!');
  }
 }
-document.querySelector('#openIntelligence').onclick=()=>{if(!state)return;intelligencePanel.hidden=!intelligencePanel.hidden;render()};
+document.querySelector('#openIntelligence').onclick=()=>{if(!state||busy)return;intelligencePanel.hidden=!intelligencePanel.hidden;render()};
 document.querySelector('#intelligenceOverlay').onchange=()=>{if(state)render()};
 intelligenceButton.onclick=async()=>{
- if(!state?.intelligence?.available||reviewState||busy)return;
+ if(!state?.intelligence?.available||reviewState||busy||listening||promotionDialog.open||journeyDialog.open)return;
  const revision=state.revision;busy=true;intelligenceMessage='Requesting Stockfish reconnaissance…';renderIntelligence(state);
  try{
   const res=await fetch('/api/intelligence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision})});const data=await res.json();
@@ -954,5 +956,5 @@ function narrateMove(event){
  const message=semantic?event.actor.name+' travels to '+event.destination+(event.captured?', capturing '+event.captured.name:'')+(event.promotion?', self-actualized with '+event.promotion+' capabilities':'')+(event.rook?', '+event.rook.actor.name+' travels to '+event.rook.destination:''):event.san;
  const speech=new SpeechSynthesisUtterance(message);speech.lang='en-US';window.speechSynthesis.cancel();window.speechSynthesis.speak(speech);
 }
-request('/api/state').then(async s=>{state=s;orientForSide();syncSettings();render();if(state.computer_due){busy=true;try{await computerTurn()}finally{busy=false}}}).catch(e=>status.textContent=e.message);
+request('/api/state').then(async s=>{state=s;orientForSide();syncSettings();render();if(state.computer_due){busy=true;try{await computerTurn()}finally{busy=false;updateIntelligenceControl()}}}).catch(e=>status.textContent=e.message);
 </script></html>

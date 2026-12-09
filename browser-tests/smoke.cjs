@@ -787,6 +787,25 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#openChallenges').click();await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('Challenge achieved'));
   assert.match(await page.locator('#challengeStatus').textContent(),/31 \/ 24/);
   await page.locator('#challengeClose').click();assert.deepEqual(await get(),challengeFinished);
+  // Real Stockfish scan and revision-bound overlay in disposable standard training.
+  const training=await page.request.post(base+'/api/reset',{data:{revision:(await get()).revision,opponent:'stockfish',human_side:'white',mode:'standard',intelligence:true}});
+  assert.equal(training.status(),200,await training.text());await page.reload();await page.locator('#board .tile').first().waitFor();
+  await page.locator('#openIntelligence').click();
+  assert.match(await page.locator('#intelligenceStatus').textContent(),/3 \/ 3/);
+  await page.locator('#intelligenceScan').click();
+  await page.waitForFunction(()=>document.querySelector('#intelligenceStatus').textContent.includes('2 / 3'),{},{timeout:10000});
+  assert.match(await page.locator('#intelligenceResults').textContent(),/Best evaluated:/);
+  assert.equal(await page.locator('.intel-marker[data-kind="best"]').count(),1);
+  await page.locator('#intelligenceScan').click();
+  await page.waitForFunction(()=>!document.querySelector('#intelligenceScan').disabled);
+  assert.match(await page.locator('#intelligenceStatus').textContent(),/2 \/ 3/);
+  await page.locator('#intelligenceOverlay').uncheck();assert.equal(await page.locator('.intel-marker').count(),0);
+  await page.locator('#intelligenceOverlay').check();assert.equal(await page.locator('.intel-marker[data-kind="best"]').count(),1);
+  const intelBefore=await get();const uci=intelBefore.legal.find(m=>m==='e2e4');
+  await page.locator('#board [data-square="'+uci.slice(0,2)+'"]').click();
+  await page.locator('#board [data-square="'+uci.slice(2,4)+'"]').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('white to move')&&!document.querySelector('#intelligenceScan').disabled,{},{timeout:15000});
+  assert.equal(await page.locator('.intel-marker').count(),0);assert.match(await page.locator('#intelligenceStatus').textContent(),/2 \/ 3/);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

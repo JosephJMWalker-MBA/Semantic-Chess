@@ -232,6 +232,17 @@ def protocol():
     print("HTTP legality, origin, revision, review/report, archive round trip, competing writers, Journey and Classical clock passed")
 
 def stockfish():
+    s=post('/api/reset',seed=42,opponent='stockfish',human_side='white',intelligence=True)
+    assert s['intelligence']['remaining']==3
+    scan=post('/api/intelligence')
+    assert scan['remaining']==2 and scan['scan']['best']['uci'] in s['legal']
+    assert len(scan['scan']['moves'])==len(s['legal'])
+    assert post('/api/intelligence')==scan
+    assert state()['fen']==s['fen'] and state()['history']==s['history']
+    nxt=post('/api/move',uci='e2e4');assert nxt['intelligence']['remaining']==2
+    call('/api/intelligence',dict(revision=nxt['revision']),400)
+    nxt=post('/api/computer');assert nxt['intelligence']['remaining']==2 and not nxt['intelligence']['cached']
+    undo=post('/api/undo');assert undo['intelligence']['remaining']==2
     for side in ("white","black"):
         s=post("/api/reset",seed=42,opponent="stockfish",human_side=side,difficulty="casual")
         if side=="white":
