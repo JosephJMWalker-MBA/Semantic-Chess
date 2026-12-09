@@ -1,4 +1,4 @@
-# Performance observation protocol v1
+# Performance observation protocol v2
 
 Run from a clean checkout after installing the validation dependencies documented in VALIDATION.md:
 
@@ -14,6 +14,7 @@ The default output directory is ignored by Git. The harness never opens the play
 | State projection, replay, descriptive report | 20 each at 0/40/80 plies | Python monotonic elapsed time; 3 warmups |
 | Transaction | 20 each at 0/40/80 plies | Copy, move, autosave/fsync, resulting state; reset outside measurement |
 | Archive listing (10 snapshots) | 10 cold / 10 warm | New process-local cache object vs primed cache; both hash every file; OS disk cache not flushed |
+| Completed learning (10 short saved snapshots) | 10 per operation, 50 total | Finished report, memory/Atlas, personal open, transfer open, judgment comparison |
 | 2D selection dispatch | 30 at 0/40/80 plies | Synchronous programmatic DOM click; excludes paint/network |
 | Move to visible commit | 10 consecutive moves at each prefix | In-page dispatch through real server and DOM history count; sampled by animation frame |
 | 3D camera dispatch | 20 | Synchronous software-WebGL camera button dispatch; not GPU frame-completion time |
@@ -33,3 +34,5 @@ The full readiness verifier requires the exact benchmark artifact inventory and 
 
 ## RC33 learning workload (protocol v2)
 Ten distinct seed snapshots of a completed seven-ply Scholar's mate are used for finished-report, memory/Atlas, personal open, transfer open and judgment comparison measurements (10 samples each). This is a short deterministic workload, not worst-case performance or device acceptance. The v2 verifier requires the new operation inventory; v1 evidence remains bound to its original commit/verifier.
+
+RC34 acceptance correction: protocol v2 requires 450 samples across 26 distributions (v1: 400/21). The verifier inventory was already updated in RC33; its fixture assertion was stale. Regression tests now reject missing learning workloads and incorrect sample counts even with rehashed artifacts. No performance values are admitted until the complete same-revision workflow passes.
