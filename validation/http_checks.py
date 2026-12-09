@@ -26,6 +26,9 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    call('/api/intelligence',dict(revision=start['revision']),400)
+    call('/api/intelligence',dict(revision='stale'),409)
+    assert state()==start
     offers=call('/api/challenges');assert len(offers['offers'])==4 and offers['active'] is None
     if offers['can_accept']:
         accepted=post('/api/challenges',action='accept',offer='steward',side='white')
