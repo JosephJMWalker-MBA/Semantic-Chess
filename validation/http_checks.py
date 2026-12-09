@@ -26,6 +26,10 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    assert post('/api/vault',action='list')['entries']==[]
+    call('/api/vault',dict(revision=start['revision'],action='save',confirm=True),400)
+    call('/api/vault',dict(revision=start['revision'],action='delete',id='bad',confirm=False),400)
+    call('/api/vault',dict(revision='stale',action='list'),409)
     call('/api/rehearsal',dict(revision=start['revision'],action='list'),400)
     call('/api/rehearsal',dict(revision='stale',action='list'),409)
     call('/api/council',dict(revision=start['revision'],line=[],perspective='wisdom',level='question'),400)

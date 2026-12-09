@@ -885,6 +885,18 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
    await page.locator('#openReport').click();await page.locator('#reportRehearsal').click();await page.locator('#rehearsalBoard button').first().waitFor();
    await page.locator('#rehearsalClose').click();await page.locator('#reportBody').waitFor({state:'visible'});await page.locator('#reportClose').click();
    assert.deepEqual(await (await page.request.get(url+'/api/state')).json(),before);
+   await page.locator('#openReport').click();await page.locator('#reportVaultSave').waitFor({state:'visible'});
+   page.once('dialog',d=>d.accept());await page.locator('#reportVaultSave').click();await page.waitForFunction(()=>document.querySelector('#reportVaultStatus').textContent.includes('Private snapshot preserved'));
+   await page.locator('#reportClose').click();
+   assert.deepEqual(await (await page.request.get(url+'/api/state')).json(),before);
+   // Replacement drops the session audit; explicitly saved memory remains.
+   const reset=await page.request.post(url+'/api/reset',{data:{revision:before.revision,opponent:'human',mode:'standard'}});assert.equal(reset.status(),200,await reset.text());
+   await page.reload();await page.locator('#board .tile').first().waitFor();const fresh=await (await page.request.get(url+'/api/state')).json();
+   await page.locator('#openLearning').click();await page.locator('#learningVault').click();await page.locator('#vaultEntries [data-vault-rehearse]').waitFor();await fits('#vaultDialog');
+   assert.equal(await page.locator('#vaultEntries [data-vault-id]').count(),1);await page.locator('#vaultEntries [data-vault-rehearse]').click();await page.locator('#rehearsalBoard button').first().waitFor();
+   assert.equal(await page.locator('#rehearsalResult').textContent(),'');await page.locator('#rehearsalReveal').click();await page.waitForFunction(()=>document.querySelector('#rehearsalResult').textContent.includes('Historical decision · e4'));
+   await page.locator('#rehearsalClose').click();await page.locator('#vaultEntries [data-vault-delete]').waitFor();page.once('dialog',d=>d.accept());await page.locator('#vaultEntries [data-vault-delete]').click();await page.waitForFunction(()=>document.querySelector('#vaultStatus').textContent.includes('0 verified snapshots'));
+   await page.locator('#vaultClose').click();await page.locator('#learningClose').click();assert.deepEqual(await (await page.request.get(url+'/api/state')).json(),fresh);
   }finally{fixture.kill();await new Promise(resolve=>{if(fixture.exitCode!==null||fixture.signalCode!==null)resolve();else fixture.once('exit',resolve)})}
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');

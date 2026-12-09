@@ -5,7 +5,7 @@ const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'
 const names={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
 function attach({dialog,getRevision,send,onClose}){
  const q=id=>dialog.querySelector('#rehearsal'+id),doc=dialog.ownerDocument;
- let revision=null,serial=0,pending=false,current=null,selected=null,revealed=false,attempted=false;
+ let revision=null,vaultId=null,serial=0,pending=false,current=null,selected=null,revealed=false,attempted=false;
  function add(host,tag,value){const el=doc.createElement(tag);el.textContent=value;host.append(el);return el}
  function lock(value){pending=value;
   for(const id of ['Moment','Level','Reset'])q(id).disabled=value||!q('Moment').options.length;
@@ -36,7 +36,7 @@ function attach({dialog,getRevision,send,onClose}){
   if(action==='open')clear();
   lock(true);q('Status').textContent='Loading rehearsal…';
   try{
-   const data=await send({revision,action,...(action==='list'?{}:{ply,level}),...(action==='attempt'?{move}:{})});
+   const data=await send({revision,action,...(vaultId?{id:vaultId}:{}),...(action==='list'?{}:{ply,level}),...(action==='attempt'?{move}:{})});
    if(token!==serial||!dialog.open)return;
    if(getRevision()!==revision)throw Error('Game changed; close and reopen rehearsal.');
    if(action==='list'){
@@ -73,7 +73,7 @@ function attach({dialog,getRevision,send,onClose}){
  q('Form').onsubmit=e=>{e.preventDefault();if(current&&!revealed)void act('attempt',q('Move').value.trim().toLowerCase())};
  q('Reveal').onclick=()=>{if(current&&!revealed)void act('reveal')};
  q('Close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{serial++;pending=false;clear();onClose()});
- return {open(rev){if(dialog.open)return;revision=rev;clear();q('Moment').replaceChildren();q('Level').value='independent';dialog.showModal();void act('list')}};
+ return {open(rev,id=null){if(dialog.open)return;revision=rev;vaultId=id;clear();q('Moment').replaceChildren();q('Level').value='independent';dialog.showModal();void act('list')}};
 }
 root.SemanticRehearsal=Object.freeze({attach});
 })(window);

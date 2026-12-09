@@ -99,6 +99,13 @@ class Handler(BaseHTTPRequestHandler):
                 from judgment_lab import attempt
                 self.reply(200,attempt(data.get("case_id"),data.get("priority"),data.get("move"),data.get("compare",False)))
                 return
+            if self.path=="/api/vault":
+                if set(data)-{"revision","action","id","confirm"}:raise ValueError("Unexpected vault fields")
+                self.reply(200,session.vault_action(data.get("revision"),data.get("action"),data.get("id"),data.get("confirm",False)));return
+            if self.path=="/api/vault/rehearsal":
+                if set(data)-{"revision","id","action","ply","level","move"}:raise ValueError("Unexpected vault rehearsal fields")
+                fields={k:data[k] for k in ("ply","level","move") if k in data}
+                self.reply(200,session.vault_rehearsal(data.get("revision"),data.get("id"),data.get("action"),**fields));return
             if self.path=="/api/rehearsal":
                 if set(data)-{"revision","action","ply","level","move"}:raise ValueError("Unexpected rehearsal fields")
                 fields={k:data[k] for k in ("ply","level","move") if k in data}

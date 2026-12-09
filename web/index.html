@@ -82,6 +82,7 @@ main{max-width:none}section{grid-template-columns:minmax(0,1fr) minmax(220px,300
 /* RC34: constrain learning controls and long local evidence labels on narrow screens. */
 #learningDialog,#personalLabDialog,#judgmentDialog{overflow-wrap:anywhere}#personalLabDialog .pattern-controls label,#judgmentDialog .pattern-controls label{min-width:0;max-width:100%}#personalLabDialog .pattern-controls select,#judgmentDialog .pattern-controls select{max-width:100%}#learningDialog :focus-visible,#personalLabDialog :focus-visible,#judgmentDialog :focus-visible{outline:2px solid #e4c887;outline-offset:2px}
 #judgmentDialog{width:min(94vw,720px);max-height:90dvh;overflow:auto;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#judgmentDialog::backdrop{background:#080b10bb}#judgmentBoard,.judgment-result-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,400px);aspect-ratio:1;margin:10px auto}.judgment-result-board .academy-square{cursor:default}
+#vaultDialog{width:min(94vw,680px);max-height:90dvh;overflow:auto;overflow-wrap:anywhere;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#vaultDialog::backdrop{background:#080b10bb}#vaultEntries>div{padding:10px 0;border-top:1px solid #4d5667}#vaultEntries button{margin:4px 6px 4px 0}#vaultDialog :focus-visible{outline:2px solid #e4c887;outline-offset:2px}
 #rehearsalDialog{width:min(94vw,680px);max-height:90dvh;overflow:auto;overflow-wrap:anywhere;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#rehearsalDialog::backdrop{background:#080b10bb}#rehearsalBoard,.rehearsal-result-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,400px);aspect-ratio:1;margin:10px auto}.rehearsal-result-board .academy-square{cursor:default}#rehearsalDialog :focus-visible{outline:2px solid #e4c887;outline-offset:2px}#rehearsalDialog select{max-width:100%}
 #personalLabDialog{width:min(94vw,680px);max-height:90dvh;overflow:auto;background:#202734;color:#f5e9d0;border:1px solid #bba26a;border-radius:12px;padding:18px}#personalLabDialog::backdrop{background:#080b10bb}#personalLabBoard,.personal-lab-result-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,400px);aspect-ratio:1;margin:10px auto}.personal-lab-result-board .academy-square{cursor:default}
 .archive-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #4d5667}
@@ -280,9 +281,15 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <details id="reportInvestmentDetails"><summary>Character investment ledger</summary><div id="reportInvestment" style="overflow-x:auto"></div></details>
  <details><summary>Metric definitions and provenance</summary><div id="reportDefinitions"></div></details>
  <details id="decisionAuditPanel" hidden><summary>Private decision audit</summary><p>Compare recorded hypothetical lines and intelligence with the actual moves. This is not a judgment of intent or skill.</p><button class="action" id="decisionAuditLoad" type="button">Review private decisions</button> <button class="action" id="decisionAuditExport" type="button" disabled>Export private audit JSON</button><p id="decisionAuditStatus" role="status"></p><div id="decisionAuditBody"></div></details>
- <button class="action" id="reportRehearsal" type="button" hidden>Rehearse a decision without seeing its history</button>
+ <button class="action" id="reportRehearsal" type="button" hidden>Rehearse a decision without seeing its history</button> <button class="action" id="reportVaultSave" type="button" hidden>Preserve private memory</button><p id="reportVaultStatus" role="status"></p>
  <div class="archive-tools"><button class="action" id="reportExport" type="button">Export report JSON</button></div>
  </div>
+</dialog>
+<dialog id="vaultDialog" aria-labelledby="vaultTitle">
+ <div class="quiz-head"><h2 id="vaultTitle">Memory Vault</h2><button class="action" id="vaultClose" type="button">Return to learning</button></div>
+ <p>Private, explicitly saved snapshots of completed games and deliberations. Stored locally as unencrypted files. Anyone with filesystem access may read them. No account lock or network privacy guarantee.</p>
+ <p>Saving is voluntary from a completed game's report. Each saved version is immutable. Delete a selected copy when you no longer need it; deletion is not secure erasure and does not remove backups, ordinary games or exported copies.</p>
+ <p id="vaultStatus" role="status"></p><div id="vaultEntries"></div>
 </dialog>
 <dialog id="rehearsalDialog" aria-labelledby="rehearsalTitle">
  <div class="quiz-head"><h2 id="rehearsalTitle">Rehearsal of Reality</h2><button class="action" id="rehearsalClose" type="button">Close</button></div>
@@ -292,7 +299,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <div id="rehearsalBoard" aria-label="Historical position for rehearsal"></div>
  <form id="rehearsalForm" class="pattern-controls"><label>Move <input id="rehearsalMove" maxlength="5" size="7" autocomplete="off" placeholder="e2e4"></label><label>Promotion <select id="rehearsalPromotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select></label><button class="action" id="rehearsalTry" type="submit">Examine my move</button></form>
  <button class="action" id="rehearsalReveal" type="button">Reveal recorded decision</button><div id="rehearsalResult"></div>
- <small>Current completed game and running server session only. Reopening an exercise cannot erase a prior reveal from your memory. Attempts are not journaled or scored.</small>
+ <small>Current completed game or an explicitly saved Memory Vault snapshot. Reopening an exercise cannot erase a prior reveal from your memory. Attempts are not journaled or scored.</small>
 </dialog>
 <dialog id="dreamDialog" aria-labelledby="dreamTitle">
  <div class="quiz-head"><h2 id="dreamTitle">The Sanctum · Dream State</h2><button class="action" id="dreamClose" type="button">Wake · return to live game</button></div>
@@ -315,7 +322,7 @@ section.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:20
  <p id="learningSummary" role="status"></p>
  <div class="report-block"><h3>Explore</h3><p>65 authored studies across four pathways.</p><button class="action" id="learningAcademy" type="button">Chess Academy</button></div>
  <div class="report-block"><h3>Observe &amp; reflect</h3><p>Review completed games, recurring patterns and character relationships.</p><button class="action" id="learningLibrary" type="button">Game library</button> <button class="action" id="learningMemory" type="button">Pattern memory &amp; Atlas</button></div>
- <div class="report-block"><h3>Practice &amp; transfer</h3><p>Rediscover recorded moves and apply motifs to independent authored positions.</p><button class="action" id="learningPractice" type="button">Personal Pattern Laboratory</button> <button class="action" id="learningRehearsal" type="button">Rehearsal of Reality</button></div>
+ <div class="report-block"><h3>Practice &amp; transfer</h3><p>Rediscover recorded moves and apply motifs to independent authored positions.</p><button class="action" id="learningPractice" type="button">Personal Pattern Laboratory</button> <button class="action" id="learningRehearsal" type="button">Rehearsal of Reality</button> <button class="action" id="learningVault" type="button">Memory Vault</button></div>
  <div class="report-block"><h3>Judge &amp; reconsider</h3><p>Declare objectives and compare consequences.</p><button class="action" id="learningJudgment" type="button">Judgment Laboratory</button></div>
  <div class="report-block"><h3>Return &amp; review</h3><p>Browse local practice observations, including judgment decisions, and suggested review dates.</p><button class="action" id="learningJournal" type="button">Learning Journal</button></div>
 </dialog>
@@ -746,15 +753,40 @@ function openLearning(){
   learningSummary.textContent=data.events.length+' recorded observations · '+s.due.length+' pattern reviews due · '+s.judgment.decisions+' judgment decisions · '+(j.enabled()?'recording enabled':'recording paused')+'.';
  }catch(e){learningSummary.textContent='Local journal unavailable; other learning routes remain available.'}
  document.querySelector('#learningRehearsal').disabled=!state.intelligence?.enabled||!state.result;
+ document.querySelector('#learningVault').disabled=!(state.result||(!state.history.length&&!state.decision_clock?.running_since_ms));
  learningDialog.showModal();
 }
 for(const id of ['openLearning','openLearningSidebar'])document.getElementById(id).onclick=openLearning;
 document.querySelector('#learningClose').onclick=()=>learningDialog.close();
 let rehearsalReturn='learning';
 const rehearsalStudio=window.SemanticRehearsal.attach({dialog:document.querySelector('#rehearsalDialog'),getRevision:()=>state?.revision,
- send:async body=>{const res=await fetch('/api/rehearsal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error||'Rehearsal unavailable');return data},
- onClose:()=>{if(rehearsalReturn==='report')void openReport();else openLearning()}});
+ send:async body=>{const res=await fetch(body.id?'/api/vault/rehearsal':'/api/rehearsal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error||'Rehearsal unavailable');return data},
+ onClose:()=>{if(rehearsalReturn==='report')void openReport();else if(rehearsalReturn==='vault')void openVault();else openLearning()}});
 document.querySelector('#learningRehearsal').onclick=()=>{if(!canLearn()||!state.intelligence?.enabled||!state.result)return;rehearsalReturn='learning';learningDialog.close();void rehearsalStudio.open(state.revision)};
+const vaultDialog=document.querySelector('#vaultDialog'),vaultStatus=document.querySelector('#vaultStatus'),vaultEntries=document.querySelector('#vaultEntries');
+let vaultSerial=0,vaultBusy=false;
+async function vaultRequest(body){const res=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error||'Vault unavailable');return data}
+function vaultLock(value){vaultBusy=value;document.querySelector('#vaultClose').disabled=value;for(const b of vaultEntries.querySelectorAll('button'))b.disabled=value}
+async function drawVault(){
+ const token=++vaultSerial,revision=state.revision;vaultLock(true);vaultStatus.textContent='Reading saved private snapshots…';vaultEntries.replaceChildren();
+ try{
+  const data=await vaultRequest({revision,action:'list'});if(token!==vaultSerial||!vaultDialog.open)return;if(state.revision!==revision)throw Error('Game changed. Reopen Vault.');
+  vaultStatus.textContent=data.entries.length+' verified snapshots · capacity '+data.limit+(data.unreadable?' · '+data.unreadable+' unreadable snapshots preserved':'')+(data.truncated?' · directory exceeds listing limit':'');
+  if(!data.entries.length)vaultStatus.textContent+=' · Save a completed private audit from its game report.';
+  const add=(p,t,v)=>{const el=document.createElement(t);el.textContent=v;p.append(el);return el};
+  for(const entry of data.entries){
+   const row=add(vaultEntries,'div','');row.dataset.vaultId=entry.id;add(row,'strong','Saved '+new Date(entry.saved_at).toLocaleString());add(row,'p',entry.side+' · '+entry.result+' · '+entry.plies+' plies · '+entry.decisions+' decisions · '+entry.id.slice(0,12));
+   const practice=add(row,'button','Rehearse');practice.type='button';practice.className='action';practice.dataset.vaultRehearse='true';practice.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,entry.id)};
+   const remove=add(row,'button','Delete snapshot');remove.type='button';remove.className='action';remove.dataset.vaultDelete='true';remove.onclick=async()=>{if(vaultBusy||state.revision!==revision||!window.confirm('Delete this private snapshot? This does not erase other copies or the ordinary game.'))return;vaultLock(true);try{await vaultRequest({revision,action:'delete',id:entry.id,confirm:true});if(token===vaultSerial&&vaultDialog.open)await drawVault()}catch(e){if(token===vaultSerial&&vaultDialog.open)vaultStatus.textContent=e.message}finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}};
+  }
+ }catch(e){if(token===vaultSerial&&vaultDialog.open)vaultStatus.textContent=e.message}
+ finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}
+}
+function openVault(){if(!canLearn()||vaultDialog.open)return;vaultDialog.showModal();void drawVault()}
+document.querySelector('#learningVault').onclick=()=>{if(!canLearn()||document.querySelector('#learningVault').disabled)return;learningDialog.close();openVault()};
+document.querySelector('#vaultClose').onclick=()=>{if(!vaultBusy){vaultDialog.close();openLearning()}};
+vaultDialog.addEventListener('cancel',event=>{event.preventDefault();if(!vaultBusy){vaultDialog.close();openLearning()}});
+vaultDialog.addEventListener('close',()=>{vaultSerial++;vaultBusy=false;vaultEntries.replaceChildren()});
 document.querySelector('#reportRehearsal').onclick=()=>{if(!canLearn()||!state.intelligence?.enabled||!state.result||document.querySelector('#reportRehearsal').hidden)return;rehearsalReturn='report';reportDialog.close();void rehearsalStudio.open(state.revision)};
 let intelligenceData=null,intelligenceMessage='',intelligenceRevision=null;
 const intelligencePanel=document.querySelector('#intelligencePanel'),intelligenceStatus=document.querySelector('#intelligenceStatus'),intelligenceResults=document.querySelector('#intelligenceResults'),intelligenceButton=document.querySelector('#intelligenceScan');
@@ -881,8 +913,8 @@ function displayReport(data){
 async function openReport(archiveId=null,focus=null){
  if(!state||busy||reviewState||reportDialog.open)return;
  const serial=++reportSerial;reportData=null;decisionAuditData=null;decisionAuditRevision=state.revision;
- const auditPanel=document.querySelector('#decisionAuditPanel');document.querySelector('#reportRehearsal').hidden=true;auditPanel.hidden=true;auditPanel.open=false;document.querySelector('#decisionAuditBody').replaceChildren();document.querySelector('#decisionAuditStatus').textContent='';document.querySelector('#decisionAuditExport').disabled=true;document.querySelector('#decisionAuditLoad').disabled=false;reportBody.hidden=true;reportStatus.textContent='Analyzing recorded moves…';reportDialog.showModal();
- try{const data=await request('/api/report',archiveId?{archive_id:archiveId}:{});if(serial===reportSerial&&reportDialog.open){displayReport(data);auditPanel.hidden=!!archiveId||!state.intelligence?.enabled||data.result==='*';document.querySelector('#reportRehearsal').hidden=auditPanel.hidden;if(focus)window.SemanticPanels.focusPattern(reportElements.patterns,focus)}}
+ const auditPanel=document.querySelector('#decisionAuditPanel');document.querySelector('#reportRehearsal').hidden=true;document.querySelector('#reportVaultSave').hidden=true;document.querySelector('#reportVaultSave').disabled=false;document.querySelector('#reportVaultStatus').textContent='';auditPanel.hidden=true;auditPanel.open=false;document.querySelector('#decisionAuditBody').replaceChildren();document.querySelector('#decisionAuditStatus').textContent='';document.querySelector('#decisionAuditExport').disabled=true;document.querySelector('#decisionAuditLoad').disabled=false;reportBody.hidden=true;reportStatus.textContent='Analyzing recorded moves…';reportDialog.showModal();
+ try{const data=await request('/api/report',archiveId?{archive_id:archiveId}:{});if(serial===reportSerial&&reportDialog.open){displayReport(data);auditPanel.hidden=!!archiveId||!state.intelligence?.enabled||data.result==='*';document.querySelector('#reportRehearsal').hidden=auditPanel.hidden;document.querySelector('#reportVaultSave').hidden=auditPanel.hidden;if(focus)window.SemanticPanels.focusPattern(reportElements.patterns,focus)}}
  catch(e){if(serial===reportSerial&&reportDialog.open)reportStatus.textContent=e.message}
 }
 document.querySelector('#openReport').onclick=()=>openReport();
@@ -912,6 +944,11 @@ document.querySelector('#decisionAuditLoad').onclick=async()=>{
   add(body,'p',data.scope);document.querySelector('#decisionAuditExport').disabled=false;
  }catch(e){if(serial===reportSerial&&reportDialog.open)status.textContent=e.message}
  finally{if(serial===reportSerial)load.disabled=false}
+};
+document.querySelector('#reportVaultSave').onclick=async()=>{
+ const button=document.querySelector('#reportVaultSave'),status=document.querySelector('#reportVaultStatus'),serial=reportSerial,revision=decisionAuditRevision,load=document.querySelector('#decisionAuditLoad');
+ if(button.hidden||button.disabled||load.disabled||!reportDialog.open||!window.confirm('Preserve this completed game and its private deliberation history in local unencrypted storage? No automatic future saving.'))return;
+ button.disabled=true;try{const data=await vaultRequest({revision,action:'save',confirm:true});if(serial===reportSerial&&reportDialog.open)status.textContent='Private snapshot preserved · '+data.id.slice(0,12)+'. Open Learning Center → Memory Vault to rehearse.'}catch(e){if(serial===reportSerial&&reportDialog.open)status.textContent=e.message}finally{if(serial===reportSerial&&reportDialog.open)button.disabled=false}
 };
 document.querySelector('#decisionAuditExport').onclick=()=>{
  if(!decisionAuditData||decisionAuditRevision!==state.revision)return;
