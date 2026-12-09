@@ -30,3 +30,6 @@ Run 47492621274, commit a550519c1835d65115f7fad618e66e2e5685a909. Replay medians
 
 ## RC16 independent verification
 The full readiness verifier requires the exact benchmark artifact inventory and revision, deterministic fixture, 21 timing distributions and 400 finite nonnegative samples, and recomputes median, p95 and extrema. It rejects incomplete/backend-only evidence for combined readiness. This does not prove that samples are genuine measurements or comparable across hardware. No protocol change.
+
+## RC33 learning workload (protocol v2)
+Ten distinct seed snapshots of a completed seven-ply Scholar's mate are used for finished-report, memory/Atlas, personal open, transfer open and judgment comparison measurements (10 samples each). This is a short deterministic workload, not worst-case performance or device acceptance. The v2 verifier requires the new operation inventory; v1 evidence remains bound to its original commit/verifier.

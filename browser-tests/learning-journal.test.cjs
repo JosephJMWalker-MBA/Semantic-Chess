@@ -14,6 +14,20 @@ test('persist distinct observations, repeated exposure across modes, and assista
  j.setEnabled(false);assert.equal(j.append({...base,action:'open',outcome:'ready'}),false);assert.equal(j.read().events.length,6);
  j.clear();assert.equal(j.read().events.length,0);assert.equal(j.enabled(),false);
 });
+test('judgment events share storage and preference without changing pattern review counts',()=>{
+ const store=storage();let i=0,t=1000;const j=create(store,{now:()=>t++,id:()=>String(++i)});
+ j.append({...base,action:'open',outcome:'ready'});
+ const decision={run:'decision',seq:0,position_id:'a'.repeat(64),mode:'judgment',case_id:'resolution',priority:'mate'};
+ j.append({...decision,action:'declare',outcome:'declared'});
+ j.append({...decision,seq:1,action:'attempt',outcome:'met'});
+ j.append({...decision,seq:2,action:'compare',outcome:'viewed'});
+ j.append({...decision,run:'second',priority:'capture',action:'declare',outcome:'declared'});
+ j.append({...decision,run:'second',seq:1,priority:'capture',action:'attempt',outcome:'not-met'});
+ const s=summarize(j.read().events);assert.equal(s.reviews.length,1);assert.equal(s.judgment.decisions,2);
+ assert.equal(s.judgment.met,1);assert.equal(s.judgment.notMet,1);assert.equal(s.judgment.repeatedAfterComparison,1);
+ assert.throws(()=>j.append({...decision,priority:'guarded',action:'declare',outcome:'declared'}),/Invalid/);
+ j.setEnabled(false);assert.equal(j.append({...decision,action:'declare',outcome:'declared'}),false);
+});
 test('invalid events preserved, capacity refusal and no silent replacement',()=>{
  const store=storage();let i=0;const j=create(store,{now:()=>1000,id:()=>String(++i)});
  for(let n=0;n<LIMIT;n++)j.append({...base,seq:n,action:'open',outcome:'ready'});

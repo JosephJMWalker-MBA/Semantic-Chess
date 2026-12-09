@@ -14,6 +14,8 @@ function attach({dialog,request,onClose}){
   try{const data=journal.read(),s=root.SemanticLearningJournal.summarize(data.events);
    q('JournalStatus').textContent=(journal.enabled()?'Recording enabled. ':'Recording paused. ')+data.events.length+' / '+root.SemanticLearningJournal.LIMIT+' observations · '+s.positions+' distinct positions · '+s.due.length+' suggested reviews due.'+(data.invalid?' '+data.invalid+' unreadable entries preserved.':'');
    for(const [mode,v] of Object.entries(s.byMode))text(host,'p',mode+' · '+v.opens+' opens · '+v.attempts+' attempts · '+v.positive+' positive outcomes · '+v.cues+' cues · '+v.reveals+' reveals');
+   text(host,'h4','Judgment observations');const j=s.judgment;text(host,'p',j.declarations+' declarations · '+j.decisions+' legal decisions · '+j.met+' criteria met · '+j.notMet+' not met · '+j.comparisons+' comparison views · '+j.repeatedAfterComparison+' decisions after a recorded comparison of that position.');
+   for(const [id,c] of Object.entries(j.byCase))text(host,'p',id+' · '+c.decisions+' decisions · '+c.comparisons+' comparison views');
    text(host,'h4','Suggested review');text(host,'p','After one day for exposure, assisted or other outcomes; three days after a positive outcome without an explicit cue or reveal. This is a scheduling heuristic, not a learning measurement.');
    for(const e of s.reviews.slice(0,20)){const row=text(host,'p',e.mode+' · '+e.position_id.slice(0,8)+' · '+e.outcome+' · '+e.prior_opens+' prior recorded opens · '+e.attempts+' attempts in this visit · '+(e.cued?'cue requested':e.source_cued?'source motif known':'no explicit cue')+' · '+(e.due<=Date.now()?'Due':new Date(e.due).toLocaleDateString()));const b=text(row,'button','Review');b.type='button';b.className='action';b.dataset.journalReview='true';b.disabled=pending;b.onclick=()=>void review(e)}
    if(s.reviews.length>20)text(host,'p','Showing earliest 20 review suggestions. Export includes all recorded observations.');
@@ -102,7 +104,7 @@ function attach({dialog,request,onClose}){
  q('Reveal').onclick=()=>{if(!pending&&!finished&&current)void send('reveal')};
  q('Close').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{serial++;clear();moments=[];lock(false);onClose()});
- return {open(entries){clear();options(q('Record'),entries.map(e=>[e.id,e.id.slice(0,12)+' · '+e.plies+' plies · '+e.result]));dialog.showModal();journalDraw();void load()}};
+ return {open(entries,{journalOnly=false,focus=null}={}){clear();moments=[];options(q('Moment'),[]);options(q('Record'),[...(journalOnly?[['','Choose a saved record']]:[]),...entries.map(e=>[e.id,e.id.slice(0,12)+' · '+e.plies+' plies · '+e.result])]);dialog.showModal();journalDraw();q('Journal').open=journalOnly;if(journalOnly){lock(false);q('Status').textContent='Journal open. Choose a saved record to begin practice.';}else void load(focus)}};
 }
 root.SemanticPersonalLab=Object.freeze({attach});
 })(window);

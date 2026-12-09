@@ -4,6 +4,7 @@ Only authored Academy positions are admitted. No engine or live board input.
 from functools import lru_cache
 import chess
 from pattern_observatory import piece_map
+from practice_identity import position_id
 import priority_lab
 import decision_lab
 import conversion_lab
@@ -65,7 +66,7 @@ def catalog():
         lesson,_=admitted(uid);board=chess.Board(lesson["fen"])
         result.append(dict(id=uid,title=case["title"],context=case["context"],
             priorities=labels(case["priorities"]),criteria=labels(case["criteria"]),
-            side="white" if board.turn else "black",pieces=piece_map(board)))
+            side="white" if board.turn else "black",pieces=piece_map(board),position_id=position_id(board)))
     return dict(version=1,cases=result,scope="One committed move and, for the safeguard, one possible opposing reply. Not a general position evaluation or a measure of wisdom.")
 
 def attempt(case_id,priority,move,compare=False):

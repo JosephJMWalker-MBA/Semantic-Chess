@@ -20,7 +20,7 @@ class BenchmarkEvidenceTests(unittest.TestCase):
         self.put("backend.json",workload(BACKEND))
         self.put("browser.json",dict(schema=1,environment=dict(viewport=[1280,900],device_pixel_ratio=1,browser="test",renderer="Chromium SwiftShader software WebGL; placeholder flags; reduced motion"),workloads=workload(BROWSER)))
         for name in ("B01-browser.log","B01-browser-server.log"):(self.root/name).write_text("fixture log")
-        self.summary=dict(schema=1,protocol="semantic-chess-benchmark-v1",commit=self.commit,commit_after=self.commit,dirty=False,dirty_after=False,backend="backend.json",
+        self.summary=dict(schema=1,protocol="semantic-chess-benchmark-v2",commit=self.commit,commit_after=self.commit,dirty=False,dirty_after=False,backend="backend.json",
             browser=dict(id="B01-browser",status="PASS",exit_code=0,log="B01-browser.log"),
             record_sha256=sha256(canonical(record)).hexdigest(),environment=dict(python="test",platform="test",machine="test",processor="",logical_cpus=1,chess="test"))
         self.rehash()
