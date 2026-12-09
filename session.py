@@ -20,6 +20,7 @@ class Session:
         self.revision = uuid4().hex
         self.challenge = None
         self.intelligence = None  # explicit new training game only; no restart refill
+        self.decision_audit = None
         if self.path.exists():
             try:
                 self.game = Game.from_record(json.loads(self.path.read_text(encoding="utf-8")))
@@ -99,6 +100,11 @@ class Session:
         cached=bool(available and self.intelligence.get("revision")==self.revision)
         return dict(enabled=self.intelligence is not None,remaining=remaining,available=bool(available and (remaining or cached)),cached=cached)
 
+    def private_decision_report(self,revision):
+        self.require_revision(revision)
+        if self.decision_audit is None:raise ValueError('No session-local decision audit for this game.')
+        return self.decision_audit.report(self.game,self.intelligence['remaining'])
+
     def dream_available(self):
         return bool(self.intelligence is not None and self.game.mode=="standard" and self.game.opponent=="stockfish"
                     and not self.game.result_info()[0] and self.game.turn_side()==self.game.human_side)
@@ -110,6 +116,7 @@ class Session:
         if not self.dream_available():raise ValueError("Dream requires an assisted standard Stockfish game on your turn.")
         if type(scan) is not bool:raise ValueError("Invalid scan flag.")
         board,data=project(self.game.board,line)
+        self.decision_audit.explore(revision,len(self.game.history),data)
         cache=self.intelligence.setdefault("dream_scans",{})
         key=tuple(line)
         result=None
@@ -121,15 +128,16 @@ class Session:
             if data["result"]:raise ValueError("Hypothetical game already ended.")
             if not self.intelligence["remaining"]:raise ValueError("Intelligence exhausted.")
             if not line:
-                result=self.intelligence_scan(revision)["scan"]
+                result=self.intelligence_scan(revision,source="dream")["scan"]
             else:
                 result=analyze(board)
                 cache[key]=result
                 self.intelligence["remaining"]-=1
+                self.decision_audit.scanned(revision,len(self.game.history),line,data["san"],data["side"],result,"dream")
         return dict(revision=revision,**data,scan=result,remaining=self.intelligence["remaining"],
                     intelligence=self.intelligence_status(),hypothetical=True)
 
-    def intelligence_scan(self,revision):
+    def intelligence_scan(self,revision,source='live'):
         from intelligence import analyze
         self.require_revision(revision)
         info=self.intelligence_status()
@@ -137,6 +145,7 @@ class Session:
         if info["cached"]:return dict(revision=self.revision,**info,scan=self.intelligence["scan"])
         scan=analyze(self.game.board.copy(stack=True))
         self.intelligence.update(remaining=self.intelligence["remaining"]-1,revision=self.revision,scan=scan)
+        self.decision_audit.scanned(revision,len(self.game.history),[],[],self.game.turn_side(),scan,source)
         return dict(revision=self.revision,**self.intelligence_status(),scan=scan)
 
     def challenge_status(self):
@@ -181,6 +190,8 @@ class Session:
         self.game=candidate
         self.challenge=None
         self.intelligence=dict(remaining=3,revision=None,scan=None) if intelligence else None
+        from decision_audit import DecisionAudit
+        self.decision_audit=DecisionAudit() if intelligence else None
         self.revision=uuid4().hex
         return self.state(now)
 
@@ -191,6 +202,7 @@ class Session:
         self._save(candidate)
         if len(candidate.history)<len(self.game.history) or any(a['uci']!=b['uci'] for a,b in zip(candidate.history,self.game.history)):
             self.challenge=None
+            if self.decision_audit is not None:self.decision_audit.undo(len(candidate.history))
         self.game = candidate
         if self.intelligence is not None:self.intelligence.update(revision=None,scan=None,dream_scans={})
         self.revision = uuid4().hex

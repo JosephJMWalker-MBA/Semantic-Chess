@@ -1,0 +1,9 @@
+# RC38 — Private Decision Audit
+
+RC37 original validation run 48410173020 failed G08 due to passing locator.textContent rather than invoking it. Nine other gates passed. Correct the assertion; preserve original run. RC36's earlier overlay check passed before this failure.
+
+Assisted training now records distinct successful legal Dream projections (including root visits) and successful newly charged intelligence scans, grouped by exact live revision and root ply. Up to 512 unique revision/line entries, no silent eviction; omitted visits counted, not distinct omitted positions. Three scan records maximum by budget, independent of line cap. Record best evaluated move, depth, side and source, not all engine output. The record is in server memory only and resets with game replacement or restart. A legal projection made before a failed scan is still an explored position. Cached requests do not duplicate charges or observations. No claim of what the player thought or actually read.
+
+After completion only, explicit private audit endpoint compares each line's initial matching plies with actual subsequent history. For a scan, compare best evaluated move with actual next move only if the complete hypothetical prefix occurred and a next move exists. Undo marks observations rooted at or after the restored ply as superseded, never compares them to the final record. Earlier surviving roots are compared to final history only, not abandoned actual continuations. Separate report disclosure and explicit export, bound to canonical record SHA-256; regular report/PGN/JSON/archive excludes audit. No durable private archive or network confidentiality guarantee, no scoring or causal inference. Local assisted standard Stockfish only.
+
+Full cumulative CI and physical acceptance outstanding; no merge.

@@ -808,7 +808,7 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(await page.locator('.intel-marker').count(),0);assert.match(await page.locator('#intelligenceStatus').textContent(),/2 \/ 3/);
   const liveDream=await get();
   await page.locator('#openDream').click();await page.locator('#dreamBoard button').first().waitFor();await fits('#dreamDialog');
-  assert.match(await page.locator('#dreamStatus').textContent,/2 \/ 3/);
+  assert.match(await page.locator('#dreamStatus').textContent(),/2 \/ 3/);
   const rootLegal=liveDream.legal[0];await page.locator('#dreamMove').fill(rootLegal);await page.locator('#dreamTry').click();
   await page.waitForFunction(()=>document.querySelector('#dreamStatus').textContent.includes('Imagined black'));
   await page.locator('#dreamBack').click();await page.waitForFunction(()=>document.querySelector('#dreamLine').textContent==='Root');
@@ -817,6 +817,8 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#dreamClose').click();assert.deepEqual(await get(),liveDream);
   await page.locator('#openDream').click();await page.waitForFunction(()=>document.querySelector('#dreamStatus').textContent.includes('Imagined black'));
   await page.locator('#dreamClose').click();assert.deepEqual(await get(),liveDream);
+  await page.locator('#openReport').click();await page.locator('#reportBody').waitFor({state:'visible'});assert.equal(await page.locator('#decisionAuditPanel').isHidden(),true);await page.locator('#reportClose').click();
+  const earlyAudit=await page.request.post(base+'/api/decision-audit',{data:{revision:liveDream.revision}});assert.equal(earlyAudit.status(),400);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

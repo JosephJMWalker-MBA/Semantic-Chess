@@ -99,6 +99,11 @@ class Handler(BaseHTTPRequestHandler):
                 from judgment_lab import attempt
                 self.reply(200,attempt(data.get("case_id"),data.get("priority"),data.get("move"),data.get("compare",False)))
                 return
+            if self.path=="/api/decision-audit":
+                if set(data)!={"revision"}:raise ValueError("Unexpected decision audit fields")
+                try:self.reply(200,session.private_decision_report(data["revision"]))
+                except StaleState as e:self.reply(409,{"error":str(e)})
+                return
             if self.path=="/api/dream":
                 if set(data)-{"revision","line","scan"}:raise ValueError("Unexpected dream fields")
                 try:self.reply(200,session.dream(data.get("revision"),data.get("line"),data.get("scan",False)))
