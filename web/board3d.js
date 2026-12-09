@@ -188,7 +188,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
   for(const entry of pieces.values())entry.group.scale.setScalar(1);
   m.resolve();
  }
- function animate(next){
+ function animate(next,style='character'){
   const plan=planJourney(state,next);
   if(!active||failed||reducedMotion.matches||!plan||document.hidden)return Promise.resolve();
   cancelMotion();
@@ -206,7 +206,7 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
     const elapsed=now-start,t=Math.min(1,elapsed/plan.duration);
     for(const m of plan.movers){
      const entry=pieces.get(m.id);if(!entry)continue;
-     const a=coord(m.from),b=coord(m.to),p=pose(m,t);
+     const a=coord(m.from),b=coord(m.to),p=pose(m,t,style);
      entry.group.position.set(a.x+(b.x-a.x)*p.fraction,.025+p.lift,a.z+(b.z-a.z)*p.fraction);
     }
     for(const m of plan.captures){

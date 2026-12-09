@@ -15,6 +15,13 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(await page.locator('#board .piece-shield').count(),32);
   assert.equal(await page.locator('#board .name:visible').count(),0);
   const original=await (await page.request.get(base+'/api/state')).json();
+  await page.locator('#openChallenges').click();
+  await page.locator('[data-challenge-id="steward"]').click();
+  await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('accepted for white'));
+  await page.locator('#challengeCancel').click();
+  await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('Choose a challenge'));
+  await page.locator('#challengeClose').click();
+  assert.deepEqual(await (await page.request.get(base+'/api/state')).json(),original);
   // Local collectible appearance is separate from game identity and record.
   await page.locator('[data-panel="collections"]').click();
   await page.locator('#collectionDefault').selectOption('deco');
@@ -759,6 +766,23 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#judgmentPriority').focus();assert.equal(await page.locator('#judgmentPriority').evaluate(el=>el===document.activeElement),true);
   await page.keyboard.press('Escape');await page.locator('#judgmentDialog').waitFor({state:'hidden'});
   assert.deepEqual(await get(),patternsBefore);
+  // Complete an explicitly accepted challenge in the isolated server, not via imported result.
+  const resetChallenge=await page.request.post(base+'/api/reset',{data:{revision:(await get()).revision,opponent:'human',mode:'standard'}});
+  assert.equal(resetChallenge.status(),200,await resetChallenge.text());await page.reload();await page.locator('#board .tile').first().waitFor();
+  await page.locator('#openChallenges').click();await fits('#challengeDialog');
+  await page.locator('[data-challenge-id="peacemaker"]').click();
+  await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('accepted for white'));
+  assert.equal(await page.locator('#challengeSide').isDisabled(),true);
+  await page.locator('#challengeClose').click();
+  for(const uci of ['e2e4','e7e5','d1h5','b8c6','f1c4','g8f6','h5f7']){
+   const moved=await page.request.post(base+'/api/move',{data:{revision:(await get()).revision,uci}});
+   assert.equal(moved.status(),200,await moved.text());
+   if(uci!=='h5f7')assert.equal((await (await page.request.get(base+'/api/challenges')).json()).active.outcome,null);
+  }
+  await page.reload();await page.locator('#board .tile').first().waitFor();const challengeFinished=await get();
+  await page.locator('#openChallenges').click();await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('Challenge achieved'));
+  assert.match(await page.locator('#challengeStatus').textContent(),/31 \/ 24/);
+  await page.locator('#challengeClose').click();assert.deepEqual(await get(),challengeFinished);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}
