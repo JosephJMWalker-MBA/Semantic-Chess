@@ -29,3 +29,14 @@ test('review, reset, changed layout and non-contiguous history do not animate',(
  b.squares[0].code='different';assert.equal(planJourney(a,b),null);
  b.squares[0].code=a.squares[0].code;b.history.push(event('other','e7e5'));assert.equal(planJourney(a,b),null);
 });
+
+test('character bounce settles at destination without extending journey duration',()=>{
+ for(const kind of ['p','n','b','r','q','k']){
+  assert.deepEqual(pose({kind},0),{fraction:0,lift:0});
+  assert.deepEqual(pose({kind},1),{fraction:1,lift:0});
+  assert(pose({kind},.9).lift>0);
+  assert.equal(pose({kind},.9).fraction,1);
+ }
+ assert(pose({kind:'n'},.4).lift>pose({kind:'k'},.4).lift);
+ assert(pose({kind:'n'},.9,'glide').fraction<1);
+});

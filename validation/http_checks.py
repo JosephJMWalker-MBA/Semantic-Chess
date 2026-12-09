@@ -26,6 +26,14 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    offers=call('/api/challenges');assert len(offers['offers'])==4 and offers['active'] is None
+    if offers['can_accept']:
+        accepted=post('/api/challenges',action='accept',offer='steward',side='white')
+        assert accepted['active']['outcome'] is None and not accepted['can_accept']
+        assert state()==start
+        call('/api/challenges',dict(revision='stale',action='cancel'),409)
+        assert post('/api/challenges',action='cancel')['active'] is None
+        assert state()==start
     cases=call('/api/judgment');assert len(cases['cases'])==3 and all('solution' not in c for c in cases['cases'])
     a=call('/api/judgment/attempt',dict(case_id='resolution',priority='mate',move='e1e8',compare=True))
     assert a['met'] and a['attempt']['checkmate'] and len(a['comparison'])==2

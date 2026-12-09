@@ -39,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            if self.path.startswith("/api/") and not self.path.startswith(("/api/community","/api/academy","/api/judgment")):session.refresh_clock()
+            if self.path.startswith("/api/") and not self.path.startswith(("/api/community","/api/academy","/api/judgment","/api/challenges")):session.refresh_clock()
             self.get_resource()
         except (ValueError,KeyError,TypeError) as e:self.reply(400,{"error":str(e)})
         except (OSError,sqlite3.Error):self.reply(500,{"error":"Could not access local storage."})
@@ -49,6 +49,8 @@ class Handler(BaseHTTPRequestHandler):
             academy=load_academy()
             if academy is None:self.reply(503,{"error":"Academy unavailable: curriculum validation failed."})
             else:self.reply(200,academy.catalog())
+        elif self.path=="/api/challenges":
+            self.reply(200,session.challenge_status())
         elif self.path=="/api/judgment":
             from judgment_lab import catalog
             self.reply(200,catalog())
@@ -96,6 +98,11 @@ class Handler(BaseHTTPRequestHandler):
                 if set(data)-{"case_id","priority","move","compare"}:raise ValueError("Unexpected judgment fields")
                 from judgment_lab import attempt
                 self.reply(200,attempt(data.get("case_id"),data.get("priority"),data.get("move"),data.get("compare",False)))
+                return
+            if self.path=="/api/challenges":
+                if set(data)-{"revision","action","offer","side"}:raise ValueError("Unexpected challenge fields")
+                try:self.reply(200,session.challenge_action(data.get("revision"),data.get("action"),data.get("offer"),data.get("side")))
+                except StaleState as e:self.reply(409,{"error":str(e)})
                 return
             if self.path=="/api/personal-lab":
                 if set(data)-{"revision","record_id","action","ply","pattern_index","mode","move","variant"}:raise ValueError("Unexpected laboratory fields")

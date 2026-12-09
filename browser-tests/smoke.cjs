@@ -15,6 +15,13 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(await page.locator('#board .piece-shield').count(),32);
   assert.equal(await page.locator('#board .name:visible').count(),0);
   const original=await (await page.request.get(base+'/api/state')).json();
+  await page.locator('#openChallenges').click();
+  await page.locator('[data-challenge-id="steward"]').click();
+  await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('accepted for white'));
+  await page.locator('#challengeCancel').click();
+  await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('Choose a challenge'));
+  await page.locator('#challengeClose').click();
+  assert.deepEqual(await (await page.request.get(base+'/api/state')).json(),original);
   // Local collectible appearance is separate from game identity and record.
   await page.locator('[data-panel="collections"]').click();
   await page.locator('#collectionDefault').selectOption('deco');

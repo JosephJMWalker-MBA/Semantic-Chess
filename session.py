@@ -18,6 +18,7 @@ class Session:
         self.path = Path(path)
         self.archive = Archive(self.path.with_name(self.path.name+'.archive'))
         self.revision = uuid4().hex
+        self.challenge = None
         if self.path.exists():
             try:
                 self.game = Game.from_record(json.loads(self.path.read_text(encoding="utf-8")))
@@ -89,6 +90,31 @@ class Session:
         self.require_revision(revision)
         return run(self.archive,uid,action,**fields)
 
+    def challenge_status(self):
+        from challenges import catalog,eligible,evaluate
+        active=None
+        if self.challenge is not None:
+            offer,side=self.challenge
+            active=dict(id=offer,side=side,outcome=evaluate(self.game,offer,side))
+        return dict(version=1,revision=self.revision,offers=catalog(),active=active,
+                    can_accept=eligible(self.game) and active is None,
+                    allowed_sides=["white","black"] if self.game.opponent=="human" else [self.game.human_side],
+                    scope="Optional standard-game objective. No live progress or move advice. Acceptance is in memory for this server session; reset, load, import, undo or restart clears it.")
+
+    def challenge_action(self,revision,action,offer=None,side=None):
+        from challenges import OFFERS,eligible
+        self.require_revision(revision)
+        if action=="accept":
+            if not eligible(self.game) or self.challenge is not None:raise ValueError("Accept one challenge before the first move of a standard game.")
+            if not isinstance(offer,str) or offer not in OFFERS or side not in ("white","black"):raise ValueError("Invalid challenge selection")
+            if self.game.opponent!="human" and side!=self.game.human_side:raise ValueError("Choose the human side")
+            self.challenge=(offer,side)
+        elif action=="cancel":
+            if self.challenge is None:raise ValueError("No active challenge")
+            self.challenge=None
+        else:raise ValueError("Invalid challenge action")
+        return self.challenge_status()
+
     def archive_current(self, revision):
         self.require_revision(revision)
         uid=self.archive.save(self.game)
@@ -102,6 +128,7 @@ class Session:
             self.archive.save(self.game)
         self._save(candidate)
         self.game=candidate
+        self.challenge=None
         self.revision=uuid4().hex
         return self.state(now)
 
@@ -110,6 +137,8 @@ class Session:
             raise StaleState("Game changed in another request; refreshed state. Retry your move.")
         candidate = operation(deepcopy(self.game))
         self._save(candidate)
+        if len(candidate.history)<len(self.game.history) or any(a['uci']!=b['uci'] for a,b in zip(candidate.history,self.game.history)):
+            self.challenge=None
         self.game = candidate
         self.revision = uuid4().hex
         return self.state(now)

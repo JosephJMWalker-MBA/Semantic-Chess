@@ -29,7 +29,16 @@ function journeyPairs(event){
  if(event.rook){const rank=uci[1],kingSide=uci[2]==='g';pairs.push([(kingSide?'h':'a')+rank,(kingSide?'f':'d')+rank])}
  return pairs;
 }
-function create({board,getContext,onSelect,onDrop,dragEnabled,motionEnabled}){
+// Fixed-duration cosmetic keyframes. Endpoints match the original ghost transform.
+function movementFrames(from,to,size,kind,style='character'){
+ const at=(f,lift=0,sx=1,sy=1,offset=f)=>({left:(from.x+(to.x-from.x)*f)+'px',top:(from.y+(to.y-from.y)*f)+'px',transform:'translate(-50%,-50%) translateY('+(-lift)+'px) scale('+sx+','+sy+')',offset});
+ if(style!=='character')return [at(0),at(1)];
+ const amplitudes={p:.11,n:.29,b:.06,r:.075,q:.10,k:.045};
+ const h=Math.max(0,Math.min(120,size))*(amplitudes[kind]??.08);
+ const squash=kind==='r'?.06:kind==='n'?.035:.018;
+ return [at(0),at(.52,h,1,1,.48),at(1,0,1+squash,1-squash,.76),at(1,h*.23,1,1,.87),at(1,0,1,1,1)];
+}
+function create({board,getContext,onSelect,onDrop,dragEnabled,motionEnabled,motionStyle=()=> 'character'}){
 let drag=null,suppressClick=false,motion2dJob=null;
 function tileAt(x,y){
  const tile=document.elementFromPoint(x,y)?.closest('.tile');return tile&&board.contains(tile)?tile:null;
@@ -96,7 +105,7 @@ function cancel2dMotion(){
  for(const visual of job.visuals){visual.animation?.cancel();visual.ghost.remove();visual.token.style.opacity=''}
  job.resolve();
 }
-function animate2d(next){
+function animate2d(next,before){
  if(board.hidden||!motionEnabled()||window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return Promise.resolve();
  cancel2dMotion();
  const pairs=journeyPairs(next.history.at(-1));
@@ -106,7 +115,8 @@ function animate2d(next){
   const token=source?.querySelector('.token'),visual=target&&ghostFor(source,'journey-ghost');
   if(!visual||!token)continue;
   const box=target.getBoundingClientRect();token.style.opacity='0';visual.token=token;visuals.push(visual);
-  visual.animation=visual.ghost.animate([{left:visual.ghost.style.left,top:visual.ghost.style.top},{left:(box.left+box.width/2)+'px',top:(box.top+box.height/2)+'px'}],{duration:230,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});
+  const kind=before?.squares.find(s=>s.square===from)?.piece?.symbol?.toLowerCase();
+  visual.animation=visual.ghost.animate(movementFrames({x:visual.box.left+visual.box.width/2,y:visual.box.top+visual.box.height/2},{x:box.left+box.width/2,y:box.top+box.height/2},box.width,kind,motionStyle()),{duration:230,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});
  }}catch(error){for(const visual of visuals){visual.animation?.cancel();visual.ghost.remove();visual.token.style.opacity=''}throw error}
  if(!visuals.length)return Promise.resolve();
  return new Promise(resolve=>{motion2dJob={visuals,resolve,timer:setTimeout(cancel2dMotion,260)}});
@@ -118,6 +128,6 @@ function cancel(){clearDrag();cancel2dMotion()}
 return Object.freeze({cancel,animate:animate2d,canClick:()=>!suppressClick});
 
 }
-const api=Object.freeze({canMove,createOffer,createOfferSlot,journeyPairs,create});
+const api=Object.freeze({canMove,createOffer,createOfferSlot,journeyPairs,movementFrames,create});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticInteraction=api;
 })(typeof window!=='undefined'?window:globalThis);
