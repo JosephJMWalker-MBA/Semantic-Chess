@@ -3,7 +3,7 @@
 'use strict';
 const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 const MAX_NODES=96;
-function attach({dialog,send,consult,onBudget,getRevision,onClose}){
+function attach({dialog,send,consult,onBudget,getRevision,onAtmosphere=()=>'',onClose}){
  const q=id=>dialog.querySelector('#dream'+id),doc=dialog.ownerDocument;
  let revision=null,orientation='white',line=[],current=null,chosen=null,pending=false,serial=0,branches=new Map();
  const key=a=>a.join(' ');
@@ -16,7 +16,7 @@ function attach({dialog,send,consult,onBudget,getRevision,onClose}){
   if(current?.scan)q('Scan').disabled=true;
   q('Try').disabled=q('Move').disabled=q('Promotion').disabled=value||!current?.legal?.length;
   for(const b of q('Board').querySelectorAll('button'))b.disabled=value;
-  for(const b of q('Branches').querySelectorAll('button'))b.disabled=value;
+  for(const b of q('Branches').querySelectorAll('button'))b.disabled=value||b.getAttribute('aria-current')==='true';
   q('CouncilLevel').disabled=value;const independent=q('CouncilLevel').value==='independent';q('CouncilChoices').hidden=independent;for(const b of q('CouncilChoices').querySelectorAll('button'))b.disabled=value||!current||independent;
  }
  function board(){
@@ -40,12 +40,20 @@ function attach({dialog,send,consult,onBudget,getRevision,onClose}){
    };
   }
  }
+ function drawBranches(){
+  const host=q('Branches');host.replaceChildren();const list=text(host,'ul',''),parents=new Map();
+  // Prefixes may be absent only after a failed or stale projection; attach to the nearest visited ancestor.
+  const entries=[...branches.values()].sort((a,b)=>a.line.length-b.line.length);
+  for(const entry of entries){let parent=entry.line.slice(0,-1);while(parent.length&&!parents.has(key(parent)))parent.pop();const container=entry.line.length?(parents.get(key(parent))||list):list;const row=text(container,'li','');const b=text(row,'button',entry.san.length?entry.san.at(-1):'Root');b.type='button';b.className='action';b.dataset.line=key(entry.line);b.setAttribute('aria-label',entry.san.length?'Visit '+entry.san.join(' · '):'Visit root');if(key(entry.line)===key(line))b.setAttribute('aria-current','true');b.onclick=()=>void explore(entry.line);const children=text(row,'ul','');children.dataset.depth=String(entry.line.length+1);parents.set(key(entry.line),children)}
+  for(const child of host.querySelectorAll('ul:empty'))child.remove();
+ }
+ function atmosphere(){dialog.classList.toggle('still',q('Still').checked);q('AtmosphereStatus').textContent=onAtmosphere(q('Audio').value)||''}
+ q('Audio').onchange=atmosphere;q('Still').onchange=atmosphere;
  function draw(){
   board();q('Line').textContent='Root'+(current.san.length?' → '+current.san.join(' · '):'');
   q('Status').textContent='Imagined '+current.side+' to move · '+current.remaining+' / 3 intelligence remaining'+(current.result?' · hypothetical result '+current.result:current.check?' · Check':'')+' · '+line.length+' / '+current.max_plies+' plies';
   q('Intel').replaceChildren();if(current.scan){text(q('Intel'),'p','Best evaluated for '+current.side+': '+current.scan.best.san+' · depth '+current.scan.depth+(current.scan.critical?' · narrow choice':'')+'.');text(q('Intel'),'p','★ best · ≈ near · × blunder · ! mixed or missed mate. Estimates only; select a piece for destinations.')}
-  q('Branches').replaceChildren();
-  for(const entry of branches.values()){const b=text(q('Branches'),'button',entry.san.length?entry.san.join(' · '):'Root');b.type='button';b.className='action';b.dataset.line=key(entry.line);b.disabled=key(entry.line)===key(line);b.onclick=()=>void explore(entry.line)}
+  drawBranches();
   q('Move').value='';q('CouncilResponse').replaceChildren();lock(false);
  }
  async function explore(next,scan=false){
@@ -79,8 +87,8 @@ function attach({dialog,send,consult,onBudget,getRevision,onClose}){
  q('Form').onsubmit=e=>{e.preventDefault();if(!current||pending)return;const uci=q('Move').value.trim().toLowerCase();if(!current.legal.includes(uci)){q('Status').textContent='Illegal hypothetical move.';return}void explore([...line,uci])};
  q('Back').onclick=()=>void explore(line.slice(0,-1));q('Root').onclick=()=>void explore([]);q('Scan').onclick=()=>void explore(line,true);q('Close').onclick=()=>{if(!pending)dialog.close()};
  dialog.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
- dialog.addEventListener('close',()=>{serial++;pending=false;onClose()});
- return {open(rev,side){if(dialog.open)return;if(rev!==revision){branches=new Map();line=[];current=null}revision=rev;orientation=side;chosen=null;q('Board').replaceChildren();q('Intel').replaceChildren();q('Line').textContent='';q('Branches').replaceChildren();q('Status').textContent='Entering dream…';q('CouncilResponse').replaceChildren();dialog.showModal();void explore(line)}};
+ dialog.addEventListener('close',()=>{serial++;pending=false;onAtmosphere('off');onClose()});
+ return {open(rev,side){if(dialog.open)return;if(rev!==revision){branches=new Map();line=[];current=null}revision=rev;orientation=side;chosen=null;q('Board').replaceChildren();q('Intel').replaceChildren();q('Line').textContent='';q('Branches').replaceChildren();q('Status').textContent='Entering dream…';q('CouncilResponse').replaceChildren();dialog.showModal();atmosphere();void explore(line)}};
 }
 root.SemanticDream=Object.freeze({attach});
 })(window);
