@@ -104,6 +104,16 @@ class Handler(BaseHTTPRequestHandler):
                 try:self.reply(200,session.private_decision_report(data["revision"]))
                 except StaleState as e:self.reply(409,{"error":str(e)})
                 return
+            if self.path=="/api/discernment":
+                if set(data)!={"revision","line","priority"}:raise ValueError("Unexpected discernment fields")
+                try:self.reply(200,session.declare_priority(data["revision"],data["line"],data["priority"]))
+                except StaleState as e:self.reply(409,{"error":str(e)})
+                return
+            if self.path=="/api/discernment/reflect":
+                if set(data)!={"revision","declaration_id","reflection"}:raise ValueError("Unexpected reflection fields")
+                try:self.reply(200,session.reflect_priority(data["revision"],data["declaration_id"],data["reflection"]))
+                except StaleState as e:self.reply(409,{"error":str(e)})
+                return
             if self.path=="/api/council":
                 if set(data)!={"revision","line","perspective","level"}:raise ValueError("Unexpected Council fields")
                 try:self.reply(200,session.consult_council(data["revision"],data["line"],data["perspective"],data["level"]))

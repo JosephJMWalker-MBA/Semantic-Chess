@@ -3,7 +3,7 @@
 'use strict';
 const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 const MAX_NODES=96;
-function attach({dialog,send,consult,onBudget,getRevision,onAtmosphere=()=>'',onClose}){
+function attach({dialog,send,consult,declare,onBudget,getRevision,onAtmosphere=()=>'',onClose}){
  const q=id=>dialog.querySelector('#dream'+id),doc=dialog.ownerDocument;
  let revision=null,orientation='white',line=[],current=null,chosen=null,pending=false,serial=0,branches=new Map();
  const key=a=>a.join(' ');
@@ -17,6 +17,7 @@ function attach({dialog,send,consult,onBudget,getRevision,onAtmosphere=()=>'',on
   q('Try').disabled=q('Move').disabled=q('Promotion').disabled=value||!current?.legal?.length;
   for(const b of q('Board').querySelectorAll('button'))b.disabled=value;
   for(const b of q('Branches').querySelectorAll('button'))b.disabled=value||b.getAttribute('aria-current')==='true';
+  q('Priority').disabled=value||!current;q('Declare').disabled=value||!current||!q('Priority').value;
   q('CouncilLevel').disabled=value;const independent=q('CouncilLevel').value==='independent';q('CouncilChoices').hidden=independent;for(const b of q('CouncilChoices').querySelectorAll('button'))b.disabled=value||!current||independent;
  }
  function board(){
@@ -53,7 +54,7 @@ function attach({dialog,send,consult,onBudget,getRevision,onAtmosphere=()=>'',on
   board();q('Line').textContent='Root'+(current.san.length?' → '+current.san.join(' · '):'');
   q('Status').textContent='Imagined '+current.side+' to move · '+current.remaining+' / 3 intelligence remaining'+(current.result?' · hypothetical result '+current.result:current.check?' · Check':'')+' · '+line.length+' / '+current.max_plies+' plies';
   q('Intel').replaceChildren();if(current.scan){text(q('Intel'),'p','Best evaluated for '+current.side+': '+current.scan.best.san+' · depth '+current.scan.depth+(current.scan.critical?' · narrow choice':'')+'.');text(q('Intel'),'p','★ best · ≈ near · × blunder · ! mixed or missed mate. Estimates only; select a piece for destinations.')}
-  drawBranches();
+  drawBranches();drawPriority();
   q('Move').value='';q('CouncilResponse').replaceChildren();lock(false);
  }
  async function explore(next,scan=false){
@@ -67,6 +68,24 @@ function attach({dialog,send,consult,onBudget,getRevision,onAtmosphere=()=>'',on
    current=data;line=data.line;chosen=null;branches.set(key(line),{line:[...line],san:[...data.san]});onBudget(revision,data.intelligence);draw();
   }catch(e){if(token===serial&&dialog.open){q('Status').textContent=e.message;lock(false)}}
  }
+ function drawPriority(){
+  const active=current?.priority;
+  q('Priority').value=active?.priority||'';
+  q('PriorityStatus').textContent=active?active.title+' · '+active.question:'No priority declared for this turn.';
+  q('Declare').textContent=active?'Reconsider priority':'Declare priority';
+ }
+ q('Priority').onchange=()=>lock(pending);
+ q('Declare').onclick=async()=>{
+  if(pending||!current||!q('Priority').value)return;
+  const token=++serial;lock(true);
+  try{
+   const data=await declare({revision,line:[...line],priority:q('Priority').value});
+   if(token!==serial||!dialog.open)return;
+   if(data.revision!==revision||getRevision()!==revision)throw Error('Position changed. Wake and reopen Dream.');
+   current.priority=data.priority;drawPriority();
+  }catch(e){if(token===serial&&dialog.open)q('PriorityStatus').textContent=e.message}
+  finally{if(token===serial&&dialog.open)lock(false)}
+ };
  async function ask(perspective){
   const level=q('CouncilLevel').value;
   if(pending||!current||level==='independent')return;
@@ -88,7 +107,7 @@ function attach({dialog,send,consult,onBudget,getRevision,onAtmosphere=()=>'',on
  q('Back').onclick=()=>void explore(line.slice(0,-1));q('Root').onclick=()=>void explore([]);q('Scan').onclick=()=>void explore(line,true);q('Close').onclick=()=>{if(!pending)dialog.close()};
  dialog.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
  dialog.addEventListener('close',()=>{serial++;pending=false;onAtmosphere('off');onClose()});
- return {open(rev,side){if(dialog.open)return;if(rev!==revision){branches=new Map();line=[];current=null}revision=rev;orientation=side;chosen=null;q('Board').replaceChildren();q('Intel').replaceChildren();q('Line').textContent='';q('Branches').replaceChildren();q('Status').textContent='Entering dream…';q('CouncilResponse').replaceChildren();dialog.showModal();atmosphere();void explore(line)}};
+ return {open(rev,side){if(dialog.open)return;if(rev!==revision){branches=new Map();line=[];current=null}revision=rev;orientation=side;chosen=null;q('Board').replaceChildren();q('Intel').replaceChildren();q('Line').textContent='';q('Branches').replaceChildren();q('Status').textContent='Entering dream…';q('CouncilResponse').replaceChildren();q('PriorityStatus').textContent='';dialog.showModal();atmosphere();void explore(line)}};
 }
 root.SemanticDream=Object.freeze({attach});
 })(window);
