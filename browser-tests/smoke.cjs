@@ -736,6 +736,15 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#judgmentClose').click();
   await page.locator('#archiveClose').click();
   assert.deepEqual(await get(),patternsBefore);
+  await page.locator('#openLearning').click();
+  assert.match(await page.locator('#learningSummary').textContent(),/2 judgment decisions/);
+  await page.locator('#learningJournal').click();
+  await page.locator('#personalLabJournalBody').waitFor({state:'visible'});
+  assert.match(await page.locator('#personalLabJournalBody').textContent(),/2 legal decisions/);
+  assert.match(await page.locator('#personalLabJournalBody').textContent(),/1 decisions after a recorded comparison/);
+  await page.locator('#personalLabClose').click();
+  await page.locator('#learningClose').click();
+  assert.deepEqual(await get(),patternsBefore);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}

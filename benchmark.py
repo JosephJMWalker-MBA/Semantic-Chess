@@ -19,6 +19,9 @@ from archive import Archive, canonical
 from semantic import Game
 from session import Session
 from report import build_report
+from pattern_memory import build_memory
+from personal_lab import run as practice
+from judgment_lab import attempt as judge, catalog as judgment_catalog
 from validate import ROOT, git, server_gate
 
 def summarize(samples):
@@ -77,6 +80,21 @@ def backend(record):
             "cold_metadata":measure(lambda:Archive(archive.path).listing(),count=10,warmup=0),
             "warm_metadata":measure(archive.listing,count=10),
         }
+        finished=Archive(root/"completed")
+        ids=[]
+        for seed in range(10):
+            g=Game(seed=seed)
+            for move in "e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7".split():g.move(move)
+            ids.append(finished.save(g))
+        item=next(m for m in practice(finished,ids[0],"list")["items"] if m["kind"]=="coordination")
+        fields=dict(ply=item["ply"],pattern_index=item["pattern_index"])
+        judgment_catalog()
+        results["learning_completed_10"]={
+            "finished_report":measure(lambda:build_report(finished.read(ids[0])),count=10),
+            "pattern_memory_atlas":measure(lambda:build_memory(finished,ids),count=10),
+            "personal_open":measure(lambda:practice(finished,ids[0],"open",**fields),count=10),
+            "transfer_open":measure(lambda:practice(finished,ids[0],"open",mode="transfer",**fields),count=10),
+            "judgment_comparison":measure(lambda:judge("resolution","mate","e1e8",True),count=10)}
     return results
 
 def apply(game,move):
@@ -101,7 +119,7 @@ def main():
         browser=server_gate("B01-browser",["node","browser-tests/benchmark.cjs"],out)
     after=git("rev-parse","HEAD")
     dirty_after=bool(git("status","--porcelain"))
-    result=dict(schema=1,protocol="semantic-chess-benchmark-v1",commit=commit,commit_after=after,
+    result=dict(schema=1,protocol="semantic-chess-benchmark-v2",commit=commit,commit_after=after,
                 dirty=dirty,dirty_after=dirty_after,record_sha256=sha256(canonical(record)).hexdigest(),
                 environment=dict(python=sys.version,platform=platform.platform(),machine=platform.machine(),
                     processor=platform.processor(),logical_cpus=os.cpu_count(),chess=version("chess")),

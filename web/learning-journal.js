@@ -5,9 +5,14 @@ const PREFIX='semantic-chess.learning-journal.v1.event.',PREF='semantic-chess.le
 const modes=['recall','application','transfer','mixed-transfer'];
 const outcomes={open:['ready'],cue:['cued'],attempt:['illegal','different','recorded','related','transferred'],reveal:['revealed']};
 const positive=new Set(['recorded','related','transferred']);
+const judgmentPriorities={resolution:['mate','capture'],assignment:['center','flank'],preservation:['mobility','guarded']};
+const judgmentOutcomes={declare:['declared'],attempt:['illegal','met','not-met'],compare:['viewed']};
 function valid(e){
- return e&&typeof e.id==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(e.id)&&typeof e.run==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(e.run)&&Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=8640000000000000&&Number.isSafeInteger(e.seq)&&e.seq>=0&&
- /^[a-f0-9]{64}$/.test(e.position_id)&&/^[a-f0-9]{64}$/.test(e.record_id)&&Number.isSafeInteger(e.ply)&&e.ply>=1&&e.ply<=400&&Number.isSafeInteger(e.pattern_index)&&e.pattern_index>=0&&Number.isSafeInteger(e.variant)&&e.variant>=0&&modes.includes(e.mode)&&Object.hasOwn(outcomes,e.action)&&outcomes[e.action].includes(e.outcome);
+ const common=e&&typeof e.id==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(e.id)&&typeof e.run==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(e.run)&&Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=8640000000000000&&Number.isSafeInteger(e.seq)&&e.seq>=0&&
+ typeof e.position_id==="string"&&/^[a-f0-9]{64}$/.test(e.position_id);
+ if(!common)return false;
+ if(e.mode==="judgment")return Object.hasOwn(judgmentPriorities,e.case_id)&&judgmentPriorities[e.case_id].includes(e.priority)&&Object.hasOwn(judgmentOutcomes,e.action)&&judgmentOutcomes[e.action].includes(e.outcome);
+ return /^[a-f0-9]{64}$/.test(e.record_id)&&Number.isSafeInteger(e.ply)&&e.ply>=1&&e.ply<=400&&Number.isSafeInteger(e.pattern_index)&&e.pattern_index>=0&&Number.isSafeInteger(e.variant)&&e.variant>=0&&modes.includes(e.mode)&&Object.hasOwn(outcomes,e.action)&&outcomes[e.action].includes(e.outcome);
 }
 function create(storage,{now=()=>Date.now(),id=()=>root.crypto.randomUUID()}={}){
  function keys(){const result=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k?.startsWith(PREFIX))result.push(k)}return result}
@@ -32,7 +37,16 @@ function create(storage,{now=()=>Date.now(),id=()=>root.crypto.randomUUID()}={})
 }
 function summarize(events,now=Date.now()){
  const positions=new Map(),runs=new Map(),byMode=Object.fromEntries(modes.map(m=>[m,{opens:0,attempts:0,positive:0,reveals:0,cues:0}]));
+ const judgment={declarations:0,illegal:0,decisions:0,met:0,notMet:0,comparisons:0,repeatedAfterComparison:0,byCase:{}};
+ const exposed=new Set();
  for(const e of events){
+  if(e.mode==='judgment'){
+   const c=judgment.byCase[e.case_id]||(judgment.byCase[e.case_id]={declarations:0,decisions:0,met:0,notMet:0,comparisons:0});
+   if(e.action==='declare'){judgment.declarations++;c.declarations++}
+   if(e.action==='attempt'){if(e.outcome==='illegal')judgment.illegal++;else{judgment.decisions++;c.decisions++;if(exposed.has(e.position_id))judgment.repeatedAfterComparison++;if(e.outcome==='met'){judgment.met++;c.met++}else{judgment.notMet++;c.notMet++}}}
+   if(e.action==='compare'){judgment.comparisons++;c.comparisons++;exposed.add(e.position_id)}
+   continue;
+  }
   const stats=byMode[e.mode],p=positions.get(e.position_id)||{opens:0,last:null,reviews:new Map()};
   positions.set(e.position_id,p);
   const run=runs.get(e.run)||{prior:p.opens,attempts:0,cued:false,revealed:false};
@@ -49,7 +63,7 @@ function summarize(events,now=Date.now()){
   p.last=e;
  }
  const reviews=[...positions.values()].flatMap(p=>[...p.reviews.values()]).sort((a,b)=>a.due-b.due||a.position_id.localeCompare(b.position_id));
- return {positions:positions.size,byMode,reviews,due:reviews.filter(e=>e.due<=now)};
+ return {positions:positions.size,byMode,judgment,reviews,due:reviews.filter(e=>e.due<=now)};
 }
 const api={create,summarize,valid,LIMIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticLearningJournal=Object.freeze(api);

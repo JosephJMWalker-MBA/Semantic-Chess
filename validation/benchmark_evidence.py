@@ -10,6 +10,7 @@ from benchmark import fixture
 
 BACKEND={str(p):{k:20 for k in ("state_projection","record_replay","report","transaction_with_fsync")} for p in (0,40,80)}
 BACKEND["archive_10"]={"cold_metadata":10,"warm_metadata":10}
+BACKEND["learning_completed_10"]={k:10 for k in ("finished_report","pattern_memory_atlas","personal_open","transfer_open","judgment_comparison")}
 BROWSER={str(p):{"selection_dispatch":30,"move_to_visible_commit":10} for p in (0,40,80)}
 BROWSER["webgl"]={"camera_dispatch":20}
 FILES={"fixture.json","backend.json","browser.json","B01-browser.log","B01-browser-server.log"}
@@ -42,7 +43,7 @@ def verify_metrics(actual,expected):
 def verify(directory,expected_commit):
     root=Path(directory).resolve()
     summary=json.loads((root/"benchmark-summary.json").read_text())
-    require(summary["schema"]==1 and summary["protocol"]=="semantic-chess-benchmark-v1","Benchmark protocol mismatch")
+    require(summary["schema"]==1 and summary["protocol"]=="semantic-chess-benchmark-v2","Benchmark protocol mismatch")
     require(isinstance(expected_commit,str) and re.fullmatch(r"[0-9a-f]{40}",expected_commit) and summary["commit"]==summary["commit_after"]==expected_commit,"Benchmark revision mismatch")
     require(summary["dirty"] is False and summary["dirty_after"] is False,"Dirty benchmark tree")
     require(summary["backend"]=="backend.json","Backend reference mismatch")
