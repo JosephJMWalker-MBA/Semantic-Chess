@@ -241,6 +241,9 @@ def stockfish():
     assert post('/api/intelligence')==scan
     call('/api/decision-audit',dict(revision=s['revision']),400)
     dream=post('/api/dream',line=[]);assert dream['scan']==scan['scan'] and dream['remaining']==2
+    priority=post('/api/discernment',line=[],priority='preservation');assert priority['priority']['priority']=='preservation'
+    assert post('/api/dream',line=[])['priority']==priority['priority']
+    call('/api/discernment/reflect',dict(revision=s['revision'],declaration_id=1,reflection='served'),400)
     council=post('/api/council',line=[],perspective='wisdom',level='guided');assert council['remaining']==2 and council['prompt']['steps'] and council['prompt']['phase']=='root'
     call('/api/council',dict(revision='stale',line=[],perspective='wisdom',level='question'),409)
     call('/api/council',dict(revision=s['revision'],line=[],perspective='wisdom',level='independent'),400)

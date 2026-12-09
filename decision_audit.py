@@ -11,6 +11,8 @@ class DecisionAudit:
         self.lines={}
         self.scans=[]
         self.council={}
+        self.declarations=[]
+        self.reflections={}
         self.omitted=0
         self.omitted_council=0
     def explore(self,revision,ply,data):
@@ -34,8 +36,45 @@ class DecisionAudit:
         self.council[key]=dict(revision=revision,ply=ply,line=list(data["line"]),san=list(data["san"]),
             prompt_id=prompt["id"],perspective=prompt["perspective"],level=prompt["level"],
             question=prompt["question"],steps=list(prompt["steps"]),superseded=False)
+    def current_priority(self,revision):
+        return next((deepcopy(x) for x in reversed(self.declarations) if x["revision"]==revision and not x["superseded"]),None)
+    def declare(self,revision,ply,data,priority):
+        from discernment import describe,MAX_DECLARATIONS
+        description=describe(priority)
+        previous=self.current_priority(revision)
+        if previous and previous["priority"]==priority:return previous
+        if len(self.declarations)>=MAX_DECLARATIONS:raise ValueError("Priority history is full; continue without changing it.")
+        entry=dict(id=len(self.declarations)+1,revision=revision,ply=ply,line=list(data["line"]),san=list(data["san"]),
+                   **description,superseded=False)
+        self.declarations.append(entry)
+        return deepcopy(entry)
+    def reflect(self,game,declaration_id,reflection):
+        from discernment import REFLECTIONS
+        if not game.result_info()[0]:raise ValueError("Reflection is available after the game ends.")
+        if type(declaration_id) is not int or not 1<=declaration_id<=len(self.declarations):raise ValueError("Unknown declaration.")
+        row=self.declarations[declaration_id-1]
+        if row["superseded"] or self.current_priority(row["revision"])["id"]!=declaration_id or row["ply"]>=len(game.history):
+            raise ValueError("Reflect on the final applicable priority for a committed decision.")
+        if reflection is None:self.reflections.pop(declaration_id,None)
+        elif isinstance(reflection,str) and reflection in REFLECTIONS:self.reflections[declaration_id]=reflection
+        else:raise ValueError("Unknown self-assessment.")
+    def priority_report(self,game):
+        from discernment import REFLECTIONS
+        out=[]
+        latest={x["revision"]:x["id"] for x in self.declarations if not x["superseded"]}
+        for entry in self.declarations:
+            row=self.compare(entry,game.history)
+            final=latest.get(entry["revision"])==entry["id"] and not entry["superseded"]
+            row["final_priority"]=final
+            row["decision"]=None if entry["superseded"] or entry["ply"]>=len(game.history) else dict(uci=game.history[entry["ply"]]["uci"],san=game.history[entry["ply"]]["san"])
+            row["reflectable"]=bool(final and row["decision"])
+            reflection=self.reflections.get(entry["id"])
+            row["reflection"]=reflection
+            row["reflection_label"]=REFLECTIONS.get(reflection)
+            out.append(row)
+        return out
     def undo(self,ply):
-        for item in [*self.lines.values(),*self.scans,*self.council.values()]:
+        for item in [*self.lines.values(),*self.scans,*self.council.values(),*self.declarations]:
             if item["ply"]>=ply:item["superseded"]=True
     @staticmethod
     def compare(item,history):
@@ -64,4 +103,5 @@ class DecisionAudit:
             lines=[self.compare(x,game.history) for x in self.lines.values()],
             scans=[self.compare(x,game.history) for x in self.scans],omitted_line_visits=self.omitted,
             council=[self.compare(x,game.history) for x in self.council.values()],omitted_council_visits=self.omitted_council,
-            scope="Recorded hypothetical positions, successful intelligence requests and Council prompt deliveries only. Not proof of attention, intent, causation, or move quality. Superseded decisions are not compared with the final record. Session-local, not archived.")
+            priorities=self.priority_report(game),
+            scope="Recorded hypothetical positions, successful intelligence requests, Council prompt deliveries and explicit player declarations/self-assessments only. Not proof of attention, unexpressed intent, causation, or move quality. Superseded decisions are not compared with the final record. Session-local, not archived.")

@@ -109,6 +109,19 @@ class Session:
         return bool(self.intelligence is not None and self.game.mode=="standard" and self.game.opponent=="stockfish"
                     and not self.game.result_info()[0] and self.game.turn_side()==self.game.human_side)
 
+    def declare_priority(self,revision,line,priority):
+        from dream import project
+        self.require_revision(revision)
+        if not self.dream_available():raise ValueError("Discernment requires an assisted standard Stockfish game on your turn.")
+        _,data=project(self.game.board,line)
+        declared=self.decision_audit.declare(revision,len(self.game.history),data,priority)
+        return dict(revision=revision,priority=declared)
+    def reflect_priority(self,revision,declaration_id,reflection):
+        self.require_revision(revision)
+        if self.decision_audit is None:raise ValueError("No session-local decision audit for this game.")
+        self.decision_audit.reflect(self.game,declaration_id,reflection)
+        return self.private_decision_report(revision)
+
     def consult_council(self,revision,line,perspective,level):
         from dream import project
         from council import prompt
@@ -146,7 +159,7 @@ class Session:
                 self.intelligence["remaining"]-=1
                 self.decision_audit.scanned(revision,len(self.game.history),line,data["san"],data["side"],result,"dream")
         return dict(revision=revision,**data,scan=result,remaining=self.intelligence["remaining"],
-                    intelligence=self.intelligence_status(),hypothetical=True)
+                    intelligence=self.intelligence_status(),priority=self.decision_audit.current_priority(revision),hypothetical=True)
 
     def intelligence_scan(self,revision,source='live'):
         from intelligence import analyze
