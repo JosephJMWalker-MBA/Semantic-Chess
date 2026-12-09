@@ -744,6 +744,20 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.match(await page.locator('#personalLabJournalBody').textContent(),/1 decisions after a recorded comparison/);
   await page.locator('#personalLabClose').click();
   await page.locator('#learningClose').click();
+  // Narrow viewport learning acceptance; simulated viewport, not physical touch.
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#openLearning').click();
+  async function fits(id){const box=page.locator(id);await box.waitFor({state:'visible'});const dimensions=await box.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,rect:el.getBoundingClientRect().width,viewport:innerWidth}));assert(dimensions.rect<=dimensions.viewport,id);assert(dimensions.scroll<=dimensions.width+2,JSON.stringify({id,...dimensions}));}
+  await fits('#learningDialog');
+  const countBeforeJournal=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('semantic-chess.learning-journal.v1.event.')).length);
+  await page.locator('#learningJournal').click();await fits('#personalLabDialog');
+  assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('semantic-chess.learning-journal.v1.event.')).length),countBeforeJournal);
+  await page.locator('#personalLabClose').click();await page.locator('#learningPractice').click();
+  await page.locator('#personalLabBoard button').first().waitFor();await fits('#personalLabDialog');
+  await page.locator('#personalLabClose').click();await page.locator('#learningJudgment').click();
+  await page.locator('#judgmentBoard button').first().waitFor();await fits('#judgmentDialog');
+  await page.locator('#judgmentPriority').focus();assert.equal(await page.locator('#judgmentPriority').evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('Escape');await page.locator('#judgmentDialog').waitFor({state:'hidden'});
   assert.deepEqual(await get(),patternsBefore);
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');

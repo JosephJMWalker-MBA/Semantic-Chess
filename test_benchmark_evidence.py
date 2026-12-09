@@ -30,7 +30,17 @@ class BenchmarkEvidenceTests(unittest.TestCase):
         self.put("benchmark-summary.json",self.summary)
     def test_full_observation(self):
         result=verify(self.root,self.commit)
-        self.assertEqual(result["samples"],400);self.assertEqual(result["distributions"],21)
+        self.assertEqual(result["samples"],450);self.assertEqual(result["distributions"],26)
+    def test_missing_learning_workload_rehashed(self):
+        data=json.loads((self.root/"backend.json").read_text())
+        del data["learning_completed_10"]
+        self.put("backend.json",data);self.rehash()
+        with self.assertRaisesRegex(ValueError,"workload inventory"):verify(self.root,self.commit)
+    def test_wrong_learning_sample_count_rehashed(self):
+        data=json.loads((self.root/"backend.json").read_text())
+        data["learning_completed_10"]["transfer_open"]=summarize([0.0]*9)
+        self.put("backend.json",data);self.rehash()
+        with self.assertRaisesRegex(ValueError,"sample count"):verify(self.root,self.commit)
     def test_rehashed_wrong_summary(self):
         data=json.loads((self.root/"backend.json").read_text())
         data["0"]["record_replay"]["median_ms"]=999
