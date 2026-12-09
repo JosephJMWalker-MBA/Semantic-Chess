@@ -100,6 +100,11 @@ class Session:
         cached=bool(available and self.intelligence.get("revision")==self.revision)
         return dict(enabled=self.intelligence is not None,remaining=remaining,available=bool(available and (remaining or cached)),cached=cached)
 
+    def rehearse_decision(self,revision,action,**fields):
+        from rehearsal import run
+        self.require_revision(revision)
+        return run(self.game,self.decision_audit,action,**fields)
+
     def private_decision_report(self,revision):
         self.require_revision(revision)
         if self.decision_audit is None:raise ValueError('No session-local decision audit for this game.')

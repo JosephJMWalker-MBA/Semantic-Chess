@@ -26,6 +26,8 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    call('/api/rehearsal',dict(revision=start['revision'],action='list'),400)
+    call('/api/rehearsal',dict(revision='stale',action='list'),409)
     call('/api/council',dict(revision=start['revision'],line=[],perspective='wisdom',level='question'),400)
     call('/api/intelligence',dict(revision=start['revision']),400)
     call('/api/intelligence',dict(revision='stale'),409)
@@ -240,6 +242,7 @@ def stockfish():
     assert len(scan['scan']['moves'])==len(s['legal'])
     assert post('/api/intelligence')==scan
     call('/api/decision-audit',dict(revision=s['revision']),400)
+    call('/api/rehearsal',dict(revision=s['revision'],action='list'),400)
     dream=post('/api/dream',line=[]);assert dream['scan']==scan['scan'] and dream['remaining']==2
     priority=post('/api/discernment',line=[],priority='preservation');assert priority['priority']['priority']=='preservation'
     assert post('/api/dream',line=[])['priority']==priority['priority']
