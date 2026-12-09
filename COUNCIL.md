@@ -1,0 +1,7 @@
+# RC39 — The Council
+
+Four MASI-inspired perspectives: empathy, wisdom, precision, foresight. Authored, versioned reflective questions, not agents or engine recommendations. Root / branch / hypothetical terminal phase only; no piece-specific assessment or inference of motives. Free and optional, separate from the three-request intelligence budget. Default question-only, optional guided reflection steps, or independent (no Council). User chooses the level; no adaptive promotion, automatic withholding, mastery or psychological inference. Tab-session preference only. The Council is inside Dream and therefore restricted to the explicitly assisted standard Stockfish training mode.
+
+Revision-bound endpoint validates hypothetical line and known perspective/level; no FEN supplied, no live move, no engine calls, no canonical writes. Prompt delivery evidence (not evidence of reading or reflection) is separately recorded in existing private audit, deduplicated by revision/line/prompt ID/level; maximum 256 entries, omitted visits counted. Undo supersedes at restored ply, restart/replacement clears. No answers or personal notes collected, no ordinary report/PGN/archive changes. Completed-game audit only. Local workspace, not network privacy.
+
+RC38 full validation run 48418081536 succeeded, including corrected Dream/browser checks. RC39 cumulative validation and physical acceptance pending; no merge authorized.

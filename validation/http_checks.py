@@ -26,6 +26,7 @@ def post(path,**body):return call(path,dict(revision=state()["revision"],**body)
 
 def protocol():
     start=state()
+    call('/api/council',dict(revision=start['revision'],line=[],perspective='wisdom',level='question'),400)
     call('/api/intelligence',dict(revision=start['revision']),400)
     call('/api/intelligence',dict(revision='stale'),409)
     assert state()==start
@@ -240,6 +241,9 @@ def stockfish():
     assert post('/api/intelligence')==scan
     call('/api/decision-audit',dict(revision=s['revision']),400)
     dream=post('/api/dream',line=[]);assert dream['scan']==scan['scan'] and dream['remaining']==2
+    council=post('/api/council',line=[],perspective='wisdom',level='guided');assert council['remaining']==2 and council['prompt']['steps'] and council['prompt']['phase']=='root'
+    call('/api/council',dict(revision='stale',line=[],perspective='wisdom',level='question'),409)
+    call('/api/council',dict(revision=s['revision'],line=[],perspective='wisdom',level='independent'),400)
     branch=post('/api/dream',line=['e2e4']);assert branch['side']=='black' and branch['remaining']==2 and branch['scan'] is None
     call('/api/dream',dict(revision=s['revision'],line=['e2e5']),400)
     assert state()['fen']==s['fen']
