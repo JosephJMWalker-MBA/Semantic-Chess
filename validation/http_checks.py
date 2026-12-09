@@ -238,6 +238,10 @@ def stockfish():
     assert scan['remaining']==2 and scan['scan']['best']['uci'] in s['legal']
     assert len(scan['scan']['moves'])==len(s['legal'])
     assert post('/api/intelligence')==scan
+    dream=post('/api/dream',line=[]);assert dream['scan']==scan['scan'] and dream['remaining']==2
+    branch=post('/api/dream',line=['e2e4']);assert branch['side']=='black' and branch['remaining']==2 and branch['scan'] is None
+    call('/api/dream',dict(revision=s['revision'],line=['e2e5']),400)
+    assert state()['fen']==s['fen']
     assert state()['fen']==s['fen'] and state()['history']==s['history']
     nxt=post('/api/move',uci='e2e4');assert nxt['intelligence']['remaining']==2
     call('/api/intelligence',dict(revision=nxt['revision']),400)

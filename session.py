@@ -99,6 +99,36 @@ class Session:
         cached=bool(available and self.intelligence.get("revision")==self.revision)
         return dict(enabled=self.intelligence is not None,remaining=remaining,available=bool(available and (remaining or cached)),cached=cached)
 
+    def dream_available(self):
+        return bool(self.intelligence is not None and self.game.mode=="standard" and self.game.opponent=="stockfish"
+                    and not self.game.result_info()[0] and self.game.turn_side()==self.game.human_side)
+
+    def dream(self,revision,line,scan=False):
+        from dream import project
+        from intelligence import analyze
+        self.require_revision(revision)
+        if not self.dream_available():raise ValueError("Dream requires an assisted standard Stockfish game on your turn.")
+        if type(scan) is not bool:raise ValueError("Invalid scan flag.")
+        board,data=project(self.game.board,line)
+        cache=self.intelligence.setdefault("dream_scans",{})
+        key=tuple(line)
+        result=None
+        if not line and self.intelligence_status()["cached"]:
+            result=self.intelligence["scan"]
+        elif key in cache:
+            result=cache[key]
+        if scan and result is None:
+            if data["result"]:raise ValueError("Hypothetical game already ended.")
+            if not self.intelligence["remaining"]:raise ValueError("Intelligence exhausted.")
+            if not line:
+                result=self.intelligence_scan(revision)["scan"]
+            else:
+                result=analyze(board)
+                cache[key]=result
+                self.intelligence["remaining"]-=1
+        return dict(revision=revision,**data,scan=result,remaining=self.intelligence["remaining"],
+                    intelligence=self.intelligence_status(),hypothetical=True)
+
     def intelligence_scan(self,revision):
         from intelligence import analyze
         self.require_revision(revision)
@@ -162,6 +192,6 @@ class Session:
         if len(candidate.history)<len(self.game.history) or any(a['uci']!=b['uci'] for a,b in zip(candidate.history,self.game.history)):
             self.challenge=None
         self.game = candidate
-        if self.intelligence is not None:self.intelligence.update(revision=None,scan=None)
+        if self.intelligence is not None:self.intelligence.update(revision=None,scan=None,dream_scans={})
         self.revision = uuid4().hex
         return self.state(now)
