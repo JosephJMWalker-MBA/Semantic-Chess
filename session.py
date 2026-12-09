@@ -117,6 +117,12 @@ class Session:
         if action=="delete":return self.vault.delete(uid)
         raise ValueError("Unknown vault action.")
 
+    def vault_patterns(self,revision,ids):
+        from private_pattern_memory import build
+        self.require_revision(revision)
+        if not self.vault_idle():raise ValueError('Finish the current game before studying private patterns.')
+        return build(self.vault,ids)
+
     def vault_rehearsal(self,revision,uid,action,**fields):
         self.require_revision(revision)
         if not self.vault_idle():raise ValueError("Finish the current game before rehearsing private memory.")

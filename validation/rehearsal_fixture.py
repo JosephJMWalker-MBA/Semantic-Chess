@@ -17,6 +17,7 @@ def main():
         s.replace_game(s.revision,lambda _:Game(seed=42,opponent="stockfish"),intelligence=True)
         s.declare_priority(s.revision,[],"preservation")
         s.dream(s.revision,["d2d4"])
+        s.dream(s.revision,["g1f3"])
         with patch("intelligence.analyze",return_value={"best":{"uci":"g1f3","san":"Nf3"},"depth":6}):
             s.intelligence_scan(s.revision)
         for uci in "e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7".split():

@@ -5,7 +5,7 @@ const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'
 const names={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
 function attach({dialog,getRevision,send,onClose}){
  const q=id=>dialog.querySelector('#rehearsal'+id),doc=dialog.ownerDocument;
- let revision=null,vaultId=null,serial=0,pending=false,current=null,selected=null,revealed=false,attempted=false;
+ let revision=null,vaultId=null,focusPly=null,serial=0,pending=false,current=null,selected=null,revealed=false,attempted=false;
  function add(host,tag,value){const el=doc.createElement(tag);el.textContent=value;host.append(el);return el}
  function lock(value){pending=value;
   for(const id of ['Moment','Level','Reset'])q(id).disabled=value||!q('Moment').options.length;
@@ -41,7 +41,7 @@ function attach({dialog,getRevision,send,onClose}){
    if(getRevision()!==revision)throw Error('Game changed; close and reopen rehearsal.');
    if(action==='list'){
     q('Moment').replaceChildren();for(const item of data.items){const o=add(q('Moment'),'option','Before ply '+(item.ply+1)+' · '+item.side);o.value=String(item.ply)}
-    lock(false);if(data.items.length){await act('open');return}q('Status').textContent='No eligible recorded decisions in this completed game.';return;
+    lock(false);if(data.items.length){if(focusPly!==null){if(!data.items.some(x=>x.ply===focusPly)){q('Status').textContent='Requested decision no longer available.';return}q('Moment').value=String(focusPly);focusPly=null}await act('open');return}q('Status').textContent='No eligible recorded decisions in this completed game.';return;
    }
    if(action==='open'){
     current=data;q('Context').textContent=data.side+' to move'+(data.check?' · Check':'')+' · '+data.scope;
@@ -56,11 +56,13 @@ function attach({dialog,getRevision,send,onClose}){
     attempted=true;host.replaceChildren();const a=data.attempt;
     add(host,'h3','Your examined move · '+a.san);outcomeBoard(host,a.pieces,data.side);
     add(host,'p',(a.capture?'Capture · ':'')+(a.checkmate?'Checkmate':a.stalemate?'Stalemate':(a.check?'Check · ':'')+a.legal_replies+' legal replies')+'. These are observed consequences, not a move grade.');
+    for(const p of a.patterns||[])add(host,'p','Observed in your attempt: '+p.title+' · '+p.edges.map(e=>e.join(' → ')).join(', '));
     q('Status').textContent='Try another legal move, or explicitly reveal history.';return;
    }
    revealed=true;
    if(!attempted)host.replaceChildren();
    add(host,'h3','Historical decision · '+data.reference.san);outcomeBoard(host,data.reference.pieces,data.side);
+   for(const p of data.reference.patterns||[])add(host,'p','Observed in recorded move: '+p.title+' · '+p.edges.map(e=>e.join(' → ')).join(', '));
    if(data.historical.priority)add(host,'p','Final declared priority: '+data.historical.priority.title+(data.historical.priority.reflection?' · prior self-assessment: '+data.historical.priority.reflection:''));
    add(host,'p','Previously explored positions: '+data.historical.explored_count+'. Showing up to 12.');
    for(const l of data.historical.lines)add(host,'p','Imagined: '+(l.san.join(' · ')||'Root'));
@@ -73,7 +75,7 @@ function attach({dialog,getRevision,send,onClose}){
  q('Form').onsubmit=e=>{e.preventDefault();if(current&&!revealed)void act('attempt',q('Move').value.trim().toLowerCase())};
  q('Reveal').onclick=()=>{if(current&&!revealed)void act('reveal')};
  q('Close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{serial++;pending=false;clear();onClose()});
- return {open(rev,id=null){if(dialog.open)return;revision=rev;vaultId=id;clear();q('Moment').replaceChildren();q('Level').value='independent';dialog.showModal();void act('list')}};
+ return {open(rev,id=null,ply=null){if(dialog.open)return;revision=rev;vaultId=id;focusPly=ply;clear();q('Moment').replaceChildren();q('Level').value='independent';dialog.showModal();void act('list')}};
 }
 root.SemanticRehearsal=Object.freeze({attach});
 })(window);
