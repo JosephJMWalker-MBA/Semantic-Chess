@@ -19,6 +19,7 @@ class Session:
         self.archive = Archive(self.path.with_name(self.path.name+'.archive'))
         self.revision = uuid4().hex
         self.challenge = None
+        self.intelligence = None  # explicit new training game only; no restart refill
         if self.path.exists():
             try:
                 self.game = Game.from_record(json.loads(self.path.read_text(encoding="utf-8")))
@@ -62,6 +63,7 @@ class Session:
         roster=self.game.roster()
         result=dict(self.game.state(), revision=self.revision, roster=roster, investment_ledger=build_ledger(self.game,roster))
         if self.game.decision is not None:result["decision_clock"]["server_now_ms"]=now
+        if self.intelligence is not None:result["intelligence"]=self.intelligence_status()
         return result
 
     def review(self, revision, ply):
@@ -89,6 +91,23 @@ class Session:
         from personal_lab import run
         self.require_revision(revision)
         return run(self.archive,uid,action,**fields)
+
+    def intelligence_status(self):
+        remaining=self.intelligence["remaining"] if self.intelligence is not None else 0
+        available=(self.intelligence is not None and self.game.mode=="standard" and self.game.opponent=="stockfish"
+                   and not self.game.result_info()[0] and self.game.turn_side()==self.game.human_side)
+        cached=bool(available and self.intelligence.get("revision")==self.revision)
+        return dict(enabled=self.intelligence is not None,remaining=remaining,available=bool(available and (remaining or cached)),cached=cached)
+
+    def intelligence_scan(self,revision):
+        from intelligence import analyze
+        self.require_revision(revision)
+        info=self.intelligence_status()
+        if not info["available"]:raise ValueError("Intelligence unavailable. Start an assisted standard game against Stockfish.")
+        if info["cached"]:return dict(revision=self.revision,**info,scan=self.intelligence["scan"])
+        scan=analyze(self.game.board.copy(stack=True))
+        self.intelligence.update(remaining=self.intelligence["remaining"]-1,revision=self.revision,scan=scan)
+        return dict(revision=self.revision,**self.intelligence_status(),scan=scan)
 
     def challenge_status(self):
         from challenges import catalog,eligible,evaluate
@@ -120,15 +139,18 @@ class Session:
         uid=self.archive.save(self.game)
         return dict(id=uid, **self.archive.listing())
 
-    def replace_game(self,revision,operation,now=None):
+    def replace_game(self,revision,operation,now=None,*,intelligence=False):
         self.require_revision(revision)
         # Validate candidate first. Preserve outgoing history before replacing live state.
         candidate=operation(deepcopy(self.game))
+        if type(intelligence) is not bool or intelligence and (candidate.mode!='standard' or candidate.opponent!='stockfish' or candidate.history):
+            raise ValueError('Intelligence requires a new standard training game against Stockfish.')
         if self.game.history or self.game.decision is not None and (self.game.running_since_ms is not None or self.game.clock_timeout):
             self.archive.save(self.game)
         self._save(candidate)
         self.game=candidate
         self.challenge=None
+        self.intelligence=dict(remaining=3,revision=None,scan=None) if intelligence else None
         self.revision=uuid4().hex
         return self.state(now)
 
@@ -140,5 +162,6 @@ class Session:
         if len(candidate.history)<len(self.game.history) or any(a['uci']!=b['uci'] for a,b in zip(candidate.history,self.game.history)):
             self.challenge=None
         self.game = candidate
+        if self.intelligence is not None:self.intelligence.update(revision=None,scan=None)
         self.revision = uuid4().hex
         return self.state(now)

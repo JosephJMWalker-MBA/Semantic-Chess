@@ -99,6 +99,11 @@ class Handler(BaseHTTPRequestHandler):
                 from judgment_lab import attempt
                 self.reply(200,attempt(data.get("case_id"),data.get("priority"),data.get("move"),data.get("compare",False)))
                 return
+            if self.path=="/api/intelligence":
+                if set(data)!={"revision"}:raise ValueError("Unexpected intelligence fields")
+                try:self.reply(200,session.intelligence_scan(data["revision"]))
+                except StaleState as e:self.reply(409,{"error":str(e)})
+                return
             if self.path=="/api/challenges":
                 if set(data)-{"revision","action","offer","side"}:raise ValueError("Unexpected challenge fields")
                 try:self.reply(200,session.challenge_action(data.get("revision"),data.get("action"),data.get("offer"),data.get("side")))
@@ -163,8 +168,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path not in ("/api/reset","/api/undo","/api/move","/api/computer","/api/clock/start"):
                 self.reply(404,{"error":"Not found"})
                 return
-            mutate=session.replace_game if self.path=="/api/reset" else session.transact
-            self.reply(200,mutate(data.get("revision"),operation,now=now))
+            if self.path=="/api/reset":
+                self.reply(200,session.replace_game(data.get("revision"),operation,now=now,intelligence=data.get("intelligence",False)))
+            else:self.reply(200,session.transact(data.get("revision"),operation,now=now))
         except StaleState as e:
             self.reply(409,{"error":str(e),"state":session.state()})
         except (ValueError,KeyError,TypeError) as e:

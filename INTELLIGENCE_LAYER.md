@@ -1,0 +1,11 @@
+# RC36 — limited training intelligence
+
+RC35 passed full automated validation. RC36 prioritizes the requested intelligence layer rather than achievement collection. Separate draft candidate, no merge or owner physical acceptance.
+
+Explicit opt-in when starting a new standard game against local Stockfish. Three successful reconnaissance requests for the human side per running server session/game. No charge for unavailable engine, incomplete analysis, mixed-depth or insufficient-depth results. One scan per revision; reopening cached result is free, moves invalidate it, undo never refills. Reset creates a new game; import/restore and server restart disable intelligence until another explicit new training game. No save format changes. This is a local training budget, not competitive anti-cheat or transferable credentials. Existing engine-assisted soundtrack is a separate optional mode, not subject to this budget.
+
+Bounded scan: up to 64 legal root moves; Stockfish MultiPV time 1.5 seconds; require exact scores for all root moves at one common depth >=5. May reject challenging positions rather than invent confidence. No automatic analysis. Best = highest evaluated move, near = within 50cp (or similar mate distance), critical = at most two near/best choices with more than two legal moves. Blunder = estimated loss >=200cp or evaluated forced mate against the mover where best avoids it; missed evaluated mate separate. These are finite-depth move labels, not intrinsic square properties. Promotion variants are grouped conservatively; red only if every variant is a blunder, best/near or mixed labels take precedence.
+
+2D marker overlay (toggle) and text results also available when using 3D; no 3D board overlay yet. Select origin to inspect destinations, default best origin. Review hides results; new revision invalidates. Standard non-assisted and local two-human games cannot request scans. No live network games or external platform integration. Scan synchronous in serial local server; no claim of instant response. Full CI and physical evaluation pending.
+
+The analyzer retains the deepest fully completed MultiPV iteration rather than using a partially interrupted final depth. Integration tests require a real opening-position scan in the Stockfish and browser gates. This does not establish availability in every position or physical latency.
