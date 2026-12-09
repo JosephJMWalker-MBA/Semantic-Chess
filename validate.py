@@ -42,7 +42,7 @@ def server_gate(name,cmd,out):
     # Each gate gets a clean save and archive, on an OS-assigned loopback port.
     with tempfile.TemporaryDirectory(prefix="semantic-validation-") as tmp:
         env=dict(os.environ,SEMANTIC_SAVE_PATH=str(Path(tmp)/"session.json"),SEMANTIC_PORT="0",
-                 SEMANTIC_EVIDENCE_DIR=str(out))
+                 SEMANTIC_EVIDENCE_DIR=str(out),SEMANTIC_TEST_PYTHON=PY)
         logfile=out/(name+"-server.log")
         with logfile.open("wb") as f:
             proc=subprocess.Popen([PY,"serve.py"],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT)

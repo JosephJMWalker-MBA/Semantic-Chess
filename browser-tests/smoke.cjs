@@ -852,6 +852,40 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   const earlyAudit=await page.request.post(base+'/api/decision-audit',{data:{revision:liveDream.revision}});assert.equal(earlyAudit.status(),400);
   await page.locator('#openLearning').click();assert.equal(await page.locator('#learningRehearsal').isDisabled(),true);await page.locator('#learningClose').click();
   const denied=await page.request.post(base+'/api/rehearsal',{data:{revision:liveDream.revision,action:'list'}});assert.equal(denied.status(),400);
+  // A separate disposable server provides a finished audited game, not a production test endpoint.
+  const {spawn}=require('node:child_process');
+  const fixture=spawn(process.env.SEMANTIC_TEST_PYTHON||'python3',['-m','validation.rehearsal_fixture'],{stdio:['ignore','pipe','pipe']});
+  let fixtureLog='';
+  fixture.stderr.on('data',data=>{fixtureLog+=data.toString()});
+  try{
+   const url=await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('Rehearsal fixture startup timed out: '+fixtureLog)),15000);let output='';
+    fixture.once('error',e=>{clearTimeout(timer);reject(e)});
+    fixture.once('exit',code=>{clearTimeout(timer);reject(Error('Rehearsal fixture exited '+code+': '+fixtureLog))});
+    fixture.stdout.on('data',data=>{output+=data.toString();const m=output.match(/http:\/\/127\.0\.0\.1:\d+/);if(m){clearTimeout(timer);resolve(m[0])}});
+   });
+   await page.goto(url);await page.locator('#board .tile').first().waitFor();
+   const before=await (await page.request.get(url+'/api/state')).json();
+   await page.locator('#openLearning').click();await page.locator('#learningRehearsal').click();await page.locator('#rehearsalBoard button').first().waitFor();await fits('#rehearsalDialog');
+   assert.equal(await page.locator('#rehearsalCue').textContent(),'');
+   assert.equal(await page.locator('#rehearsalResult').textContent(),'');
+   await page.locator('#rehearsalLevel').selectOption('guided');await page.waitForFunction(()=>document.querySelector('#rehearsalCue').textContent.includes('Preservation'));
+   await page.locator('#rehearsalLevel').selectOption('independent');await page.waitForFunction(()=>document.querySelector('#rehearsalBoard button')&&!document.querySelector('#rehearsalTry').disabled);
+   await page.locator('#rehearsalBoard [data-square="d2"]').click();await page.locator('#rehearsalBoard [data-square="d4"]').click();
+   assert.equal(await page.locator('#rehearsalMove').inputValue(),'d2d4');await page.locator('#rehearsalTry').click();
+   await page.waitForFunction(()=>document.querySelector('#rehearsalResult').textContent.includes('Your examined move · d4'));
+   assert.doesNotMatch(await page.locator('#rehearsalResult').textContent(),/Historical decision|Past intelligence/);
+   await page.locator('#rehearsalReveal').click();await page.waitForFunction(()=>document.querySelector('#rehearsalResult').textContent.includes('Historical decision · e4'));
+   assert.match(await page.locator('#rehearsalResult').textContent(),/Past intelligence.*Nf3/);
+   assert.equal(await page.locator('#rehearsalTry').isDisabled(),true);
+   await page.locator('#rehearsalReset').click();await page.waitForFunction(()=>document.querySelector('#rehearsalBoard button')&&!document.querySelector('#rehearsalTry').disabled);
+   assert.equal(await page.locator('#rehearsalResult').textContent(),'');
+   await page.locator('#rehearsalClose').click();await page.locator('#learningClose').click();
+   assert.deepEqual(await (await page.request.get(url+'/api/state')).json(),before);
+   await page.locator('#openReport').click();await page.locator('#reportRehearsal').click();await page.locator('#rehearsalBoard button').first().waitFor();
+   await page.locator('#rehearsalClose').click();await page.locator('#reportBody').waitFor({state:'visible'});await page.locator('#reportClose').click();
+   assert.deepEqual(await (await page.request.get(url+'/api/state')).json(),before);
+  }finally{fixture.kill();await new Promise(resolve=>{if(fixture.exitCode!==null||fixture.signalCode!==null)resolve();else fixture.once('exit',resolve)})}
   assert.deepEqual(errors,[]);
   console.log('2D browser smoke passed: selection, move, review, flip, reload, undo.');
  }finally{await browser.close()}
