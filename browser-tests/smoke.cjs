@@ -779,7 +779,7 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   // Complete an explicitly accepted challenge in the isolated server, not via imported result.
   const resetChallenge=await page.request.post(base+'/api/reset',{data:{revision:(await get()).revision,opponent:'human',mode:'standard'}});
   assert.equal(resetChallenge.status(),200,await resetChallenge.text());await page.reload();await page.locator('#board .tile').first().waitFor();
-  await page.locator('#openChallenges').click();await fits('#challengeDialog');
+  await page.locator('#boardTool').selectOption('settings');await page.locator('#openChallenges').click();await fits('#challengeDialog');
   await page.locator('[data-challenge-id="peacemaker"]').click();
   await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('accepted for white'));
   assert.equal(await page.locator('#challengeSide').isDisabled(),true);
@@ -790,7 +790,7 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
    if(uci!=='h5f7')assert.equal((await (await page.request.get(base+'/api/challenges')).json()).active.outcome,null);
   }
   await page.reload();await page.locator('#board .tile').first().waitFor();const challengeFinished=await get();
-  await page.locator('#openChallenges').click();await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('Challenge achieved'));
+  await page.locator('#boardTool').selectOption('settings');await page.locator('#openChallenges').click();await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('Challenge achieved'));
   assert.match(await page.locator('#challengeStatus').textContent(),/31 \/ 24/);
   await page.locator('#challengeClose').click();assert.deepEqual(await get(),challengeFinished);
   // Real Stockfish scan and revision-bound overlay in disposable standard training.
