@@ -59,6 +59,31 @@ class AcademyTests(unittest.TestCase):
                 else:self.assertTrue(b.is_checkmate())
                 self.assertEqual(attempt(uid,x["solution"])["status"],"solved")
                 self.assertEqual(attempt(uid,reveal=True)["status"],"revealed")
+    def test_relationship_comparison_only_after_accepted_or_revealed_tactical_study(self):
+        from pattern_observatory import observations,piece_map
+        for uid,lesson in CATALOG.items():
+            if lesson["course"]!="tactics":continue
+            with self.subTest(uid=uid):
+                b=chess.Board(lesson["fen"]);m=chess.Move.from_uci(lesson["solution"])
+                after=b.copy();after.push(m)
+                expected=observations(b,after,m)
+                for reveal in (False,True):
+                    result=attempt(uid,None if reveal else m.uci(),reveal=reveal)
+                    study=result.get("relationship_study")
+                    if not expected:
+                        self.assertIsNone(study);continue
+                    self.assertEqual(study["before"],piece_map(b))
+                    self.assertEqual(study["after"],piece_map(after))
+                    self.assertEqual(study["patterns"],expected)
+                    self.assertEqual(study["side"],lesson["side"])
+                    self.assertEqual(study["move"],m.uci())
+        self.assertNotIn("relationship_study",attempt("fork-white","d4f5"))
+        self.assertNotIn("relationship_study",attempt("fork-white","d4d5"))
+        self.assertNotIn("relationship_study",attempt("opening-italian","f1c4"))
+        self.assertTrue(all("relationship_study" not in x for x in catalog()))
+        pin=attempt("pin-white",reveal=True)["relationship_study"]["patterns"]
+        self.assertTrue(any(p["kind"]=="pin" and p["edges"]==[["b5","c6"],["c6","e8"]] for p in pin))
+
     def test_catalog_and_invalid_attempts(self):
         for row in catalog():
             self.assertNotIn("solution",row);self.assertNotIn("arrows",row)

@@ -7,6 +7,7 @@ import investment_lab
 import conversion_lab
 import endgame_lab
 import coordination_lab
+from pattern_observatory import observations
 
 # Sparse constructed positions teach a relationship, not a claim of optimal play.
 # Each has a color-reversed counterpart, independently checked by python-chess.
@@ -308,9 +309,19 @@ def attempt(uid,move=None,reveal=False,step=0,priority=None):
         except ValueError:raise ValueError("Invalid move")
         if m not in board.legal_moves:return {"status":"illegal","message":"That move is not legal in this position."}
         if move!=lesson["solution"]:return {"status":"retry","message":"Legal move, but not the intended "+("opening move" if lesson["course"]=="opening" else "plan" if lesson["course"]=="structure" else "motif")+". Try another or reveal the study."}
-    m=chess.Move.from_uci(lesson["solution"]);san=board.san(m);board.push(m)
-    return dict(status="revealed" if reveal else "solved",move=m.uci(),san=san,
+    m=chess.Move.from_uci(lesson["solution"]);san=board.san(m)
+    before=board.copy(stack=False);board.push(m)
+    result=dict(status="revealed" if reveal else "solved",move=m.uci(),san=san,
         pieces=pieces(board),arrows=lesson["arrows"],title=lesson["title"],explanation=lesson["explanation"],checkmate=board.is_checkmate())
+    # Only after the accepted or explicitly revealed one-move tactical study.
+    # Authored arrows may convey other ideas; the comparison uses verified observations.
+    if lesson["course"]=="tactics":
+        patterns=observations(before,board,m)
+        if patterns:
+            result["relationship_study"]=dict(version=1,before=pieces(before),after=pieces(board),
+                move=m.uci(),side=lesson["side"],patterns=patterns,
+                scope="Observed geometric relationships established by this study move. No engine evaluation, forced gain or guaranteed legal recapture.")
+    return result
 
 def sequence_attempt(lesson,board,move,reveal,step):
     steps=lesson["steps"]
