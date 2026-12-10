@@ -15,6 +15,14 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.equal(await page.locator('#board .piece-shield').count(),32);
   assert.equal(await page.locator('#board .name:visible').count(),0);
   const original=await (await page.request.get(base+'/api/state')).json();
+  // Optional inline first encounter: all routes preserve the current position.
+  assert.equal(await page.locator('#firstEncounter').isVisible(),true);
+  await page.locator('#encounterStudy').click();await page.locator('#academyBoard button').first().waitFor();assert.equal(await page.locator('#academyLesson').inputValue(),'fork-white');assert.match(await page.locator('#academyStudySource').textContent(),/First encounter/);await page.locator('#academyClose').click();assert.deepEqual(await (await page.request.get(base+'/api/state')).json(),original);
+  await page.locator('#encounterDream').click();assert.equal(await page.locator('#boardTool').inputValue(),'settings');assert.equal(await page.locator('#enableIntelligence').isChecked(),true);assert.deepEqual(await (await page.request.get(base+'/api/state')).json(),original);
+  await page.locator('#setupOrdinary').click();await page.locator('#boardTool').selectOption('inspect');await page.locator('#encounterPlay').click();assert.equal(await page.locator('#firstEncounter').isHidden(),true);assert.equal(await page.locator('#board .tile:focus').count(),1);assert.deepEqual(await (await page.request.get(base+'/api/state')).json(),original);
+  await page.reload();await page.locator('#board .tile').first().waitFor();assert.equal(await page.locator('#firstEncounter').isHidden(),true);
+  // Reset only the disposable tab's welcome preference to test automatic exclusion after play.
+  await page.evaluate(()=>sessionStorage.removeItem('semantic-chess.first-encounter.v1.dismissed'));await page.reload();await page.locator('#board .tile').first().waitFor();assert.equal(await page.locator('#firstEncounter').isVisible(),true);
   // RC52 physical feedback: ordinary chess explains Dream and offers an explicit setup path.
   assert.equal(await page.locator('.commandbar button').count(),4);assert.equal(await page.locator('#openDream').isDisabled(),false);
   await page.locator('#openDream').click();assert.match(await page.locator('#dreamEntryReason').textContent(),/requires a new standard game against Stockfish/);
@@ -111,7 +119,7 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   assert.match(await page.locator('#inspectorCard').textContent(),/Eva/);
   assert.match(await page.locator('#inspectorCard').textContent(),/e4/);
   assert.equal(await page.locator('#board [data-square="e4"] .token').getAttribute('data-collection'),'porcelain');
-  assert.match(await page.locator('#journeyCard').textContent(),/Eva/);assert.equal(await page.locator('#journeyMomentTitle').textContent(),'Latest journey');assert.match(await page.locator('#journeyCard').textContent(),/e2 → e4/);assert.equal(await page.locator('#journeyMomentPly').textContent(),'Ply 1');
+  assert.match(await page.locator('#journeyCard').textContent(),/Eva/);assert.equal(await page.locator('#journeyMomentTitle').textContent(),'Latest journey');assert.match(await page.locator('#journeyCard').textContent(),/e2 → e4/);assert.equal(await page.locator('#journeyMomentPly').textContent(),'Ply 1');assert.equal(await page.locator('#firstEncounter').isHidden(),true);
   const momentBefore=await (await page.request.get(base+'/api/state')).json();await page.locator('#meetLatest').click();assert.match(await page.locator('#inspectorCard').textContent(),/Eva/);assert.equal(await page.locator('#inspectorCard').evaluate(el=>el===document.activeElement),true);assert.deepEqual(await (await page.request.get(base+'/api/state')).json(),momentBefore);
   assert.equal(await page.evaluate(()=>window.__stableTile===document.querySelector('#board [data-square="a1"]')&&window.__stableToken===window.__stableTile.querySelector('.token')),true);
   await page.evaluate(()=>{window.__firstHistory=document.querySelector('#log button')});

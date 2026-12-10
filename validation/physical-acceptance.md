@@ -104,3 +104,7 @@ RC54 run 48481000935 failed G08 at smoke line 135: a newly added classic view te
 ## RC56 atmosphere and closure
 
 NOT RUN on owner hardware. Verify warm tabletop lighting/trim in 2D and 3D, legibility of existing markers and artwork, cooler Dream palette, reduced-motion and Still, optional previously authorized soundtrack only, existing Sanctum crossfade and restore, no start on entering Dream or completion. Completed live game offers Reflect directly and softly attenuates an already-started primary soundtrack; history review hides the action, new game restores volume multiplier. Independent community music retains its existing controls and Dream attenuation. Record actual audio/visual comfort, no claim of audible quality from test WAVs. No new settings or media bundled. RC55 validation was in progress when RC56 work began.
+
+## RC57 first encounter
+
+NOT RUN on owner hardware. Use a fresh browser tab and isolated untouched standard two-player game. Confirm no forced tutorial or dialog, three meaningful entrances, ability to start play immediately, separate knight-fork study with unchanged board, assisted setup without committing a new game, dismissal retained within tab across reload, and no welcome during an active/finished or reviewed game. Check whether an unfamiliar player can find their first activity without instruction. Repeat on desktop and narrow viewport. Existing game/assistance/audio permissions remain unchanged. RC56 validation was running when RC57 work began.
