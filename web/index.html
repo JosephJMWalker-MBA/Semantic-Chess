@@ -821,8 +821,41 @@ document.querySelector('#vaultPatternRun').onclick=async()=>{
   for(const g of data.patterns){const section=add(host,'section','');add(section,'h3',({fork:'Knight forks',pin:'Absolute pins',discovery:'Discovered attacks',coordination:'Friendly protection'})[g.kind]);add(section,'p','Actual: '+g.actual+' in '+g.actual_records+' records · Imagined: '+g.imagined+' in '+g.imagined_records+' records');
    for(const e of g.examples){const item=add(section,'details','');add(item,'summary',(e.source==='actual'?'Actual':'Imagined')+' · before ply '+(e.root_ply+1)+' · '+e.side+' · '+e.san);add(item,'p',e.title+' · '+e.edges.map(pair=>pair.join(' → ')).join(', '));add(item,'p','Evidence path: '+e.line.join(' '));const b=add(item,'button','Rehearse decision root');b.type='button';b.className='action';b.dataset.patternRehearse='true';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};const transfer=add(item,'button','Practice this pattern elsewhere');transfer.type='button';transfer.className='action';transfer.dataset.patternTransfer='true';transfer.onclick=()=>{if(vaultBusy||state.revision!==revision)return;vaultDialog.close();void privateTransferStudio.open(revision,{id:e.id,root:e.root_ply,line:e.line,origin:e.source,kind:g.kind})};const enroll=add(item,'button','Enroll in Seasons');enroll.type='button';enroll.className='action';enroll.dataset.seasonEnroll='true';enroll.onclick=()=>{if(vaultBusy||state.revision!==revision)return;if(!window.confirm('Save a browser-local review plan linked to this private pattern evidence? Includes the source locator and explicitly recorded practice observations. Not encrypted.'))return;try{if(!seasons)throw Error('Local review storage unavailable.');seasons.enroll({id:e.id,root:e.root_ply,line:e.line,origin:e.source,kind:g.kind});drawSeasons();document.querySelector('#seasonsPanel').open=true;status.textContent='Review plan enrolled. First suggested review in one day.'}catch(err){status.textContent=err.message}}}
   }add(host,'p',data.scope);
+  drawEcology(host,data.ecology,revision,add);
  }catch(e){if(token===vaultSerial&&vaultDialog.open)status.textContent=e.message}finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}
 };
+function drawEcology(host,data,revision,add){
+ if(!data)return;
+ const panel=add(host,'details','');panel.id='vaultEcology';add(panel,'summary','Ecology of Intelligence · relationships between patterns');
+ const titles={fork:'Knight fork',pin:'Absolute pin',discovery:'Discovered attack',coordination:'Friendly protection'};
+ const label=k=>titles[k]||k;
+ add(panel,'p','Same-move co-occurrence · '+data.coverage.actual.transitions+' actual moves and '+data.coverage.imagined.transitions+' imagined transitions examined. Each pair counts once per transition.');
+ const examples=(parent,stats)=>{
+  for(const e of stats.examples){
+   const detail=add(parent,'details','');add(detail,'summary',(e.source==='actual'?'Actual':'Imagined')+' · before ply '+(e.root_ply+1)+' · '+e.side+' · '+e.san);
+   add(detail,'p','Root priority: '+e.priority+' · Path: '+e.line.join(' '));
+   for(const p of e.patterns)add(detail,'p',p.title+' · '+p.edges.map(edge=>edge.join(' → ')).join(', '));
+   const b=add(detail,'button','Rehearse decision root');b.type='button';b.className='action';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};
+  }
+ };
+ for(const pair of data.pairs){
+  const row=add(panel,'div','');row.dataset.ecologyPair=pair.kinds.join(':');
+  add(row,'p',pair.kinds.map(label).join(' + ')+' · Actual '+pair.actual.transitions+' ('+pair.actual.roots+' roots, '+pair.actual.records+' records) · Imagined '+pair.imagined.transitions+' ('+pair.imagined.roots+' roots, '+pair.imagined.records+' records)');
+  examples(row,pair.actual);examples(row,pair.imagined);
+ }
+ add(panel,'h3','Declared priority context');
+ add(panel,'p','The final explicit priority at the real decision root, not an inferred objective of each move. Imagined lines may include the opponent’s moves.');
+ for(const p of data.priorities){
+  const section=add(panel,'details','');section.dataset.ecologyPriority=p.priority;add(section,'summary',p.priority+' · '+p.actual.total.roots+' actual roots · '+p.imagined.total.roots+' imagined roots');
+  for(const source of ['actual','imagined']){
+   const group=p[source];add(section,'h4',(source==='actual'?'Actual':'Imagined')+' · '+group.total.transitions+' transitions in '+group.total.roots+' roots');
+   for(const m of group.motifs){add(section,'p',label(m.kind)+' · '+m.transitions+' / '+group.total.transitions+' transitions · '+m.roots+' / '+group.total.roots+' roots');examples(section,m)}
+  }
+ }
+ add(panel,'p',data.scope);
+ const reflection=add(panel,'details','');add(reflection,'summary','Conceptual reflection · not measured evidence');
+ for(const [name,question] of [['Fork','What possibilities arise when one action affects several targets?'],['Pin','How does one relationship restrict the freedom of another?'],['Discovery','What becomes possible when an obstruction is removed?'],['Protection','Which capabilities become more resilient through relationships?']]){add(reflection,'h4',name);add(reflection,'p',question)}
+}
 function openVault(){if(!canLearn()||vaultDialog.open)return;vaultDialog.showModal();void drawVault()}
 document.querySelector('#learningVault').onclick=()=>{if(!canLearn()||document.querySelector('#learningVault').disabled)return;learningDialog.close();openVault()};
 document.querySelector('#vaultClose').onclick=()=>{if(!vaultBusy){vaultDialog.close();openLearning()}};
