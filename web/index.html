@@ -823,6 +823,7 @@ document.querySelector('#vaultPatternRun').onclick=async()=>{
   }add(host,'p',data.scope);
   drawEcology(host,data.ecology,revision,add);
   drawAbsence(host,data.absence,revision,add);
+  drawPotential(host,data.potential,revision,add);
  }catch(e){if(token===vaultSerial&&vaultDialog.open)status.textContent=e.message}finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}
 };
 function drawEcology(host,data,revision,add){
@@ -872,6 +873,28 @@ function drawAbsence(host,data,revision,add){
     const samples=direction==='loss'?e.change.lost_examples:e.change.gained_examples;
     for(const sample of samples){const points=direction==='loss'?sample.before:sample.after;add(item,'p',points.map(p=>p.piece+' '+p.square).join(' → ')+(sample.reason?' · '+sample.reason:''))}
     const b=add(item,'button','Rehearse decision root');b.type='button';b.className='action';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};
+   }
+  }
+ }add(panel,'p',data.scope);
+}
+function drawPotential(host,data,revision,add){
+ if(!data)return;
+ const panel=add(host,'details','');panel.id='vaultPotential';add(panel,'summary','Intelligence of Potential · conditions behind blocked lines');
+ add(panel,'p',data.coverage.actual+' actual moves and '+data.coverage.imagined+' imagined transitions examined · both sides');
+ const piece=p=>p.piece+' '+p.square,condition=e=>piece(e.source)+(e.blocker?' · blocked by '+piece(e.blocker):' · active link')+' → '+piece(e.target)+(e.pin_allows_ray===false?' · pin also restricts ray':'');
+ for(const g of data.groups){
+  const row=add(panel,'details','');row.dataset.potentialKind=g.kind;add(row,'summary',g.kind==='attack'?'Conditional opposing attack':'Conditional friendly protection');
+  for(const source of ['actual','imagined']){
+   const s=g[source];add(row,'h4',source==='actual'?'Actual':'Imagined');
+   add(row,'p',s.before+' before · '+s.after+' after · '+s.activated+' activated · '+s.otherwise_ended+' otherwise ended · '+s.introduced+' introduced · '+s.retained+' retained ('+s.blocker_changed+' changed blocker)');
+   for(const event of ['activated','otherwise_ended','introduced','retained']){
+    const group=s.events[event];add(row,'p',event.replaceAll('_',' ')+' on '+group.transitions+' transitions in '+group.roots+' roots and '+group.records+' records');
+    for(const e of group.examples){
+     const detail=add(row,'details','');add(detail,'summary',event.replaceAll('_',' ')+' · before ply '+(e.root_ply+1)+' · '+e.side+' · '+e.san+' · '+e.count+' conditions');
+     add(detail,'p','Root priority: '+e.priority+' · Path: '+e.line.join(' '));
+     for(const sample of e.examples)add(detail,'p',[sample.before?condition(sample.before):null,sample.after?condition(sample.after):null,sample.reason||null].filter(Boolean).join(' | '));
+     const b=add(detail,'button','Rehearse decision root');b.type='button';b.className='action';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};
+    }
    }
   }
  }add(panel,'p',data.scope);
