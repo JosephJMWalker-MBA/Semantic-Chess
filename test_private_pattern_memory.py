@@ -32,6 +32,12 @@ class PrivatePatterns(unittest.TestCase):
             engine.assert_not_called()
         c=out["coverage"];self.assertEqual(c["roots"],1);self.assertEqual(c["actual_edges"],1)
         self.assertEqual(c["imagined_edges"],2);self.assertEqual(len(c["excluded"]),1)
+        ecology=out['ecology'];self.assertEqual(ecology['coverage']['actual']['transitions'],1)
+        self.assertEqual(ecology['coverage']['imagined']['transitions'],2)
+        context=next(p for p in ecology['priorities'] if p['priority']=='development')
+        self.assertEqual(context['actual']['total']['roots'],1);self.assertEqual(context['imagined']['total']['roots'],1)
+        self.assertEqual(context['imagined']['total']['transitions'],2)
+        self.assertEqual(sum(p['imagined']['total']['transitions'] for p in ecology['priorities']),2)
         expected={k:0 for k in ("fork","pin","discovery","coordination")}
         b=chess.Board()
         for uci in ("g1f3","g8f6"):
@@ -47,6 +53,7 @@ class PrivatePatterns(unittest.TestCase):
             limited=self.s.vault_patterns(self.s.revision,[uid])
             self.assertEqual(limited["coverage"]["imagined_edges"],1)
             self.assertEqual(limited["coverage"]["omitted_imagined_edges"],1)
+            self.assertEqual(limited["ecology"]["coverage"]["imagined"]["transitions"],1)
         attempt=self.s.vault_rehearsal(self.s.revision,uid,"attempt",ply=0,move="g1f3")
         self.assertTrue(attempt["attempt"]["patterns"]);self.assertNotIn("reference",attempt)
     def test_live_exclusion_and_stale(self):
