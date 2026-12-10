@@ -5,6 +5,7 @@ from pattern_memory import KINDS
 from rehearsal import roots
 from pattern_ecology import Ecology
 from relationship_delta import Absence,delta
+from relationship_potential import Potential,compare
 
 MAX_SNAPSHOTS=8
 MAX_EDGES=2000
@@ -17,7 +18,7 @@ def build(vault,ids):
     groups={k:dict(kind=k,actual=0,imagined=0,actual_records=set(),imagined_records=set(),examples=[]) for k in KINDS}
     coverage=dict(requested=len(ids),included=[],excluded=[],roots=0,actual_edges=0,imagined_edges=0,
                   omitted_imagined_edges=0)
-    seen_records=set();ecology=Ecology();absence=Absence()
+    seen_records=set();ecology=Ecology();absence=Absence();potential=Potential()
     def count(before,move,uid,digest,root,path,source,priority):
         after=before.copy(stack=True);after.push(move)
         patterns=observations(before,after,move)
@@ -25,6 +26,8 @@ def build(vault,ids):
                         side='white' if before.turn else 'black',san=before.san(move),priority=priority,patterns=patterns)
         absence.observe(uid=uid,digest=digest,root=root,path=path,source=source,
                         side='white' if before.turn else 'black',san=before.san(move),priority=priority,changes=delta(before,after,move))
+        potential.observe(uid=uid,digest=digest,root=root,path=path,source=source,
+                          side='white' if before.turn else 'black',san=before.san(move),priority=priority,changes=compare(before,after,move))
         for pattern in patterns:
             g=groups[pattern["kind"]]
             g[source]+=1;g[source+"_records"].add(digest)
@@ -77,6 +80,6 @@ def build(vault,ids):
                 before=states[path[:-1]];move=chess.Move.from_uci(path[-1])
                 states[path]=count(before,move,uid,digest,root,list(path),"imagined",priorities.get(root,"undeclared"))
                 coverage["imagined_edges"]+=1
-    return dict(version=1,coverage=coverage,ecology=ecology.result(),absence=absence.result(),patterns=[dict(kind=k,actual=g["actual"],imagined=g["imagined"],
+    return dict(version=1,coverage=coverage,ecology=ecology.result(),absence=absence.result(),potential=potential.result(),patterns=[dict(kind=k,actual=g["actual"],imagined=g["imagined"],
                 actual_records=len(g["actual_records"]),imagined_records=len(g["imagined_records"]),examples=g["examples"])
                 for k,g in groups.items()],scope="Actual counts cover only committed human moves at saved decision roots. Imagined counts cover distinct hypothetical prefix edges, both sides, including lines that later occurred. Categories are separate, not additive; counts are geometric observations, not ability, intent, missed chances or move quality. Distinct record digests are not necessarily distinct real matches. No engine analysis.")

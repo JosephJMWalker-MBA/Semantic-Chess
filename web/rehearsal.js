@@ -30,6 +30,11 @@ function attach({dialog,getRevision,send,onClose}){
  }
  function clear(){current=null;selected=null;revealed=false;attempted=false;for(const id of ['Context','Cue','Board','Result'])q(id).replaceChildren();q('Move').value=''}
  function changes(host,row){if(!row.relationship_changes)return;const panel=add(host,'details','');panel.dataset.rehearsalChanges='true';add(panel,'summary','Relationships gained, retained and lost');for(const g of row.relationship_changes){add(panel,'p',g.label+' · gained '+g.gained+' · retained '+g.retained+' · lost '+g.lost);for(const e of g.lost_examples)add(panel,'p','Lost: '+e.before.map(p=>p.piece+' '+p.square).join(' → ')+' · '+e.reason);for(const e of g.gained_examples)add(panel,'p','Gained: '+e.after.map(p=>p.piece+' '+p.square).join(' → '))}add(panel,'p',row.relationship_scope)}
+ function potential(host,row){if(!row.potential)return;const panel=add(host,'details','');panel.dataset.rehearsalPotential='true';add(panel,'summary','Intelligence of Potential · one-obstruction rays');
+  const piece=p=>p.piece+' '+p.square,condition=e=>piece(e.source)+(e.blocker?' · blocked by '+piece(e.blocker):' · active link')+' → '+piece(e.target)+(e.pin_allows_ray===false?' · pin also restricts ray':'');
+  for(const g of row.potential){add(panel,'h4',g.kind==='attack'?'Opposing attack':'Friendly protection');add(panel,'p',g.before+' before · '+g.after+' after · '+g.activated+' activated · '+g.otherwise_ended+' otherwise ended · '+g.introduced+' introduced · '+g.retained+' retained');
+   for(const event of ['activated','otherwise_ended','introduced','retained'])for(const e of g.examples[event])add(panel,'p',event.replaceAll('_',' ')+': '+[e.before?condition(e.before):null,e.after?condition(e.after):null,e.reason||null].filter(Boolean).join(' | '));
+  }add(panel,'p',row.potential_scope)}
  function outcomeBoard(host,pieces,side){const box=add(host,'div','');box.className='rehearsal-result-board';board(box,pieces,side,false)}
  async function act(action,move){
   if(pending)return;
@@ -58,14 +63,14 @@ function attach({dialog,getRevision,send,onClose}){
     add(host,'h3','Your examined move · '+a.san);outcomeBoard(host,a.pieces,data.side);
     add(host,'p',(a.capture?'Capture · ':'')+(a.checkmate?'Checkmate':a.stalemate?'Stalemate':(a.check?'Check · ':'')+a.legal_replies+' legal replies')+'. These are observed consequences, not a move grade.');
     for(const p of a.patterns||[])add(host,'p','Observed in your attempt: '+p.title+' · '+p.edges.map(e=>e.join(' → ')).join(', '));
-    changes(host,a);
+    changes(host,a);potential(host,a);
     q('Status').textContent='Try another legal move, or explicitly reveal history.';return;
    }
    revealed=true;
    if(!attempted)host.replaceChildren();
    add(host,'h3','Historical decision · '+data.reference.san);outcomeBoard(host,data.reference.pieces,data.side);
    for(const p of data.reference.patterns||[])add(host,'p','Observed in recorded move: '+p.title+' · '+p.edges.map(e=>e.join(' → ')).join(', '));
-   changes(host,data.reference);
+   changes(host,data.reference);potential(host,data.reference);
    if(data.historical.priority)add(host,'p','Final declared priority: '+data.historical.priority.title+(data.historical.priority.reflection?' · prior self-assessment: '+data.historical.priority.reflection:''));
    add(host,'p','Previously explored positions: '+data.historical.explored_count+'. Showing up to 12.');
    for(const l of data.historical.lines)add(host,'p','Imagined: '+(l.san.join(' · ')||'Root'));
