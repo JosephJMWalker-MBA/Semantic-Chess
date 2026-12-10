@@ -49,7 +49,7 @@ function model(type,appearance){
  }
  return g;
 }
-export function createBoard3D({stage,canvas,labels,info,choose,fail}){
+export function createBoard3D({stage,canvas,labels,info,choose,fail,onHover=()=>{}}){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -273,16 +273,16 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail}){
  canvas.addEventListener('pointermove',e=>{
   const prev=pointers.get(e.pointerId);
   if(prev){pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch&&d)distance=THREE.MathUtils.clamp(distance*pinch/d,11,23);pinch=d;drag=true;draw();return}
-   if(pointers.size===1&&down){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)drag=true;if(drag){azimuth-=(e.clientX-prev.x)*.009;elevation=THREE.MathUtils.clamp(elevation+(e.clientY-prev.y)*.006,.56,1.565);draw();return}}
+   if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch&&d)distance=THREE.MathUtils.clamp(distance*pinch/d,11,23);pinch=d;drag=true;if(hover){hover=null;onHover(null);info.textContent=''}draw();return}
+   if(pointers.size===1&&down){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)drag=true;if(drag){if(hover){hover=null;onHover(null);info.textContent=''}azimuth-=(e.clientX-prev.x)*.009;elevation=THREE.MathUtils.clamp(elevation+(e.clientY-prev.y)*.006,.56,1.565);draw();return}}
   }
-  const nextHover=hit(e);if(nextHover===hover)return;hover=nextHover;const s=state?.squares.find(s=>s.square===hover);
+  const nextHover=hit(e);if(nextHover===hover)return;hover=nextHover;onHover(hover);const s=state?.squares.find(s=>s.square===hover);
   info.textContent=s?(semantic?(mode==='none'?'':s.name+' · '):'')+s.square+(s.piece?' · '+s.piece.name+' ('+s.piece.capability+')':''):'';
   canvas.style.cursor=hover?'pointer':'grab';drawLabels();
  });
  canvas.addEventListener('pointerup',e=>{if(!pointers.has(e.pointerId))return;const tap=!drag&&pointers.size===1;pointers.delete(e.pointerId);if(!pointers.size){down=null;pinch=0}if(tap&&!motion){const square=hit(e);if(square)choose(square)}});
  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);drag=true;down=null;pinch=0});
- canvas.addEventListener('pointerleave',()=>{hover=null;info.textContent='';drawLabels()});
+ canvas.addEventListener('pointerleave',()=>{hover=null;onHover(null);info.textContent='';drawLabels()});
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance*Math.exp(e.deltaY*.001),11,23);draw()},{passive:false});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;cancelAnimationFrame(textureFrame);textureFrame=0;cancelMotion();fail('WebGL context lost; reload to retry 3D. 2D remains playable.')});
  // Detached scalar inventory of the settled scene, not the projection input.

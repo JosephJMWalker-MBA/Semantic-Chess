@@ -96,3 +96,7 @@ RC52 automated validation passed (run 48479487591). Physical owner re-review rem
 ## RC54 story-led play supplement
 
 RC53 automated validation passed (run 48480224617). RC54 physical review NOT RUN: verify the latest move reads naturally below the board, updates after moves, matches the displayed position in review, and does not interrupt play; Meet this character opens the existing inspector without a move, selection change or server write; classic board hides semantic names. Verify whether this makes character identities understandable without reading a menu. No owner usability approval recorded.
+
+## RC55 contextual board discovery
+
+RC54 run 48481000935 failed G08 at smoke line 135: a newly added classic view test restored Research instead of the prior Play preset, causing three projected elements rather than one. Correct the test to restore Play, preserve the original diagnostic assertion and failed evidence. RC55 physical review NOT RUN. Verify hover/focus/tap character or country discovery, no selection or move on hover, no loss of legal destinations when opening Inspector, clean classic view, 3D hover and drag/zoom behavior, review and reset consistency, responsive slot and actual keyboard/touch comfort. No live strategic advice or new backend calls. Do not claim physical 3D success from automated browser coverage.

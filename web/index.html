@@ -269,12 +269,17 @@ body{background:radial-gradient(ellipse at 50% -15%,#303b45 0,transparent 48%),#
 #journeyCard{padding:8px 0 2px;border:0;background:transparent}#journeyCard strong{font:400 clamp(18px,2.6vw,24px) Georgia,serif;color:#f4e8d0;margin:3px 0 7px}#journeyCard .moment-route{color:#dce4ed;line-height:1.5;font-size:14px}#journeyCard .moment-detail{color:#b6c4d6;font-size:12px}
 #meetLatest{margin-top:9px;border-color:#697d8e;font-size:12px;min-height:36px}
 .inspector-explainer{font-size:13px;line-height:1.5}#inspectorCard:focus-visible{outline:2px solid #e4c887;outline-offset:2px}
+/* RC55 — contextual discovery, a stable slot outside the board. */
+#boardDiscovery{width:min(100%,760px);display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 11px;border:1px solid #495869;border-radius:10px;background:#1e2733;min-height:88px;overflow-wrap:anywhere}
+#boardDiscovery[hidden]{display:none!important}.discovery-symbol{width:44px;height:44px;display:grid;place-items:center;border:1px solid #657b89;border-radius:9px;background:#2b3a43;color:#eadab8;font:30px Georgia,serif}.discovery-copy{min-width:0}.discovery-copy>*{display:block}.discovery-copy small{font-size:11px;color:#aebfd1}.discovery-copy strong{font:400 19px Georgia,serif;color:#f3e7cc;margin:3px 0}.discovery-copy span{font-size:12px;color:#bac9d7;line-height:1.35}
+#discoveryMore{min-height:36px;font-size:12px;white-space:normal}
+@media(max-width:520px){#boardDiscovery{grid-template-columns:36px minmax(0,1fr);min-height:110px;gap:7px}.discovery-symbol{width:36px;height:36px;font-size:25px}#discoveryMore{grid-column:2;justify-self:start;min-height:32px}.discovery-copy strong{font-size:17px}}
 </style><main>
 <header class="app-header"><div class="brand"><h1>Semantic Chess</h1><p>Every move changes a world of relationships.</p></div>
 <nav class="commandbar" aria-label="Main activities">
 <button class="action primary activity" id="newSetup"><span class="activity-symbol" aria-hidden="true">♘</span><span><strong>Play</strong><small>Start a new game</small></span></button><button class="action activity" id="openDream"><span class="activity-symbol" aria-hidden="true">☾</span><span><strong>Dream</strong><small>Explore your possibilities</small></span></button><button class="action activity" id="openLearning"><span class="activity-symbol" aria-hidden="true">◇</span><span><strong>Learn</strong><small>Practice a relationship</small></span></button><button class="action activity" id="openReport"><span class="activity-symbol" aria-hidden="true">↺</span><span><strong>Reflect</strong><small>Understand your game</small></span></button>
 </nav></header>
-<section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><div id="decisionClock" hidden><strong>Decision clock · 60+30</strong><div class="journey-balances"><span id="whiteClockSide">White <b id="whiteDecision"></b></span><span id="blackClockSide">Black <b id="blackDecision"></b></span></div><small id="decisionStatus"></small><button type="button" class="action" id="startDecisionClock" hidden>Start clock</button></div><div id="journeyClock" hidden><strong>Journey budget</strong><div class="journey-balances"><span>White <b id="whiteBudget"></b></span><span>Black <b id="blackBudget"></b></span></div><small id="journeyLast"></small><small id="contextReminder"></small><button type="button" class="action" id="openSoundtrack">Soundtrack &amp; context</button><small>Separate abstract travel budget · dated conflict pilot</small></div><div id="intelligencePanel" hidden><div class="controls"><strong>Intelligence</strong><button class="action" type="button" id="intelligenceScan">Request reconnaissance</button><label><input type="checkbox" id="intelligenceOverlay" checked> Show 2D overlay</label></div><p id="intelligenceStatus" role="status"></p><div id="intelligenceResults"></div></div><div id="playGuide"><div><strong id="playGuideTitle">Play your game</strong><p id="playGuideText" role="status">Loading your position…</p></div><button class="action" id="guidedStart" type="button" hidden>Set up assisted training</button></div><div id="selectionHint" aria-live="polite">Select a character to see legal destinations.</div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-tools" aria-label="Board controls"><button class="action" id="undo">Undo</button><button class="action" id="openIntelligence">Intelligence</button><label>View <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><label>Layers <select id="layerPreset"><option value="play">Play</option><option value="learn">Learn</option><option value="research">Research</option><option value="classic">Classic</option><option value="custom">Custom</option></select></label></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead</button><button class="action" id="table3d" hidden>Tabletop</button><button class="action" id="zoomOut3d" aria-label="Zoom out" hidden>−</button><button class="action" id="zoomIn3d" aria-label="Zoom in" hidden>+</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div><div id="journeyMoment" aria-labelledby="journeyMomentTitle"><div class="moment-head"><span class="moment-kicker" id="journeyMomentTitle">The first move awaits</span><small id="journeyMomentPly"></small></div><div id="journeyCard" class="journey-card">No moves yet.</div><button type="button" class="action" id="meetLatest" hidden>Meet this character</button></div></div>
+<section class="workspace"><div class="board-column"><div class="status-strip"><div id="status" role="status"></div><div id="activeSettings"></div><div id="decisionClock" hidden><strong>Decision clock · 60+30</strong><div class="journey-balances"><span id="whiteClockSide">White <b id="whiteDecision"></b></span><span id="blackClockSide">Black <b id="blackDecision"></b></span></div><small id="decisionStatus"></small><button type="button" class="action" id="startDecisionClock" hidden>Start clock</button></div><div id="journeyClock" hidden><strong>Journey budget</strong><div class="journey-balances"><span>White <b id="whiteBudget"></b></span><span>Black <b id="blackBudget"></b></span></div><small id="journeyLast"></small><small id="contextReminder"></small><button type="button" class="action" id="openSoundtrack">Soundtrack &amp; context</button><small>Separate abstract travel budget · dated conflict pilot</small></div><div id="intelligencePanel" hidden><div class="controls"><strong>Intelligence</strong><button class="action" type="button" id="intelligenceScan">Request reconnaissance</button><label><input type="checkbox" id="intelligenceOverlay" checked> Show 2D overlay</label></div><p id="intelligenceStatus" role="status"></p><div id="intelligenceResults"></div></div><div id="playGuide"><div><strong id="playGuideTitle">Play your game</strong><p id="playGuideText" role="status">Loading your position…</p></div><button class="action" id="guidedStart" type="button" hidden>Set up assisted training</button></div><div id="selectionHint" aria-live="polite">Select a character to see legal destinations.</div><button class="action" id="retry" hidden>Retry computer move</button></div><div class="board-tools" aria-label="Board controls"><button class="action" id="undo">Undo</button><button class="action" id="openIntelligence">Intelligence</button><label>View <select id="boardView"><option value="2d">2D overhead</option><option value="3d">3D tabletop</option></select></label><label>Layers <select id="layerPreset"><option value="play">Play</option><option value="learn">Learn</option><option value="research">Research</option><option value="classic">Classic</option><option value="custom">Custom</option></select></label></div><div class="board-stage"><div class="board" id="board" aria-label="Chessboard"></div><div class="three-stage" id="threeStage" hidden><canvas id="threeCanvas" aria-label="Interactive 3D chessboard; use 2D view for keyboard square selection"></canvas><div class="labels3d" id="threeLabels"></div><div class="view-help">Drag to rotate · Scroll / pinch to zoom</div><div class="view-info" id="threeInfo"></div></div></div><div id="boardDiscovery" aria-label="Board discovery"><div class="discovery-symbol" id="discoverySymbol" aria-hidden="true">◇</div><div class="discovery-copy"><small id="discoveryContext">Explore the world</small><strong id="discoveryName">Meet the pieces</strong><span id="discoveryDetail">Hover, focus or select a square to discover its location and character.</span></div><button class="action" id="discoveryMore" type="button" hidden>Discover more</button></div><div class="camera-tools"><button class="action" id="flip3d" hidden>Flip view</button><button class="action" id="flip2d">Flip board</button><button class="action" id="top3d" hidden>Overhead</button><button class="action" id="table3d" hidden>Tabletop</button><button class="action" id="zoomOut3d" aria-label="Zoom out" hidden>−</button><button class="action" id="zoomIn3d" aria-label="Zoom in" hidden>+</button><button class="action" id="home3d" hidden>Reset camera</button><span id="viewStatus" role="status"></span></div><div class="review-bar" aria-label="Game review"><button class="action" id="firstPly" title="Starting position">⏮</button><button class="action" id="prevPly" title="Previous move">◀</button><input type="range" id="reviewSlider" min="0" max="0" value="0" aria-label="Review position"><button class="action" id="nextPly" title="Next move">▶</button><button class="action" id="livePly">Live</button><output id="reviewPosition">0 / 0</output></div><div id="reviewNote" role="status" hidden>Reviewing history — moves are disabled until you return to Live.</div><div id="journeyMoment" aria-labelledby="journeyMomentTitle"><div class="moment-head"><span class="moment-kicker" id="journeyMomentTitle">The first move awaits</span><small id="journeyMomentPly"></small></div><div id="journeyCard" class="journey-card">No moves yet.</div><button type="button" class="action" id="meetLatest" hidden>Meet this character</button></div></div>
 <aside class="sidebar"><div class="sidebar-nav"><label for="boardTool">Explore board tools</label><select id="boardTool"><option value="inspect">Characters &amp; locations</option><option value="history">History &amp; saved games</option><option value="settings">Game setup &amp; appearance</option><optgroup label="Explore more"><option value="atlas">World atlas</option><option value="learn">Study &amp; flag practice</option><option value="voice">Voice commands</option><option value="collections">Piece collections</option><option value="soundtrack">Sound &amp; music</option><option value="create">Creative workshop</option></optgroup></select><small id="boardToolHint">Select a piece or square to discover its identity and relationships.</small></div>
 <div class="sidebar-panel" data-pane="inspect"><h2>Meet the characters</h2><div id="inspectorCard" tabindex="-1" aria-live="polite">Select a piece or square to discover its story.</div><details id="characterLedger"><summary>Character investment ledger</summary><label>Character <select id="ledgerCharacter"></select></label><div id="ledgerCard" aria-live="polite"></div><small>All 32 identities, including captured characters. Assessed Journey costs are descriptive, not character value or extra penalties.</small></details><p class="inspector-explainer">Each piece has a lasting identity. Its shield shows where it is now, not where it began.</p><details id="layerDiagnostics"><summary>Layer diagnostics</summary><p>Read-only projection evidence. Projected does not guarantee visible artwork: hover rules, camera, occlusion and image loading remain renderer concerns.</p><label for="diagnosticSquare">Inspect square <select id="diagnosticSquare"><option value="">Follow inspector (e2 initially)</option></select></label><p id="diagnosticSummary" role="status"></p><div id="diagnosticRows"></div><button type="button" class="action" id="diagnosticExport" disabled>Export projection JSON</button></details></div>
 <div class="sidebar-panel" data-pane="history" hidden><h2>World history</h2><button class="action" id="openArchive" type="button">Open game library</button><details><summary>Story of the position</summary><p id="boardStory"></p><div class="controls"><button class="action" type="button" id="readStory">Read story</button><button class="action" type="button" id="stopStory">Stop voice</button></div><small id="storyStatus">Optional concise narration of the displayed position and recent moves.</small></details><ol id="log"></ol><div class="game-tools"><a href="/api/export/json" download>Game JSON</a><a href="/api/export/pgn" download>PGN</a></div></div>
@@ -430,7 +435,7 @@ const voiceOffer=window.SemanticInteraction.createOfferSlot(),promotionOffer=win
 function moveContext(){return {snapshot:state,busy,reviewing:!!reviewState,modal:promotionDialog.open||document.querySelector('#journeyDialog').open}}
 const collectionModel=window.SemanticCollections;let collectionPreferences=collectionModel.normalize(null);
 try{collectionPreferences=collectionModel.load(window.localStorage)}catch{}
-const board2d=window.SemanticBoard2D.create({board,projectBoard:window.SemanticProjection.projectBoard,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s},canClick:()=>gestures.canClick()});
+const board2d=window.SemanticBoard2D.create({board,projectBoard:window.SemanticProjection.projectBoard,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s;hoverSquare=s;renderDiscovery(s)},canClick:()=>gestures.canClick()});
 
 
 const request=window.SemanticTransport.create({
@@ -503,7 +508,7 @@ async function selectDestination(moves){
 }
 async function choose(s){
  if(!state||busy||promotionDialog.open||document.querySelector('#journeyDialog').open)return;
- inspected=s;located=null;renderInspector(reviewState||state);
+ hoverSquare=null;inspected=s;located=null;renderInspector(reviewState||state);
  if(reviewState||state.result||state.computer_due)return;
  const moves=selected?state.legal.filter(m=>m.startsWith(selected+s)):[];
  if(moves.length){await selectDestination(moves);return}
@@ -511,7 +516,7 @@ async function choose(s){
 }
 const gestures=window.SemanticInteraction.create({
  board,getContext:()=>({...moveContext(),allowed:window.SemanticInteraction.canMove(moveContext())}),
- onSelect:s=>{if(selected!==s)soundscapeStudio.select(s);selected=s;inspected=s;located=null;render()},
+ onSelect:s=>{if(selected!==s)soundscapeStudio.select(s);hoverSquare=null;selected=s;inspected=s;located=null;render()},
  onDrop:selectDestination,dragEnabled:()=>document.querySelector('#dragEnabled').checked,
  motionEnabled:()=>document.querySelector('#motion2d').checked,motionStyle:()=>document.querySelector('#motionStyle').value
 });
@@ -536,7 +541,7 @@ document.querySelector('#mode').onclick=()=>applyPreset(semantic?'classic':'play
 
 async function presentMove(next){
  // The server has already committed the move. Animation is optional, never authoritative.
- const previous=state;state=next;renderIntelligence(next);selected=null;located=null;inspected=next.history.at(-1)?.uci.slice(2,4)||null;
+ const previous=state;state=next;hoverSquare=null;renderIntelligence(next);selected=null;located=null;inspected=next.history.at(-1)?.uci.slice(2,4)||null;
  try{
   if(threeView&&!stage3d.hidden&&document.querySelector('#journeyMotion').checked){
    status.textContent=next.history.at(-1).actor.name+' is traveling…';
@@ -669,7 +674,7 @@ function show3d(on){
  for(const id of ['flip3d','top3d','table3d','zoomOut3d','zoomIn3d','home3d','motionControl'])document.getElementById(id).hidden=!on;
  if(threeView)threeView.setActive(on);
 }
-function fallback3d(message){viewRequest++;boardView.value='2d';show3d(false);if(state)render();viewStatus.textContent=message}
+function fallback3d(message){hoverSquare=null;viewRequest++;boardView.value='2d';show3d(false);if(state)render();viewStatus.textContent=message}
 boardView.onchange=async()=>{
  const serial=++viewRequest;
  if(boardView.value==='2d'){show3d(false);viewStatus.textContent='';if(state)render();return}
@@ -679,7 +684,7 @@ boardView.onchange=async()=>{
   if(!threeView){
    const module=await import('/web/board3d.js');
    if(serial!==viewRequest)return;
-   threeView=module.createBoard3D({stage:stage3d,canvas:document.querySelector('#threeCanvas'),labels:document.querySelector('#threeLabels'),info:document.querySelector('#threeInfo'),choose,fail:message=>fallback3d(message)});
+   threeView=module.createBoard3D({stage:stage3d,canvas:document.querySelector('#threeCanvas'),labels:document.querySelector('#threeLabels'),info:document.querySelector('#threeInfo'),choose,onHover:previewSquare,fail:message=>fallback3d(message)});
   }
   if(serial!==viewRequest)return;
   show3d(true);threeView.setOrientation(flipped);syncThree();renderIntelligence(state);viewStatus.textContent='3D tabletop active';
@@ -696,6 +701,7 @@ document.querySelector('#home3d').onclick=()=>{threeView?.home();threeView?.setO
 
 async function goReview(ply){
  if(!state||busy)return;
+ hoverSquare=null;
  if(ply===state.history.length){reviewState=null;selected=null;located=null;inspected=null;render();return}
  busy=true;
  try{reviewState=await request('/api/review',{ply});selected=null;located=null;inspected=null;render()}
@@ -1254,7 +1260,36 @@ const diagnostics=window.SemanticDiagnostics.create({
  getContext:()=>({snapshot:reviewState||state,options:{semantic,layers,preset:lastPreset,reviewing:!!reviewState},followSquare:inspected||located||selected}),
  diagnose:window.SemanticProjection.diagnose
 });
-function renderInspector(snapshot){window.SemanticPanels.renderInspector(document.querySelector('#inspectorCard'),snapshot,{square:inspected||located||selected,semantic});diagnostics.render()}
+// Read-only, bounded discovery ribbon. Never alters selection, legality or live state.
+let discoverySquare=null,hoverSquare=null,discoveryPosition=null;
+const discoveryGlyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function renderDiscovery(square=null){
+ const host=document.querySelector('#boardDiscovery'),symbol=document.querySelector('#discoverySymbol'),context=document.querySelector('#discoveryContext'),name=document.querySelector('#discoveryName'),detail=document.querySelector('#discoveryDetail'),more=document.querySelector('#discoveryMore');
+ const snapshot=reviewState||state;
+ host.hidden=!semantic;discoverySquare=null;more.hidden=true;
+ if(!snapshot||!semantic){hoverSquare=null;discoveryPosition=null;return}
+ const key=state.revision+':'+(reviewState?reviewState.review_ply:'live');if(key!==discoveryPosition){hoverSquare=null;discoveryPosition=key}
+ square=square||hoverSquare||inspected||selected||located;
+ const s=snapshot.squares.find(x=>x.square===square),piece=s?.piece,profile=piece?snapshot.roster.find(x=>x.id===piece.id):null;
+ if(!s){symbol.textContent='◇';context.textContent='Explore the world';name.textContent='Meet the pieces';detail.textContent='Hover, focus or select a square to discover its location and character.';return}
+ discoverySquare=s.square;symbol.textContent=piece?discoveryGlyph[piece.symbol]:'◇';
+ context.textContent=(reviewState?'Historical position · ':'')+s.square+' · '+s.name;
+ name.textContent=piece?piece.name+' · '+piece.capability:'An unoccupied location';
+ detail.textContent=profile?profile.side+' · '+profile.moves+' journeys · '+profile.captures+' captures'+(piece.self_actualized?' · promoted':''):'Discover this location in the existing inspector.';
+ more.hidden=false;
+}
+// Retain the last preview when the pointer leaves so the adjacent action is reachable.
+function previewSquare(square){if(!square||busy||!semantic)return;hoverSquare=square;renderDiscovery(square)}
+board.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const tile=e.target.closest('.tile');if(tile&&board.contains(tile))previewSquare(tile.dataset.square)});
+board.addEventListener('pointerleave',()=>previewSquare(null));
+document.querySelector('#discoveryMore').onclick=()=>{
+ if(!semantic||!discoverySquare||!state||busy||listening||promotionDialog.open||journeyDialog.open)return;
+ const snapshot=reviewState||state;
+ if(!snapshot.squares.some(s=>s.square===discoverySquare))return;
+ inspected=discoverySquare;hoverSquare=null;openPanel('inspect');renderInspector(snapshot);
+ const card=document.querySelector('#inspectorCard');card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});
+};
+function renderInspector(snapshot){window.SemanticPanels.renderInspector(document.querySelector('#inspectorCard'),snapshot,{square:inspected||located||selected,semantic});renderDiscovery();diagnostics.render()}
 function renderJourney(snapshot){
  const event=snapshot.history.at(-1),title=document.querySelector('#journeyMomentTitle'),count=document.querySelector('#journeyMomentPly'),meet=document.querySelector('#meetLatest');
  title.textContent=event?(reviewState?'Moment in history':semantic?'Latest journey':'Latest move'):'The first move awaits';
