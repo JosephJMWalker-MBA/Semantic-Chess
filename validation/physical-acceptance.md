@@ -108,3 +108,7 @@ NOT RUN on owner hardware. Verify warm tabletop lighting/trim in 2D and 3D, legi
 ## RC57 first encounter
 
 NOT RUN on owner hardware. Use a fresh browser tab and isolated untouched standard two-player game. Confirm no forced tutorial or dialog, three meaningful entrances, ability to start play immediately, separate knight-fork study with unchanged board, assisted setup without committing a new game, dismissal retained within tab across reload, and no welcome during an active/finished or reviewed game. Check whether an unfamiliar player can find their first activity without instruction. Repeat on desktop and narrow viewport. Existing game/assistance/audio permissions remain unchanged. RC56 validation was running when RC57 work began.
+
+## RC58 visual discovery
+
+RC56 and RC57 cumulative workflows 48629391454 and 48630049530 passed. RC58 physical review NOT RUN. Open the first-encounter knight-fork study, solve it or explicitly reveal it, then expand See what changed. Compare before/after on the independent observation board; verify exact positions, active relationship lines, readable textual equivalents and unchanged interactive study board/progress/live state. Try a pin and verify its dashed restriction differs from the direct attack. Try a discovered attack; compare its blocked original line with the established after-state. Switch lesson or close and reopen; old comparison must disappear. Review at narrow and desktop widths and with keyboard. No claim of better learning or physical acceptance from CI alone.

@@ -84,6 +84,49 @@ function attach({dialog,canOpen}){
  let lessons=[],lesson=null,selected=null,finished=false,pending=false,token=0,assisted=false,attempts=0,solved=0,used=new Set(),mode='guided',progress=Object.create(null),rawProgress={},step=0,position=null,clue='',trapView=false,displayPieces=null,displayArrows=[],branchNext=null,promotionMove=null,pathId='';
  try{rawProgress=JSON.parse(root.localStorage.getItem(storageKey)||'{}')}catch{}
  function svg(tag,attrs){const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node}
+ // A separate read-only comparison; never change the interactive study board or progress.
+ let comparison=null,comparisonPhase='after',comparisonIndex=0;
+ const comparisonPanel=q('academyDiscovery'),comparisonBoard=q('academyDiscoveryBoard'),comparisonLines=q('academyDiscoveryLines');
+ function clearComparison(){
+  comparison=null;comparisonPhase='after';comparisonIndex=0;comparisonPanel.hidden=true;comparisonPanel.open=false;
+  comparisonBoard.replaceChildren();comparisonLines.replaceChildren();q('academyDiscoveryPatterns').replaceChildren();
+  for(const id of ['academyDiscoveryCaption','academyDiscoveryDescription','academyDiscoveryEdges','academyDiscoveryScope'])q(id).textContent='';
+ }
+ function drawComparison(){
+  if(!comparison||!comparisonPanel.open)return;
+  const before=comparisonPhase==='before',pieces=comparison[comparisonPhase],pattern=comparison.patterns[comparisonIndex],side=comparison.side;
+  comparisonBoard.replaceChildren();comparisonLines.replaceChildren();
+  q('academyDiscoveryBefore').setAttribute('aria-pressed',String(before));q('academyDiscoveryAfter').setAttribute('aria-pressed',String(!before));
+  q('academyDiscoveryCaption').textContent=(before?'Before: examine the position that preceded the move.':'After: examine the relationships established by the move.')+' · '+comparison.move.slice(0,2)+' → '+comparison.move.slice(2,4);
+  const accessible=[];
+  for(const square of order(side)){
+   const p=pieces[square],[x,y]=coordinates(square,side),cell=doc.createElement('div');
+   cell.className='academy-square '+((x+y)%2?'dark':'light');cell.dataset.square=square;cell.textContent=glyph[p]||'';cell.setAttribute('aria-hidden','true');
+   if(p){cell.dataset.side=p===p.toUpperCase()?'white':'black';accessible.push(square+' '+cell.dataset.side+' '+names[p.toLowerCase()])}
+   if(square===(before?comparison.move.slice(0,2):comparison.move.slice(2,4)))cell.dataset.moved='true';
+   comparisonBoard.append(cell);
+  }
+  comparisonBoard.setAttribute('aria-label',(before?'Before':'After')+' study move. '+accessible.join('; '));
+  const controls=q('academyDiscoveryPatterns');controls.replaceChildren();
+  comparison.patterns.forEach((p,i)=>{const b=doc.createElement('button');b.type='button';b.className='action';b.textContent=p.title;b.dataset.patternIndex=i;b.setAttribute('aria-pressed',String(i===comparisonIndex));b.onclick=()=>{comparisonIndex=i;comparisonPhase='after';drawComparison();controls.querySelector('[data-pattern-index="'+i+'"]')?.focus({preventScroll:true})};controls.append(b)});
+  q('academyDiscoveryDescription').textContent=before?'Compare the original position. The selected observation describes the completed move, not a suggested move.':pattern.description;
+  q('academyDiscoveryEdges').textContent=before?'Switch to After the move to see the observed relationships.':pattern.edges.map(([a,b],i)=>a+(pattern.kind==='pin'&&i===1?' constrained to ':' → ')+b).join(' · ');
+  q('academyDiscoveryScope').textContent=comparison.scope+(pattern.kind==='pin'?' Solid line: attack on intervening piece. Dashed line: restriction to king, not a direct attack.':'');
+  if(before)return;
+  for(const [i,[a,b]] of pattern.edges.entries()){
+   const [x,y]=coordinates(a,side),[u,v]=coordinates(b,side),length=Math.hypot(u-x,v-y);
+   if(!length)continue;
+   const dx=(u-x)/length*.22,dy=(v-y)/length*.22;
+   const restriction=pattern.kind==='pin'&&i===1;
+   comparisonLines.append(svg('line',{x1:x+.5+dx,y1:y+.5+dy,x2:u+.5-dx,y2:v+.5-dy,
+      stroke:pattern.kind==='coordination'?'#a5f1cf':'#ffe2a0','stroke-width':.13,'stroke-linecap':'round',
+      'stroke-dasharray':restriction?'.16 .12':'none','data-edge':a+'-'+b,'data-relation':restriction?'restriction':pattern.kind==='coordination'?'protection':'attack'}));
+  }
+ }
+ function admitComparison(data){clearComparison();if(!data||data.version!==1||!data.patterns?.length)return;comparison=data;comparisonPanel.hidden=false}
+ comparisonPanel.addEventListener('toggle',()=>{if(comparisonPanel.open)drawComparison()});
+ q('academyDiscoveryBefore').onclick=()=>{comparisonPhase='before';drawComparison()};
+ q('academyDiscoveryAfter').onclick=()=>{comparisonPhase='after';drawComparison()};
  function render(pieces,arrows=[]){
   const focused=board.contains(doc.activeElement)?doc.activeElement.dataset.square:null;
   displayPieces=pieces;displayArrows=arrows;board.replaceChildren();overlay.replaceChildren();
@@ -203,6 +246,7 @@ function attach({dialog,canOpen}){
  function record(id,first){const p=progress[id]||{completed:0,firstTry:0};if(p.completed<1000000){p.completed++;if(first)p.firstTry++;progress[id]=p}try{root.localStorage.setItem(storageKey,JSON.stringify(progress));q('academyStorage').textContent='Progress saved in this browser.'}catch{q('academyStorage').textContent='Storage unavailable; progress stays in this tab.'}}
  function load(id){
   lesson=lessons.find(x=>x.id===id);if(!lesson)return;
+  clearComparison();
   q('academyStudySource').hidden=true;q('academyStudySource').textContent='';
   token++;promotionMove=null;q('academyPromotion').hidden=true;selected=null;finished=false;pending=false;assisted=false;let mistakes=0;lesson={...lesson,mistakes};step=0;position=lesson.pieces;clue=lesson.hint;trapView=false;branchNext=null;q('academyRetry').hidden=true;q('academyNextDefense').hidden=true;
   q('academyTitle').textContent=mode==='mixed'?'Recognize the pattern':lesson.title;
@@ -270,7 +314,7 @@ function attach({dialog,canOpen}){
    }else if(result.status==='solved'||result.status==='revealed'){
     finished=true;used.add(lesson.id);attempts++;const first=!assisted&&!lesson.mistakes&&result.status==='solved';if(first)solved++;record(lesson.id,first);
     q('academyTitle').textContent=result.title;q('academyFeedback').textContent=result.san+' — '+result.explanation;q('academyStep').textContent='Study complete';
-    selected=null;q('academyHint').disabled=true;render(result.pieces,result.arrows);updateTotals();
+    selected=null;q('academyHint').disabled=true;render(result.pieces,result.arrows);admitComparison(result.relationship_study);updateTotals();
    }else{lesson.mistakes++;selected=null;q('academyFeedback').textContent=result.message}
   }catch(e){if(current===token)q('academyFeedback').textContent=e.message}
   finally{if(current===token){pending=false;if(!finished&&!trapView&&!branchNext){q('academyReveal').disabled=false;render(position,resultArrows)}}}
@@ -311,9 +355,10 @@ function attach({dialog,canOpen}){
  q('academyPath').onchange=()=>{pathId=q('academyPath').value;used.clear();if(pathId)nextPath(null);else drawPathways()};
  q('academyResetProgress').onclick=()=>{if(!root.confirm('Clear all local Academy practice progress?'))return;progress=Object.create(null);rawProgress={};try{root.localStorage.removeItem(storageKey)}catch{};updateTotals()};
  q('academyClose').onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>{token++;pending=false});
+ dialog.addEventListener('close',()=>{token++;pending=false;clearComparison()});
  return {async open({studyId=null,source=''}={}){
   if(!canOpen()||dialog.open)return;
+  clearComparison();
   q('academyStudySource').hidden=true;q('academyStudySource').textContent='';
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson','academyPath'])q(id).disabled=true;
