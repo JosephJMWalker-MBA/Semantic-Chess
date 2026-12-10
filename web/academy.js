@@ -20,6 +20,14 @@ function cleanProgress(raw,ids){
  return out;
 }
 function courseFor(mode){return mode==='opening'?'opening':mode==='structure'?'structure':mode==='calculation'?'calculation':mode==='strategy'?'strategy':mode==='decision'?'decision':mode==='priority'?'priority':mode==='investment'?'investment':mode==='conversion'?'conversion':mode==='endgame'?'endgame':mode==='coordination'?'coordination':'tactics'}
+// Authored conceptual invitations, not a new mastery scale or curriculum gate.
+const WONDER=Object.freeze([
+ Object.freeze({id:'fork-white',title:'Identity in motion',intro:'A knight remains a knight as its location changes. What new relationships can its movement establish?',reflection:'The piece changed location, not capability. Its new position connects it to different targets.'}),
+ Object.freeze({id:'coordination-arabian',title:'Relationship',intro:'Discover how two different capabilities can work together.',reflection:'The rook and knight have different roles. Examine the recorded checking and supporting relationships.'}),
+ Object.freeze({id:'discovery-white',title:'Potential',intro:'What becomes possible when an obstruction moves?',reflection:'The bishop moves; the rook’s existing capability reaches a new target. This is a geometric change, not a guaranteed material gain.'}),
+ Object.freeze({id:'decision-outpost-guard',title:'Consequence',intro:'Can you develop one capability without surrendering an existing supporting relationship?',reflection:'Compare both stated criteria. An improvement on one objective need not satisfy another.'}),
+ Object.freeze({id:'priority-knight-posts',title:'Purpose',intro:'Two destinations can serve different objectives. Choose what matters for this exercise before making a move.',reflection:'The declared priority was met under the stated local criteria; the other objective remains unmet this turn.'})
+]);
 const PATHWAYS=Object.freeze([
  Object.freeze({id:'foundations',title:'Tactical foundations',description:'Recognize recurring motifs and calculate every defense.',courses:Object.freeze(['tactics','calculation'])}),
  Object.freeze({id:'position',title:'Opening to strategy',description:'Connect move orders, pawn structures and positional improvement.',courses:Object.freeze(['opening','structure','strategy'])}),
@@ -85,6 +93,36 @@ function attach({dialog,canOpen}){
  try{rawProgress=JSON.parse(root.localStorage.getItem(storageKey)||'{}')}catch{}
  function svg(tag,attrs){const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node}
  // A separate read-only comparison; never change the interactive study board or progress.
+ let wonder=null;
+ const wonderPanel=q('academyWonder');
+ function drawWonder(){
+  wonderPanel.hidden=!wonder;dialog.classList.toggle('wonder-active',!!wonder);
+  q('academyNext').hidden=!!wonder;
+  if(!wonder){q('academyWonderStatus').textContent='';q('academyWonderReflection').textContent='';return}
+  const item=WONDER[wonder.index];
+  q('academyWonderStatus').textContent='Discovery '+(wonder.index+1)+' / '+WONDER.length+' · '+wonder.completed+' examined · '+wonder.skipped+' skipped';
+  q('academyWonderTitle').textContent=item.title;q('academyWonderIntro').textContent=item.intro;
+  q('academyWonderReflection').textContent=finished?item.reflection:'';
+  q('academyWonderNext').textContent=wonder.index===WONDER.length-1?(finished?'Finish journey':'Skip and finish journey'):(finished?'Continue discovery':'Skip this discovery');
+  q('academyWonderNext').disabled=pending;
+ }
+ function loadWonder(){
+  const item=WONDER[wonder.index],target=lessons.find(x=>x.id===item.id);
+  if(!target)throw Error('Guided discovery unavailable: '+item.title);
+  pathId='';q('academyPath').value='';mode=modeFor(target.course);q('academyMode').value=mode;options();q('academyLesson').value=target.id;load(target.id);drawWonder();
+ }
+ function endWonder(){
+  if(!wonder)return;
+  const previous=wonder.previous;wonder=null;mode=previous.mode;pathId=previous.pathId;used=previous.used;
+  q('academyMode').value=mode;q('academyPath').value=pathId;
+  drawWonder();
+ }
+ q('academyWonderNext').onclick=()=>{
+  if(!wonder||pending)return;
+  if(finished)wonder.completed++;else wonder.skipped++;
+  if(wonder.index===WONDER.length-1){dialog.close();return}
+  wonder.index++;loadWonder();
+ };
  let comparison=null,comparisonPhase='after',comparisonIndex=0;
  const comparisonPanel=q('academyDiscovery'),comparisonBoard=q('academyDiscoveryBoard'),comparisonLines=q('academyDiscoveryLines');
  function clearComparison(){
@@ -272,7 +310,7 @@ function attach({dialog,canOpen}){
   q('academyTransposition').hidden=!(lesson.paths?.length>1);
   q('academyFeedback').textContent='Select a piece, then its destination.';
   q('academyHint').disabled=false;q('academyReveal').disabled=mode==='priority';q('academyNext').disabled=false;
-  q('academyStep').textContent='Decision 1 / '+lesson.step_count;render(position);updateTotals();
+  q('academyStep').textContent='Decision 1 / '+lesson.step_count;render(position);updateTotals();drawWonder();
  }
  function next(){
   if(pathId){nextPath(lesson?.id);return}
@@ -286,7 +324,7 @@ function attach({dialog,canOpen}){
   const priority=mode==='priority'?q('academyPriority').value:null;
   if(mode==='priority'&&!priority)return;
   if(mode==='priority')q('academyPriority').disabled=true;
-  const current=++token;pending=true;render(position);q('academyReveal').disabled=true;let resultArrows=[];
+  const current=++token;pending=true;drawWonder();render(position);q('academyReveal').disabled=true;let resultArrows=[];
   try{
    const response=await fetch('/api/academy/attempt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:lesson.id,move,reveal,step,priority})});
    const result=await response.json();if(current!==token||!dialog.open)return;
@@ -317,7 +355,7 @@ function attach({dialog,canOpen}){
     selected=null;q('academyHint').disabled=true;render(result.pieces,result.arrows);admitComparison(result.relationship_study);updateTotals();
    }else{lesson.mistakes++;selected=null;q('academyFeedback').textContent=result.message}
   }catch(e){if(current===token)q('academyFeedback').textContent=e.message}
-  finally{if(current===token){pending=false;if(!finished&&!trapView&&!branchNext){q('academyReveal').disabled=false;render(position,resultArrows)}}}
+  finally{if(current===token){pending=false;if(!finished&&!trapView&&!branchNext){q('academyReveal').disabled=false;render(position,resultArrows)}drawWonder()}}
  }
  function choose(square){
   if(pending||finished||trapView||branchNext||promotionMove||!lesson||(mode==='priority'&&!q('academyPriority').value))return;
@@ -355,10 +393,10 @@ function attach({dialog,canOpen}){
  q('academyPath').onchange=()=>{pathId=q('academyPath').value;used.clear();if(pathId)nextPath(null);else drawPathways()};
  q('academyResetProgress').onclick=()=>{if(!root.confirm('Clear all local Academy practice progress?'))return;progress=Object.create(null);rawProgress={};try{root.localStorage.removeItem(storageKey)}catch{};updateTotals()};
  q('academyClose').onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>{token++;pending=false;clearComparison()});
- return {async open({studyId=null,source=''}={}){
+ dialog.addEventListener('close',()=>{token++;pending=false;clearComparison();endWonder()});
+ return {async open({studyId=null,source='',guidedWonder=false}={}){
   if(!canOpen()||dialog.open)return;
-  clearComparison();
+  clearComparison();endWonder();
   q('academyStudySource').hidden=true;q('academyStudySource').textContent='';
   lesson=null;position=null;selected=null;board.replaceChildren();overlay.replaceChildren();q('academyTitle').textContent='Pattern practice';q('academyGoal').textContent='';q('academyPrefix').textContent='';q('academyStep').textContent='';
   for(const id of ['academyHint','academyReveal','academyNext','academyMode','academyLesson','academyPath'])q(id).disabled=true;
@@ -368,7 +406,10 @@ function attach({dialog,canOpen}){
   try{
    const response=await fetch('/api/academy');const result=await response.json();if(!response.ok)throw Error(result.error||'Academy unavailable');if(token!==current||!dialog.open)return;
    lessons=result;progress=cleanProgress({...rawProgress,...progress},lessons.map(x=>x.id));rawProgress={};q('academyMode').disabled=false;q('academyPath').disabled=false;q('academyPath').value=pathId;options();
-   if(studyId){
+   if(guidedWonder){
+    if(!WONDER.every(item=>lessons.some(x=>x.id===item.id)))throw Error('Guided discovery is unavailable. Return to the game or choose a practice mode.');
+    wonder={index:0,completed:0,skipped:0,previous:{mode,pathId,used:new Set(used)}};used.clear();loadWonder();
+   }else if(studyId){
     const target=lessons.find(x=>x.id===studyId);
     if(!target)throw Error('Related study unavailable. Choose a practice mode.');
     pathId='';q('academyPath').value='';mode=modeFor(target.course);q('academyMode').value=mode;options();q('academyLesson').value=target.id;load(target.id);

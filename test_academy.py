@@ -84,6 +84,12 @@ class AcademyTests(unittest.TestCase):
         pin=attempt("pin-white",reveal=True)["relationship_study"]["patterns"]
         self.assertTrue(any(p["kind"]=="pin" and p["edges"]==[["b5","c6"],["c6","e8"]] for p in pin))
 
+    def test_guided_wonder_existing_studies(self):
+        for uid in ("fork-white","coordination-arabian","discovery-white","decision-outpost-guard","priority-knight-posts"):
+            x=CATALOG[uid]
+            args={"priority":"center"} if uid=="priority-knight-posts" else {}
+            self.assertEqual(attempt(uid,x["solution"],**args)["status"],"solved")
+
     def test_catalog_and_invalid_attempts(self):
         for row in catalog():
             self.assertNotIn("solution",row);self.assertNotIn("arrows",row)

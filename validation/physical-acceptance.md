@@ -112,3 +112,7 @@ NOT RUN on owner hardware. Use a fresh browser tab and isolated untouched standa
 ## RC58 visual discovery
 
 RC56 and RC57 cumulative workflows 48629391454 and 48630049530 passed. RC58 physical review NOT RUN. Open the first-encounter knight-fork study, solve it or explicitly reveal it, then expand See what changed. Compare before/after on the independent observation board; verify exact positions, active relationship lines, readable textual equivalents and unchanged interactive study board/progress/live state. Try a pin and verify its dashed restriction differs from the direct attack. Try a discovered attack; compare its blocked original line with the established after-state. Switch lesson or close and reopen; old comparison must disappear. Review at narrow and desktop widths and with keyboard. No claim of better learning or physical acceptance from CI alone.
+
+## RC59 guided wonder
+
+NOT RUN. From Learn, begin guided discovery. Verify one clear invitation per study, existing study board and feedback, optional skips and early return, five studies in order (fork, coordinated mate, discovery, preservation, declared priority). Solving/reveal uses existing progress accounting; skipping does not record completion. Confirm no game mutation or new persistent route data; restart begins at the first discovery. Normal Academy remains available after leaving. Review wording and visual comfort with unfamiliar player. RC58 regression passed at RC59 work start; cumulative benchmark/readiness pending at that time.
