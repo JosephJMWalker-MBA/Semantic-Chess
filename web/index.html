@@ -435,7 +435,7 @@ const voiceOffer=window.SemanticInteraction.createOfferSlot(),promotionOffer=win
 function moveContext(){return {snapshot:state,busy,reviewing:!!reviewState,modal:promotionDialog.open||document.querySelector('#journeyDialog').open}}
 const collectionModel=window.SemanticCollections;let collectionPreferences=collectionModel.normalize(null);
 try{collectionPreferences=collectionModel.load(window.localStorage)}catch{}
-const board2d=window.SemanticBoard2D.create({board,projectBoard:window.SemanticProjection.projectBoard,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s;renderDiscovery(s)},canClick:()=>gestures.canClick()});
+const board2d=window.SemanticBoard2D.create({board,projectBoard:window.SemanticProjection.projectBoard,onChoose:s=>{keyboardSquare=s;choose(s)},onFocus:s=>{keyboardSquare=s;hoverSquare=s;renderDiscovery(s)},canClick:()=>gestures.canClick()});
 
 
 const request=window.SemanticTransport.create({
@@ -1261,13 +1261,15 @@ const diagnostics=window.SemanticDiagnostics.create({
  diagnose:window.SemanticProjection.diagnose
 });
 // Read-only, bounded discovery ribbon. Never alters selection, legality or live state.
-let discoverySquare=null,hoverSquare=null;
+let discoverySquare=null,hoverSquare=null,discoveryPosition=null;
 const discoveryGlyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
-function renderDiscovery(square=hoverSquare||selected||inspected||located){
+function renderDiscovery(square=null){
  const host=document.querySelector('#boardDiscovery'),symbol=document.querySelector('#discoverySymbol'),context=document.querySelector('#discoveryContext'),name=document.querySelector('#discoveryName'),detail=document.querySelector('#discoveryDetail'),more=document.querySelector('#discoveryMore');
  const snapshot=reviewState||state;
  host.hidden=!semantic;discoverySquare=null;more.hidden=true;
- if(!snapshot||!semantic)return;
+ if(!snapshot||!semantic){hoverSquare=null;discoveryPosition=null;return}
+ const key=state.revision+':'+(reviewState?reviewState.review_ply:'live');if(key!==discoveryPosition){hoverSquare=null;discoveryPosition=key}
+ square=square||hoverSquare||inspected||selected||located;
  const s=snapshot.squares.find(x=>x.square===square),piece=s?.piece,profile=piece?snapshot.roster.find(x=>x.id===piece.id):null;
  if(!s){symbol.textContent='◇';context.textContent='Explore the world';name.textContent='Meet the pieces';detail.textContent='Hover, focus or select a square to discover its location and character.';return}
  discoverySquare=s.square;symbol.textContent=piece?discoveryGlyph[piece.symbol]:'◇';
@@ -1276,7 +1278,8 @@ function renderDiscovery(square=hoverSquare||selected||inspected||located){
  detail.textContent=profile?profile.side+' · '+profile.moves+' journeys · '+profile.captures+' captures'+(piece.self_actualized?' · promoted':''):'Discover this location in the existing inspector.';
  more.hidden=false;
 }
-function previewSquare(square){hoverSquare=square;renderDiscovery()}
+// Retain the last preview when the pointer leaves so the adjacent action is reachable.
+function previewSquare(square){if(!square||busy||!semantic)return;hoverSquare=square;renderDiscovery(square)}
 board.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const tile=e.target.closest('.tile');if(tile&&board.contains(tile))previewSquare(tile.dataset.square)});
 board.addEventListener('pointerleave',()=>previewSquare(null));
 document.querySelector('#discoveryMore').onclick=()=>{
