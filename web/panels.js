@@ -273,12 +273,15 @@ function renderInspector(card,snapshot,{square,semantic}){
 }
 function renderJourney(card,snapshot,semantic){
  const event=snapshot.history.at(-1);card.replaceChildren();
- if(!event){card.textContent='No moves yet.';return}
+ if(!event){addText(card,'strong',semantic?'A world of thirty-two characters':'A new game');addText(card,'p',semantic?'Choose a piece to begin. Each move changes a character’s location; its identity remains.':'Choose a piece to begin.');return}
  addText(card,'strong',semantic?event.actor.name+' · '+event.san:event.san);
  addText(card,'p',semantic?event.origin+' → '+event.destination:event.uci.slice(0,2)+' → '+event.uci.slice(2,4));
- if(event.captured&&semantic)addText(card,'p','Captured '+event.captured.name);
+ // addText's return value is not part of the presentation contract.
+ card.lastElementChild.classList.add('moment-route');
+ if(semantic){addText(card,'p',event.uci.slice(0,2)+' → '+event.uci.slice(2,4));card.lastElementChild.classList.add('moment-detail');}
+ if(event.captured&&semantic)addText(card,'p',event.captured.name+' was captured and leaves the board.');
  if(event.promotion)addText(card,'p','Promotion: '+event.promotion+(semantic?' · identity retained':''));
- if(event.rook&&semantic)addText(card,'p',event.rook.actor.name+' → '+event.rook.destination);
+ if(event.rook&&semantic)addText(card,'p',event.rook.actor.name+' also travels to '+event.rook.destination+'.');
 }
 
 root.SemanticPanels=Object.freeze({renderArchive,renderReport,renderInspector,renderJourney,renderLedger,renderMemory,focusPattern});

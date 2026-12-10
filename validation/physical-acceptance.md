@@ -92,3 +92,7 @@ RC51 owner playtest screenshot showed ordinary two-player game at 22 plies with 
 ## RC53 board-first experience supplement
 
 RC52 automated validation passed (run 48479487591). Physical owner re-review remains pending. Verify four activity entrances explain their purpose without instructions; selected play-mode cards; Sanctum board and next action precede optional settings; click piece and destination, explore a reply, return to root, wake without a real move. Check desktop and 390px layouts with actual hardware. Learning Center should offer a clear first practice and voluntary return to memories. All RC53 physical subcases NOT RUN. No usability-pass claim until observed.
+
+## RC54 story-led play supplement
+
+RC53 automated validation passed (run 48480224617). RC54 physical review NOT RUN: verify the latest move reads naturally below the board, updates after moves, matches the displayed position in review, and does not interrupt play; Meet this character opens the existing inspector without a move, selection change or server write; classic board hides semantic names. Verify whether this makes character identities understandable without reading a menu. No owner usability approval recorded.
