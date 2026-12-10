@@ -824,6 +824,7 @@ document.querySelector('#vaultPatternRun').onclick=async()=>{
   drawEcology(host,data.ecology,revision,add);
   drawAbsence(host,data.absence,revision,add);
   drawPotential(host,data.potential,revision,add);
+  drawDependency(host,data.dependency,revision,add);
  }catch(e){if(token===vaultSerial&&vaultDialog.open)status.textContent=e.message}finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}
 };
 function drawEcology(host,data,revision,add){
@@ -895,6 +896,28 @@ function drawPotential(host,data,revision,add){
      for(const sample of e.examples)add(detail,'p',[sample.before?condition(sample.before):null,sample.after?condition(sample.after):null,sample.reason||null].filter(Boolean).join(' | '));
      const b=add(detail,'button','Rehearse decision root');b.type='button';b.className='action';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};
     }
+   }
+  }
+ }add(panel,'p',data.scope);
+}
+function drawDependency(host,data,revision,add){
+ if(!data)return;
+ const panel=add(host,'details','');panel.id='vaultDependency';add(panel,'summary','Intelligence of Dependency · support and shared obstructions');
+ const piece=p=>p.piece+' '+p.square;
+ for(const source of ['actual','imagined']){
+  const g=data.groups[source],row=add(panel,'details','');row.dataset.dependencySource=source;add(row,'summary',(source==='actual'?'Actual':'Imagined')+' · '+g.transitions+' transitions');
+  add(row,'p',g.surviving+' surviving identity observations · '+g.captured+' captured · shared blockers '+g.shared_before+' before / '+g.shared_after+' after');
+  add(row,'h4','Support multiplicity: before → after');
+  for(const [before,after] of Object.entries(g.matrix))add(row,'p','From '+before+' supporters: '+Object.entries(after).map(([b,n])=>b+' '+n).join(' · '));
+  for(const [event,n] of Object.entries(g.counts)){
+   const section=add(row,'details','');section.dataset.dependencyEvent=event;add(section,'summary',event.replaceAll('_',' ')+' · '+n+' observations in '+g.events[event].transitions+' transitions');
+   for(const e of g.events[event].examples){
+    const detail=add(section,'details','');add(detail,'summary','Before ply '+(e.root_ply+1)+' · '+e.side+' · '+e.san+' · '+e.count+' observations');add(detail,'p','Root priority: '+e.priority+' · Path: '+e.line.join(' '));
+    for(const sample of e.examples){
+     if(sample.before_supporters)add(detail,'p',piece(sample.before)+' → '+piece(sample.after)+' · supporters '+(sample.before_supporters.map(piece).join(', ')||'none')+' → '+(sample.after_supporters.map(piece).join(', ')||'none'));
+     else{add(detail,'p',(sample.before?piece(sample.before):'not shared')+' → '+(sample.after?piece(sample.after):'not shared')+' · blocked rays '+sample.before_count+' → '+sample.after_count);for(const [phase,rays] of [['Before',sample.before_rays],['After',sample.after_rays]])for(const ray of rays)add(detail,'p',phase+': '+piece(ray.source)+' · blocked by '+piece(ray.blocker)+' → '+piece(ray.target));}
+    }
+    const b=add(detail,'button','Rehearse decision root');b.type='button';b.className='action';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};
    }
   }
  }add(panel,'p',data.scope);
