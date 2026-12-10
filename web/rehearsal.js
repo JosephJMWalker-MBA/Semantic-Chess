@@ -35,6 +35,14 @@ function attach({dialog,getRevision,send,onClose}){
   for(const g of row.potential){add(panel,'h4',g.kind==='attack'?'Opposing attack':'Friendly protection');add(panel,'p',g.before+' before · '+g.after+' after · '+g.activated+' activated · '+g.otherwise_ended+' otherwise ended · '+g.introduced+' introduced · '+g.retained+' retained');
    for(const event of ['activated','otherwise_ended','introduced','retained'])for(const e of g.examples[event])add(panel,'p',event.replaceAll('_',' ')+': '+[e.before?condition(e.before):null,e.after?condition(e.after):null,e.reason||null].filter(Boolean).join(' | '));
   }add(panel,'p',row.potential_scope)}
+ function dependency(host,row){if(!row.dependency)return;const panel=add(host,'details','');panel.dataset.rehearsalDependency='true';add(panel,'summary','Intelligence of Dependency · support and shared obstructions');
+  const d=row.dependency,piece=p=>p.piece+' '+p.square;
+  add(panel,'p',d.surviving+' surviving identities · '+d.captured+' captured · shared blockers '+d.shared_before+' → '+d.shared_after);
+  for(const [before,after] of Object.entries(d.matrix))add(panel,'p','From '+before+' supporters: '+Object.entries(after).map(([b,n])=>b+' '+n).join(' · '));
+  for(const [event,n] of Object.entries(d.counts)){add(panel,'h4',event.replaceAll('_',' ')+' · '+n);
+   for(const e of d.examples[event]){if(e.before_supporters)add(panel,'p',piece(e.before)+' → '+piece(e.after)+' · supporters '+(e.before_supporters.map(piece).join(', ')||'none')+' → '+(e.after_supporters.map(piece).join(', ')||'none'));
+    else{add(panel,'p',(e.before?piece(e.before):'not shared')+' → '+(e.after?piece(e.after):'not shared')+' · blocked rays '+e.before_count+' → '+e.after_count);for(const [phase,rays] of [['Before',e.before_rays],['After',e.after_rays]])for(const ray of rays)add(panel,'p',phase+': '+piece(ray.source)+' · blocked by '+piece(ray.blocker)+' → '+piece(ray.target));}}
+  }add(panel,'p',row.dependency_scope)}
  function outcomeBoard(host,pieces,side){const box=add(host,'div','');box.className='rehearsal-result-board';board(box,pieces,side,false)}
  async function act(action,move){
   if(pending)return;
@@ -63,14 +71,14 @@ function attach({dialog,getRevision,send,onClose}){
     add(host,'h3','Your examined move · '+a.san);outcomeBoard(host,a.pieces,data.side);
     add(host,'p',(a.capture?'Capture · ':'')+(a.checkmate?'Checkmate':a.stalemate?'Stalemate':(a.check?'Check · ':'')+a.legal_replies+' legal replies')+'. These are observed consequences, not a move grade.');
     for(const p of a.patterns||[])add(host,'p','Observed in your attempt: '+p.title+' · '+p.edges.map(e=>e.join(' → ')).join(', '));
-    changes(host,a);potential(host,a);
+    changes(host,a);potential(host,a);dependency(host,a);
     q('Status').textContent='Try another legal move, or explicitly reveal history.';return;
    }
    revealed=true;
    if(!attempted)host.replaceChildren();
    add(host,'h3','Historical decision · '+data.reference.san);outcomeBoard(host,data.reference.pieces,data.side);
    for(const p of data.reference.patterns||[])add(host,'p','Observed in recorded move: '+p.title+' · '+p.edges.map(e=>e.join(' → ')).join(', '));
-   changes(host,data.reference);potential(host,data.reference);
+   changes(host,data.reference);potential(host,data.reference);dependency(host,data.reference);
    if(data.historical.priority)add(host,'p','Final declared priority: '+data.historical.priority.title+(data.historical.priority.reflection?' · prior self-assessment: '+data.historical.priority.reflection:''));
    add(host,'p','Previously explored positions: '+data.historical.explored_count+'. Showing up to 12.');
    for(const l of data.historical.lines)add(host,'p','Imagined: '+(l.san.join(' · ')||'Root'));
