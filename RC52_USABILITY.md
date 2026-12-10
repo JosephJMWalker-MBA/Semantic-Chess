@@ -1,0 +1,7 @@
+# RC52 — Usability correction after RC51 physical feedback
+
+Owner observed Dream disabled and an uninviting, fragmented menu interface in an ordinary two-player 22-ply game. Screenshot supports mode restriction, not an established backend fault. RC51 usability acceptance failed. No release admission. Preserve RC51 and its evidence.
+
+Four primary activities: New game, Dream, Learn and Reflect. Undo, Intelligence and board view/layers are board-context controls. One labeled board-tools selector replaces nine equal-weight sidebar tabs, with explanatory text for each pane. Saved games in History; challenges in setup. Creative, soundtrack, collection, voice, atlas and diagnostics remain available, not primary game actions. No automatic default mode switch or game mutation.
+
+Dream opens explanatory dialog in unsupported mode; an explicit assisted-training setup action fills standard, Stockfish, Casual, White and Training intelligence. Start game remains a separate action using existing archive/confirmation path. Assisted play shows next-action guidance and remaining requests. New game returns to Inspector. Review, busy and terminal guards retained; no broadened server permissions, new persistence or analysis semantics. Existing browser and acceptance tests adapted to navigation; browser tests verify unavailable Dream explanation, setup does not alter game state, real assisted start and Dream entry. Cumulative validation and owner physical re-review pending. No merge. Further visual redesign may be warranted after the owner tries this minimal correction.
