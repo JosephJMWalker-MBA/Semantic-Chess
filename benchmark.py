@@ -22,6 +22,10 @@ from report import build_report
 from pattern_memory import build_memory
 from personal_lab import run as practice
 from judgment_lab import attempt as judge, catalog as judgment_catalog
+from decision_audit import DecisionAudit
+from memory_vault import MemoryVault
+from private_pattern_memory import build as private_memory, MAX_EDGES
+from dream import project
 from validate import ROOT, git, server_gate
 
 def summarize(samples):
@@ -50,7 +54,38 @@ def fixture():
         g.move(rng.choice(sorted(m.uci() for m in g.board.legal_moves)))
     return g.record()
 
-def backend(record):
+def private_fixture():
+    """Deterministic synthetic audited games; no engine or real private data."""
+    games=[]
+    for seed in range(8):
+        game=Game(seed=100+seed,opponent="stockfish")
+        audit=DecisionAudit()
+        rng=random.Random(900+seed)
+        for _ in range(16):
+            board=game.board.copy(stack=True);line=[]
+            for _ in range(24):
+                if board.is_game_over():break
+                uci=rng.choice(sorted(m.uci() for m in board.legal_moves))
+                line.append(uci);board.push_uci(uci)
+            _,data=project(game.board,line)
+            audit.explore("benchmark-root",0,data)
+        audit.declare("benchmark-root",0,dict(line=[],san=[]),"development")
+        for move in "e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7".split():game.move(move)
+        games.append((game,audit))
+    return games
+
+def private_manifest(games):
+    entries=[]
+    for game,audit in games:
+        record=game.record();report=audit.report(game,3)
+        prefixes={tuple(row["line"][:i]) for row in audit.lines.values() for i in range(1,len(row["line"])+1)}
+        entries.append(dict(id=sha256(canonical(dict(version=1,game=record,audit=report))).hexdigest(),
+                            record_sha256=report["record_sha256"],root_ply=0,lines=len(audit.lines),imagined_edges=len(prefixes)))
+    total=sum(e["imagined_edges"] for e in entries)
+    if total<=MAX_EDGES:raise RuntimeError("Private fixture must exceed analysis edge limit")
+    return dict(version=1,entries=entries,actual_edges=len(entries),imagined_edges=min(total,MAX_EDGES),omitted_imagined_edges=total-MAX_EDGES)
+
+def backend(record,private=None):
     results={}
     with tempfile.TemporaryDirectory(prefix="semantic-benchmark-") as directory:
         root=Path(directory)
@@ -95,6 +130,22 @@ def backend(record):
             "personal_open":measure(lambda:practice(finished,ids[0],"open",**fields),count=10),
             "transfer_open":measure(lambda:practice(finished,ids[0],"open",mode="transfer",**fields),count=10),
             "judgment_comparison":measure(lambda:judge("resolution","mate","e1e8",True),count=10)}
+        games=private_fixture() if private is None else private
+        manifest=private_manifest(games)
+        vault=MemoryVault(root/"synthetic-private-vault")
+        private_ids=[vault.save(game,audit,3) for game,audit in games]
+        if private_ids!=[x["id"] for x in manifest["entries"]]:raise RuntimeError("Private fixture digest mismatch")
+        def analyze(selected,expected_actual,expected_imagined,expected_omitted):
+            out=private_memory(vault,selected);c=out["coverage"]
+            if (len(c["included"]),c["actual_edges"],c["imagined_edges"],c["omitted_imagined_edges"])!=(len(selected),expected_actual,expected_imagined,expected_omitted):
+                raise RuntimeError("Private benchmark coverage mismatch")
+            if not all(k in out for k in ("ecology","absence","potential","dependency")):raise RuntimeError("Private analysis missing a lens")
+            return out
+        results["private_learning_8"]={
+            "vault_listing":measure(vault.listing,count=10),
+            "private_pattern_single":measure(lambda:analyze(private_ids[:1],1,manifest["entries"][0]["imagined_edges"],0),count=10,warmup=1),
+            "private_pattern_at_limit":measure(lambda:analyze(private_ids,manifest["actual_edges"],manifest["imagined_edges"],manifest["omitted_imagined_edges"]),count=5,warmup=1),
+            "rehearsal_attempt":measure(lambda:vault.rehearse(private_ids[0],"attempt",ply=0,move="d2d4"),count=10)}
     return results
 
 def apply(game,move):
@@ -112,14 +163,16 @@ def main():
     dirty=bool(git("status","--porcelain"))
     record=fixture()
     (out/"fixture.json").write_text(json.dumps(record,indent=2)+"\n")
-    observations=backend(record)
+    private=private_fixture()
+    (out/"private-fixture.json").write_text(json.dumps(private_manifest(private),indent=2)+"\n")
+    observations=backend(record,private)
     (out/"backend.json").write_text(json.dumps(observations,indent=2)+"\n")
     browser=None
     if not args.backend_only:
         browser=server_gate("B01-browser",["node","browser-tests/benchmark.cjs"],out)
     after=git("rev-parse","HEAD")
     dirty_after=bool(git("status","--porcelain"))
-    result=dict(schema=1,protocol="semantic-chess-benchmark-v2",commit=commit,commit_after=after,
+    result=dict(schema=1,protocol="semantic-chess-benchmark-v3",commit=commit,commit_after=after,
                 dirty=dirty,dirty_after=dirty_after,record_sha256=sha256(canonical(record)).hexdigest(),
                 environment=dict(python=sys.version,platform=platform.platform(),machine=platform.machine(),
                     processor=platform.processor(),logical_cpus=os.cpu_count(),chess=version("chess")),

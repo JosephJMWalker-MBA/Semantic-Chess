@@ -67,3 +67,20 @@ Use the exact reviewed commit and a disposable save and browser profile. Record 
 | L07 Physical interaction latency and accessibility observations (no inferred FPS) | NOT RUN | |
 
 For L01–L05, use a short finished standard game (e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7) and save it. Exercise all learning routes. Verify opening the journal alone does not create an exercise-open event. Confirm live state and save remain unchanged by practice; normal live clock progression is not a practice mutation. Confirm the selected pattern evidence resolves the exact record/ply/index. Use a second completed snapshot to exercise recurrence; distinguish different snapshots from distinct real-world games. For L06, use real hardware, not only simulated viewport. Use keyboard-only navigation with visible focus and Escape; screen reader if available, record unavailable subcases rather than assuming success. For L07 note perceived responsiveness and repeated measured timings if available; no timing threshold is asserted. Preserve artifacts; do not delete actual player history.
+
+## RC51 integrated private learning supplement to M01/M03/M04
+
+Use a separate disposable save and browser profile; all rows start NOT RUN. These supplement, not replace, the five physical gates and L01–L07. No personal private memories required. Use an owner-authorized local recording only; synthetic silent WAVs cannot establish audible quality.
+
+| Subcase | Status | Actual evidence / observations |
+|---|---|---|
+| P01 Assisted training enrollment, three-request budget, cached scan, terminal/undo behavior; ordinary play excludes assistance | NOT RUN | |
+| P02 Sanctum entry/exit, variation tree, Council, reconsidered purpose; unchanged committed board | NOT RUN | |
+| P03 Actual audio ducking, quiet/silence/assigned recording, restore, stopped music never auto-starts, reduced motion | NOT RUN | |
+| P04 Completed private audit, reflection, save confirmation, restart and rehearsal without restoring live board | NOT RUN | |
+| P05 Memory Vault lens selection, exact evidence navigation, actual/imagined separation, omission disclosure, no hidden historical answer before reveal | NOT RUN | |
+| P06 Recognition/application/mixed transfer, voluntary Seasons completion, remove plan and missing source behavior | NOT RUN | |
+| P07 Private snapshot deletion, separate journal/Seasons retention, local storage warning, no unexpected persistence | NOT RUN | |
+| P08 Real keyboard/touch/display legibility, narrow viewport, long evidence, focus, responsive lens switching and measured wait for analysis | NOT RUN | |
+
+Record actual observations, including a screenshot or recording where helpful, hardware/browser/engine/audio settings and exact revision. Preserve raw timing evidence; do not infer physical FPS or accessibility conformance. For P04 use a finished assisted game with at least one deliberation root; save explicitly, then restart the isolated server with the same save and origin if testing browser-local plan persistence. For P07 confirm ordinary game and exported copies are unaffected, not secure erasure. For P08 compare one selected snapshot with several if available; record elapsed time and usability instead of inventing a universal pass threshold. No physical item may be marked passed based only on CI.
