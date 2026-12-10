@@ -771,8 +771,13 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#archiveClose').click();
   assert.deepEqual(await get(),patternsBefore);
   await page.locator('#openLearning').click();
-  assert.match(await page.locator('#learningSummary').textContent(),/2 judgment decisions/);
-  await page.locator('#learningJournal').click();
+  assert.match(await page.locator('#learningSummary').textContent(),/2 judgment decisions/);assert.equal(await page.locator('#learningReturn').isHidden(),true);
+  await page.locator('#learningClose').click();
+  // Age only disposable fixture events, preserving all original local values.
+  const originalReviewEvents=await page.evaluate(()=>{const saved=[];for(const k of Object.keys(localStorage).filter(k=>k.startsWith('semantic-chess.learning-journal.v1.event.'))){const raw=localStorage.getItem(k),e=JSON.parse(raw);if(e.mode==='judgment')continue;saved.push([k,raw]);e.at=Math.max(0,e.at-4*86400000);localStorage.setItem(k,JSON.stringify(e))}return saved});assert(originalReviewEvents.length>0);
+  await page.locator('#openLearning').click();assert.equal(await page.locator('#learningReturn').isVisible(),true);assert.match(await page.locator('#learningReturnText').textContent(),/ready to revisit/);const beforeReturn=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('semantic-chess.learning-journal.v1.event.')).length);
+  await page.locator('#learningReturnReview').click();await page.locator('#personalLabJournalBody').waitFor({state:'visible'});assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('semantic-chess.learning-journal.v1.event.')).length),beforeReturn);assert.deepEqual(await get(),patternsBefore);
+  await page.evaluate(entries=>{for(const [k,v] of entries)localStorage.setItem(k,v)},originalReviewEvents);
   await page.locator('#personalLabJournalBody').waitFor({state:'visible'});
   assert.match(await page.locator('#personalLabJournalBody').textContent(),/2 legal decisions/);
   assert.match(await page.locator('#personalLabJournalBody').textContent(),/1 decisions after a recorded comparison/);

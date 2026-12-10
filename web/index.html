@@ -306,6 +306,9 @@ body{background:radial-gradient(ellipse at 50% -15%,#303b45 0,transparent 48%),#
 /* RC59 — an optional curated route through existing studies. */
 #academyWonder[hidden]{display:none!important}#academyWonder{border:1px solid #728b80;background:linear-gradient(135deg,#33483c,#25313d);border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
 #academyWonder h3{font:400 22px Georgia,serif;color:#f2e4c7;margin:7px 0}#academyWonder p,#academyWonderReflection{font-size:13px;line-height:1.5}#academyWonder small{display:block;color:#d0ddcf;line-height:1.4}#academyWonderStatus{letter-spacing:.04em}#academyWonderActions{display:none}.wonder-active #academyWonderActions{display:block;margin:12px 0;border-top:1px solid #637667;padding-top:10px}.wonder-active #academyWonderNext{min-height:40px;white-space:normal}.wonder-active .academy-free-choice,.wonder-active #academyPathStatus,.wonder-active #academyPathOverview,.wonder-active #academyLessonLabel,.wonder-active #academyRecommendation,.wonder-active #academyNext{display:none!important}
+/* RC60 — one optional return invitation, derived from existing journal only. */
+#learningReturn[hidden]{display:none!important}#learningReturn{border:1px solid #71877c;background:#283b35;border-radius:10px;padding:10px 12px;margin:8px 0 12px;overflow-wrap:anywhere}#learningReturn p{font-size:13px;line-height:1.5;margin:0 0 8px;color:#e0e7db}#learningReturn button{min-height:36px;white-space:normal}
+#academyWonder:not([hidden]){display:block}
 </style><main>
 <header class="app-header"><div class="brand"><h1>Semantic Chess</h1><p>Every move changes a world of relationships.</p></div>
 <nav class="commandbar" aria-label="Main activities">
@@ -391,7 +394,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#303b45 0,transparent 48%),#
 <dialog id="learningDialog" aria-labelledby="learningTitle">
  <div class="quiz-head"><h2 id="learningTitle">Learning Center</h2><button class="action" id="learningClose" type="button">Return to game</button></div>
  <p class="learning-intro">What would you like to understand today? Choose a practice that interests you. Study boards are separate; your live clock continues.</p>
- <p id="learningSummary" role="status"></p>
+ <p id="learningSummary" role="status"></p><div id="learningReturn" hidden><p id="learningReturnText"></p><button class="action" id="learningReturnReview" type="button">Revisit a recorded discovery</button></div>
  <div class="learning-choices">
   <div class="learning-choice learning-feature"><span class="learning-kicker">START HERE</span><h3>See the board differently</h3><p>Discover a pattern, try a move and learn what the pieces can do together.</p><button class="action primary" id="learningWonder" type="button">Begin a guided discovery</button> <button class="action" id="learningAcademy" type="button">Explore Chess Academy</button><small>Five optional discoveries · or choose from 65 authored studies.</small></div>
   <div class="learning-choice"><span class="learning-kicker">YOUR EXPERIENCES</span><h3>Learn from your own games</h3><p>Return to a decision, recognize a pattern or practice it in a different position.</p><button class="action" id="learningLibrary" type="button">Browse games</button> <button class="action" id="learningMemory" type="button">Find recurring patterns</button> <button class="action" id="learningPractice" type="button">Practice from a game</button></div>
@@ -827,8 +830,10 @@ const learningDialog=document.querySelector('#learningDialog'),learningSummary=d
 function canLearn(){return !!state&&!busy&&!reviewState&&!archiveBusy&&!listening&&!promotionDialog.open&&!journeyDialog.open}
 function openLearning(){
  if(!canLearn()||learningDialog.open)return;
+ const invitation=document.querySelector('#learningReturn'),invitationText=document.querySelector('#learningReturnText');invitation.hidden=true;invitationText.textContent='';
  try{const j=window.SemanticLearningJournal.create(localStorage),data=j.read(),s=window.SemanticLearningJournal.summarize(data.events);
   learningSummary.textContent=data.events.length+' recorded observations · '+s.due.length+' pattern reviews due · '+s.judgment.decisions+' judgment decisions · '+(j.enabled()?'recording enabled':'recording paused')+'.';
+  if(s.due.length){invitation.hidden=false;invitationText.textContent='Welcome back. '+s.due.length+' recorded pattern review'+(s.due.length===1?' is':'s are')+' ready to revisit in your local journal. Optional, at your pace.';}
  }catch(e){learningSummary.textContent='Local journal unavailable; other learning routes remain available.'}
  document.querySelector('#learningRehearsal').disabled=!state.intelligence?.enabled||!state.result;
  document.querySelector('#learningVault').disabled=!(state.result||(!state.history.length&&!state.decision_clock?.running_since_ms));
@@ -837,6 +842,7 @@ function openLearning(){
 }
 for(const id of ['openLearning','openLearningSidebar'])document.getElementById(id).onclick=openLearning;
 document.querySelector('#learningClose').onclick=()=>learningDialog.close();
+document.querySelector('#learningReturnReview').onclick=()=>{if(canLearn()&&!document.querySelector('#learningReturn').hidden)document.querySelector('#learningJournal').click()};
 let rehearsalReturn='learning';
 const rehearsalStudio=window.SemanticRehearsal.attach({dialog:document.querySelector('#rehearsalDialog'),getRevision:()=>state?.revision,
  send:async body=>{const res=await fetch(body.id?'/api/vault/rehearsal':'/api/rehearsal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error||'Rehearsal unavailable');return data},

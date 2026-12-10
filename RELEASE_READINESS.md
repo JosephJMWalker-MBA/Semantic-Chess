@@ -1,6 +1,6 @@
-# Release readiness — integrated RC51 candidate
+# Release readiness — integrated RC60 candidate
 
-**Disposition: HOLD.** RC51 is an acceptance checkpoint, not a stable release. See RC51_INTEGRATION.md for the cumulative inventory, privacy review and acceptance plan; INTEGRATED_ACCEPTANCE.md preserves the RC34 checkpoint. Require same-revision full CI, physical review and explicit owner approval. No new chess rules or save format.
+**Disposition: HOLD.** RC60 is a feature-freeze and usability acceptance checkpoint, not a stable release. See RC60_RETURN_AND_ACCEPTANCE.md for the RC52–60 inventory, isolated launch and first-session protocol; RC51_INTEGRATION.md and INTEGRATED_ACCEPTANCE.md preserve prior checkpoints. Require same-revision full CI, physical review and explicit owner approval. No new chess rules or save format.
 
 ## 1. Establish exact revision
 
@@ -40,7 +40,7 @@ printf 'Playtest directory: %s\n' "$PLAYTEST"
 SEMANTIC_SAVE_PATH="$PLAYTEST/session.json" SEMANTIC_PORT=0 python3 -u serve.py
 ```
 
-Open the exact loopback URL printed by the server. Keep the directory for evidence. Do not run a second server against the same save. Complete the detailed [physical acceptance record](validation/physical-acceptance.md), including the RC34 integrated learning and RC51 private learning subcases; use PASS, FAIL or NOT RUN, with actual observations. Document hardware, OS, browser, viewport/input devices, microphone, engine version, revision and local evidence. A software screenshot is not a physical check.
+Open the exact loopback URL printed by the server. Keep the directory for evidence. Do not run a second server against the same save. Complete the detailed [physical acceptance record](validation/physical-acceptance.md), including RC34 integrated learning, RC51 private learning, RC52–59 usability supplements and RC60 return invitation; use PASS, FAIL or NOT RUN, with actual observations. Document hardware, OS, browser, viewport/input devices, microphone, engine version, revision and local evidence. A software screenshot is not a physical check.
 
 ## 4. Admission decision
 
