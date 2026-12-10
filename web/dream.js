@@ -22,6 +22,7 @@ function attach({dialog,send,consult,declare,onBudget,getRevision,onAtmosphere=(
  }
  function board(){
   const host=q('Board');host.replaceChildren();if(!current)return;
+  q('Selection').textContent=current.result?'This imagined line has ended. Step back or return to the root.':chosen?'Choose a highlighted destination for '+chosen+'.':'Choose a '+current.side+' piece, then a highlighted square. No real move will be made.';
   const origin=chosen||current.scan?.best.from_square;
   const markers=new Map();
   for(const m of current.scan?.moves||[])if(m.from_square===origin){const list=markers.get(m.to_square)||[];list.push(m.label);markers.set(m.to_square,list)}
@@ -107,7 +108,7 @@ function attach({dialog,send,consult,declare,onBudget,getRevision,onAtmosphere=(
  q('Back').onclick=()=>void explore(line.slice(0,-1));q('Root').onclick=()=>void explore([]);q('Scan').onclick=()=>void explore(line,true);q('Close').onclick=()=>{if(!pending)dialog.close()};
  dialog.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
  dialog.addEventListener('close',()=>{serial++;pending=false;onAtmosphere('off');onClose()});
- return {open(rev,side){if(dialog.open)return;if(rev!==revision){branches=new Map();line=[];current=null}revision=rev;orientation=side;chosen=null;q('Board').replaceChildren();q('Intel').replaceChildren();q('Line').textContent='';q('Branches').replaceChildren();q('Status').textContent='Entering dream…';q('CouncilResponse').replaceChildren();q('PriorityStatus').textContent='';dialog.showModal();atmosphere();void explore(line)}};
+ return {open(rev,side){if(dialog.open)return;if(rev!==revision){branches=new Map();line=[];current=null}revision=rev;orientation=side;chosen=null;q('Board').replaceChildren();q('Intel').replaceChildren();q('Line').textContent='';q('Branches').replaceChildren();q('Status').textContent='Entering dream…';q('Selection').textContent='Opening your imagined board…';q('CouncilResponse').replaceChildren();q('PriorityStatus').textContent='';dialog.showModal();atmosphere();void explore(line)}};
 }
 root.SemanticDream=Object.freeze({attach});
 })(window);

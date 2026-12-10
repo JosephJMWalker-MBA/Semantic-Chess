@@ -88,3 +88,7 @@ Record actual observations, including a screenshot or recording where helpful, h
 ## RC52 usability re-review (owner feedback)
 
 RC51 owner playtest screenshot showed ordinary two-player game at 22 plies with Dream disabled and fragmented toolbar/sidebar navigation. Dream unavailable by design in that mode; discoverability failure confirmed, not proof of a server malfunction. Record RC51 usability disposition FAIL; do not promote that revision. RC52 proposed correction requires new physical review: Dream explanation and assisted setup without mutation, explicit Start game, four primary actions, single board-tools selector, visible next-action guidance, contextual controls. Check real keyboard and touch, board prominence, new-game confirmation and actual Dream entry. All RC52 subcases NOT RUN. Do not reinterpret automated browser tests as owner acceptance.
+
+## RC53 board-first experience supplement
+
+RC52 automated validation passed (run 48479487591). Physical owner re-review remains pending. Verify four activity entrances explain their purpose without instructions; selected play-mode cards; Sanctum board and next action precede optional settings; click piece and destination, explore a reply, return to root, wake without a real move. Check desktop and 390px layouts with actual hardware. Learning Center should offer a clear first practice and voluntary return to memories. All RC53 physical subcases NOT RUN. No usability-pass claim until observed.
