@@ -100,3 +100,7 @@ RC53 automated validation passed (run 48480224617). RC54 physical review NOT RUN
 ## RC55 contextual board discovery
 
 RC54 run 48481000935 failed G08 at smoke line 135: a newly added classic view test restored Research instead of the prior Play preset, causing three projected elements rather than one. Correct the test to restore Play, preserve the original diagnostic assertion and failed evidence. RC55 physical review NOT RUN. Verify hover/focus/tap character or country discovery, no selection or move on hover, no loss of legal destinations when opening Inspector, clean classic view, 3D hover and drag/zoom behavior, review and reset consistency, responsive slot and actual keyboard/touch comfort. No live strategic advice or new backend calls. Do not claim physical 3D success from automated browser coverage.
+
+## RC56 atmosphere and closure
+
+NOT RUN on owner hardware. Verify warm tabletop lighting/trim in 2D and 3D, legibility of existing markers and artwork, cooler Dream palette, reduced-motion and Still, optional previously authorized soundtrack only, existing Sanctum crossfade and restore, no start on entering Dream or completion. Completed live game offers Reflect directly and softly attenuates an already-started primary soundtrack; history review hides the action, new game restores volume multiplier. Independent community music retains its existing controls and Dream attenuation. Record actual audio/visual comfort, no claim of audible quality from test WAVs. No new settings or media bundled. RC55 validation was in progress when RC56 work began.

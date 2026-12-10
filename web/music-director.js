@@ -13,6 +13,8 @@ function resolve(catalog,slot,mood='any'){
 }
 function assignment(slot,mood){return slot==='sanctum'?'sanctum':moods.includes(mood)?slot+':'+mood:slot}
 function atmosphereGain(mode){return mode==='silent'?0:(mode==='quiet'||mode==='sanctum') ? 0.35 : 1}
+// Attenuation composes with the user's chosen volume and speech ducking.
+function sceneGain(mode,finished=false){return atmosphereGain(mode)*(finished ? 0.65 : 1)}
 function boardMood(snapshot){
  if(snapshot?.result)return 'resolution';
  if(snapshot?.check)return 'tense';
@@ -89,7 +91,7 @@ function attach({slot,moodSlot,mode,moodStatus,file,assign,remove,follow,volume,
  const mixer=create({decks,makeUrl:f=>URL.createObjectURL(f),revokeUrl:u=>URL.revokeObjectURL(u),onChange:draw});
  function draw(view){
   const text=id=>id?(catalog.get(id)?.file.name||id):'Silence';
-  status.textContent=(view.error||(!view.playing?'Stopped — select Start to listen.':view.transitioning?'Crossfading to '+text(view.desired):'Playing: '+text(view.current)))+' · Files are local to this tab.';
+  status.textContent=(view.error||(!view.playing?'Stopped — select Start to listen.':view.transitioning?'Crossfading to '+text(view.desired):'Playing: '+text(view.current)))+(live?.result?' · Concluding atmosphere: music softened.':'')+' · Files are local to this tab.';
   stop.disabled=!view.playing;start.disabled=view.playing&&!view.error; // Start also retries failed media
  }
  function choose(){
@@ -136,6 +138,7 @@ function attach({slot,moodSlot,mode,moodStatus,file,assign,remove,follow,volume,
  }
  function observe(snapshot=getLive()){
   if(!snapshot)return;live=snapshot;
+  const gain=sceneGain(sanctumMode,!!live.result);if(mixer.inspect().atmosphere!==gain)mixer.setAtmosphere(gain);
   const options=[...snapshot.squares].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>[s.code,s.name]),key=JSON.stringify(options);
   if(key!==rosterKey){
    const old=slot.value;slot.replaceChildren(new Option('General fallback','general'),new Option('Sanctum · local recording','sanctum'));
@@ -157,9 +160,9 @@ function attach({slot,moodSlot,mode,moodStatus,file,assign,remove,follow,volume,
  follow.onchange=choose;volume.oninput=()=>mixer.setVolume(Number(volume.value)/100);
  start.onclick=()=>{choose();void mixer.start()};stop.onclick=mixer.stop;
  mixer.setVolume(Number(volume.value)/100);list();
- function setSanctum(value){sanctumMode=['quiet','silent','sanctum'].includes(value)?value:'off';mixer.setAtmosphere(atmosphereGain(sanctumMode));choose()}
+ function setSanctum(value){sanctumMode=['quiet','silent','sanctum'].includes(value)?value:'off';mixer.setAtmosphere(sceneGain(sanctumMode,!!live?.result));choose()}
  return Object.freeze({observe,stop:mixer.stop,duck:mixer.setDuck,setSanctum,inspect:()=>({...mixer.inspect(),mood,mode:mode.value,source,sanctumMode,sanctumAssigned:catalog.has('sanctum')})});
 }
-const api=Object.freeze({destination,resolve,assignment,boardMood,admissible,atmosphereGain,create,attach,FADE_MS});
+const api=Object.freeze({destination,resolve,assignment,boardMood,admissible,atmosphereGain,sceneGain,create,attach,FADE_MS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SemanticMusicDirector=api;
 })(typeof window!=='undefined'?window:globalThis);

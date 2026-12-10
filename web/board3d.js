@@ -55,10 +55,10 @@ export function createBoard3D({stage,canvas,labels,info,choose,fail,onHover=()=>
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(39,1,.1,100);
- scene.add(new THREE.HemisphereLight(0xeaf3ff,0x79706a,2.1));
- const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-4,10,6);key.castShadow=true;
+ scene.add(new THREE.HemisphereLight(0xf3f0e7,0x77716c,2.1));
+ const key=new THREE.DirectionalLight(0xfff1dc,2.5);key.position.set(-4,10,6);key.castShadow=true;
  Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:30});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.02;scene.add(key);
- const rim=new THREE.DirectionalLight(0xabc9ff,1.5);rim.position.set(5,5,-5);scene.add(rim);
+ const rim=new THREE.DirectionalLight(0xc1d5f1,1.5);rim.position.set(5,5,-5);scene.add(rim);
  const base=mesh(new THREE.BoxGeometry(8.48,.34,8.48),new THREE.MeshStandardMaterial({color:0x343b43,roughness:.62,metalness:.12}),0,-.20);scene.add(base);
  const frameMaterial=new THREE.MeshStandardMaterial({color:0x8d7956,metalness:.45,roughness:.48});
  for(const side of [-1,1]){
