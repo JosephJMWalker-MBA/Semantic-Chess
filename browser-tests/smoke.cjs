@@ -797,12 +797,15 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
    if(uci!=='h5f7')assert.equal((await (await page.request.get(base+'/api/challenges')).json()).active.outcome,null);
   }
   await page.reload();await page.locator('#board .tile').first().waitFor();const challengeFinished=await get();
+  assert.equal(await page.locator('.board-column').getAttribute('data-phase'),'resolution');assert.equal(await page.locator('#endingReflect').isVisible(),true);assert.match(await page.locator('#playGuideTitle').textContent(),/The journey concludes/);assert.equal(await page.evaluate(()=>musicDirector.inspect().atmosphere),.65);assert.equal(await page.evaluate(()=>musicDirector.inspect().playing),false);
+  await page.locator('#endingReflect').click();await page.locator('#reportBody').waitFor({state:'visible'});await page.locator('#reportClose').click();assert.deepEqual(await get(),challengeFinished);
+  await page.locator('#firstPly').click();await page.locator('#reviewNote').waitFor({state:'visible'});assert.equal(await page.locator('.board-column').getAttribute('data-phase'),'review');assert.equal(await page.locator('#endingReflect').isHidden(),true);await page.locator('#livePly').click();await page.locator('#reviewNote').waitFor({state:'hidden'});assert.equal(await page.locator('#endingReflect').isVisible(),true);
   await page.locator('#boardTool').selectOption('settings');await page.locator('#openChallenges').click();await page.waitForFunction(()=>document.querySelector('#challengeStatus').textContent.includes('Challenge achieved'));
   assert.match(await page.locator('#challengeStatus').textContent(),/31 \/ 24/);
   await page.locator('#challengeClose').click();assert.deepEqual(await get(),challengeFinished);
   // Real Stockfish scan and revision-bound overlay in disposable standard training.
   await page.locator('#newSetup').click();await page.locator('#setupTraining').click();await page.locator('#reset').click();await page.waitForFunction(()=>document.querySelector('#playGuideTitle').textContent.includes('Your turn')&&!document.querySelector('#openDream').disabled);
-  assert.equal((await get()).intelligence.enabled,true);assert.equal(await page.locator('#boardTool').inputValue(),'inspect');
+  assert.equal((await get()).intelligence.enabled,true);assert.equal(await page.locator('#boardTool').inputValue(),'inspect');assert.equal(await page.locator('.board-column').getAttribute('data-phase'),'play');assert.equal(await page.locator('#endingReflect').isHidden(),true);assert.equal(await page.evaluate(()=>musicDirector.inspect().atmosphere),1);
   await page.locator('#openIntelligence').click();
   assert.match(await page.locator('#intelligenceStatus').textContent(),/3 \/ 3/);
   await page.locator('#intelligenceScan').click();
@@ -834,7 +837,8 @@ const base=process.env.SEMANTIC_TEST_URL||'http://127.0.0.1:8766';
   await page.locator('#dreamAtmosphere > summary').click();await page.locator('#dreamAudio').selectOption('sanctum');
   await page.waitForFunction(()=>musicDirector.inspect().current==='sanctum',null,{timeout:10000});
   await page.locator('#dreamAudio').selectOption('silent');assert.equal(await page.evaluate(()=>musicDirector.inspect().atmosphere),0);
-  await page.locator('#dreamStill').check();assert.equal(await page.locator('#dreamDialog').evaluate(el=>el.classList.contains('still')),true);
+  await page.locator('#dreamStill').check();assert.equal(await page.locator('#dreamDialog').evaluate(el=>el.classList.contains('still')),true);assert.equal(await page.locator('#dreamDialog').evaluate(el=>getComputedStyle(el).animationName),'none');
+  await page.locator('#dreamStill').uncheck();await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#dreamDialog').evaluate(el=>getComputedStyle(el).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('#dreamStill').check();
   await page.locator('#dreamAudio').selectOption('quiet');
   await page.locator('#dreamDiscernment > summary').click();await page.locator('#dreamPriority').selectOption('preservation');await page.locator('#dreamDeclare').click();await page.waitForFunction(()=>document.querySelector('#dreamPriorityStatus').textContent.includes('What am I trying to retain'));
   assert.deepEqual(await get(),liveDream);

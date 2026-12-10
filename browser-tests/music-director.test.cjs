@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {destination,resolve,assignment,boardMood,admissible,atmosphereGain,create,FADE_MS}=require('../web/music-director.js');
+const {destination,resolve,assignment,boardMood,admissible,atmosphereGain,sceneGain,create,FADE_MS}=require('../web/music-director.js');
 const track=(slot)=>({slot,file:{name:slot+'.wav',size:100,type:'audio/wav'}});
 test('arrival routing, fallback and catalog bounds',()=>{
  const a=track('general'),b=track('ua'),c=new Map([['general',a],['ua',b]]);
@@ -59,4 +59,12 @@ test('Sanctum attenuation composes with speech duck and restores user volume',as
  mixer.setAtmosphere(1);assert.equal(mixer.inspect().level,.6);
  mixer.stop();mixer.setAtmosphere(.35);assert(decks.every(d=>d.paused));
  assert(admissible(new Map(),'sanctum',track('sanctum').file));assert(!admissible(new Map(),'sanctum:tense',track('sanctum').file));assert.equal(assignment('sanctum','tense'),'sanctum');
+});
+
+test('concluding atmosphere respects existing audio and does not start stopped tracks',async()=>{
+ const {mixer,decks,step}=harness();mixer.target(track('general'));mixer.setVolume(.6);
+ assert.equal(sceneGain('off',false),1);assert.equal(sceneGain('off',true),.65);assert.equal(sceneGain('silent',true),0);assert(Math.abs(sceneGain('quiet',true)-.2275)<1e-9);
+ mixer.setAtmosphere(sceneGain('off',true));assert(decks.every(d=>d.paused));await mixer.start();step(FADE_MS);assert(Math.abs(decks[0].volume-.39)<1e-9);
+ mixer.setDuck(true);mixer.setAtmosphere(sceneGain('off',false));assert(decks.every(d=>d.volume===0));mixer.setDuck(false);assert(Math.abs(decks[0].volume-.6)<1e-9);assert.equal(mixer.inspect().level,.6);
+ mixer.stop();mixer.setAtmosphere(sceneGain('off',true));assert(decks.every(d=>d.paused));
 });
