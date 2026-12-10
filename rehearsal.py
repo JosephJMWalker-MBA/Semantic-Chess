@@ -4,6 +4,7 @@ No live assistance, engine calls, new move ranking, or durable private storage.
 import chess
 from pattern_observatory import piece_map,observations
 from practice_identity import position_id
+from relationship_delta import delta,SCOPE
 
 MAX_PLIES=400
 LEVELS=("independent","purpose","guided")
@@ -51,12 +52,12 @@ def run(game,audit,action,ply=None,level="independent",move=None):
         san=b.san(m);capture=b.is_capture(m);after=b.copy(stack=True);after.push(m)
         return dict(response,status="examined",attempt=dict(uci=m.uci(),san=san,pieces=piece_map(after),
                     capture=capture,check=after.is_check(),checkmate=after.is_checkmate(),stalemate=after.is_stalemate(),
-                    legal_replies=after.legal_moves.count(),patterns=observations(b,after,m)))
+                    legal_replies=after.legal_moves.count(),patterns=observations(b,after,m),relationship_changes=delta(b,after,m),relationship_scope=SCOPE))
     # Explicit historical disclosure; no fresh analysis or conclusion of equivalence.
     event=game.history[ply];after=b.copy(stack=True);after.push_uci(event["uci"])
     lines=[x for x in audit.lines.values() if x["ply"]==ply and not x["superseded"]]
     scans=[x for x in audit.scans if x["ply"]==ply and not x["superseded"]]
-    return dict(response,status="revealed",reference=dict(uci=event["uci"],san=event["san"],pieces=piece_map(after),patterns=observations(b,after,chess.Move.from_uci(event["uci"]))),
+    return dict(response,status="revealed",reference=dict(uci=event["uci"],san=event["san"],pieces=piece_map(after),patterns=observations(b,after,chess.Move.from_uci(event["uci"])),relationship_changes=delta(b,after,chess.Move.from_uci(event["uci"])),relationship_scope=SCOPE),
                 historical=dict(priority=dict(title=priority["title"],reflection=audit.reflections.get(priority["id"])) if priority else None,
                     explored_count=len(lines),lines=[dict(san=x["san"],line=x["line"]) for x in lines[:12]],
                     scans=[dict(line=x["line"],san=x["san"],side=x["side"],best=x["best"],depth=x["depth"]) for x in scans]))

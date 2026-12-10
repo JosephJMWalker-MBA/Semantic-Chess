@@ -822,6 +822,7 @@ document.querySelector('#vaultPatternRun').onclick=async()=>{
    for(const e of g.examples){const item=add(section,'details','');add(item,'summary',(e.source==='actual'?'Actual':'Imagined')+' · before ply '+(e.root_ply+1)+' · '+e.side+' · '+e.san);add(item,'p',e.title+' · '+e.edges.map(pair=>pair.join(' → ')).join(', '));add(item,'p','Evidence path: '+e.line.join(' '));const b=add(item,'button','Rehearse decision root');b.type='button';b.className='action';b.dataset.patternRehearse='true';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};const transfer=add(item,'button','Practice this pattern elsewhere');transfer.type='button';transfer.className='action';transfer.dataset.patternTransfer='true';transfer.onclick=()=>{if(vaultBusy||state.revision!==revision)return;vaultDialog.close();void privateTransferStudio.open(revision,{id:e.id,root:e.root_ply,line:e.line,origin:e.source,kind:g.kind})};const enroll=add(item,'button','Enroll in Seasons');enroll.type='button';enroll.className='action';enroll.dataset.seasonEnroll='true';enroll.onclick=()=>{if(vaultBusy||state.revision!==revision)return;if(!window.confirm('Save a browser-local review plan linked to this private pattern evidence? Includes the source locator and explicitly recorded practice observations. Not encrypted.'))return;try{if(!seasons)throw Error('Local review storage unavailable.');seasons.enroll({id:e.id,root:e.root_ply,line:e.line,origin:e.source,kind:g.kind});drawSeasons();document.querySelector('#seasonsPanel').open=true;status.textContent='Review plan enrolled. First suggested review in one day.'}catch(err){status.textContent=err.message}}}
   }add(host,'p',data.scope);
   drawEcology(host,data.ecology,revision,add);
+  drawAbsence(host,data.absence,revision,add);
  }catch(e){if(token===vaultSerial&&vaultDialog.open)status.textContent=e.message}finally{if(token===vaultSerial&&vaultDialog.open)vaultLock(false)}
 };
 function drawEcology(host,data,revision,add){
@@ -855,6 +856,25 @@ function drawEcology(host,data,revision,add){
  add(panel,'p',data.scope);
  const reflection=add(panel,'details','');add(reflection,'summary','Conceptual reflection · not measured evidence');
  for(const [name,question] of [['Fork','What possibilities arise when one action affects several targets?'],['Pin','How does one relationship restrict the freedom of another?'],['Discovery','What becomes possible when an obstruction is removed?'],['Protection','Which capabilities become more resilient through relationships?']]){add(reflection,'h4',name);add(reflection,'p',question)}
+}
+function drawAbsence(host,data,revision,add){
+ if(!data)return;
+ const panel=add(host,'details','');panel.id='vaultAbsence';add(panel,'summary','Intelligence of Absence · gained, retained and lost relationships');
+ add(panel,'p',data.coverage.actual+' actual moves and '+data.coverage.imagined+' imagined transitions examined · both sides' );
+ for(const g of data.groups){
+  const row=add(panel,'details','');row.dataset.absenceKind=g.kind;add(row,'summary',g.label);
+  for(const source of ['actual','imagined']){
+   const s=g[source];add(row,'h4',source==='actual'?'Actual':'Imagined');
+   add(row,'p','Gained '+s.gained+' · retained '+s.retained+' · lost '+s.lost+' (loss on '+s.loss.transitions+' transitions in '+s.loss.roots+' roots)');
+   for(const direction of ['loss','gain'])for(const e of s[direction].examples){
+    const item=add(row,'details','');add(item,'summary',(direction==='loss'?'Loss':'Gain')+' evidence · before ply '+(e.root_ply+1)+' · '+e.side+' · '+e.san);
+    add(item,'p','Root priority: '+e.priority+' · Path: '+e.line.join(' '));
+    const samples=direction==='loss'?e.change.lost_examples:e.change.gained_examples;
+    for(const sample of samples){const points=direction==='loss'?sample.before:sample.after;add(item,'p',points.map(p=>p.piece+' '+p.square).join(' → ')+(sample.reason?' · '+sample.reason:''))}
+    const b=add(item,'button','Rehearse decision root');b.type='button';b.className='action';b.onclick=()=>{if(vaultBusy||state.revision!==revision)return;rehearsalReturn='vault';vaultDialog.close();void rehearsalStudio.open(revision,e.id,e.root_ply)};
+   }
+  }
+ }add(panel,'p',data.scope);
 }
 function openVault(){if(!canLearn()||vaultDialog.open)return;vaultDialog.showModal();void drawVault()}
 document.querySelector('#learningVault').onclick=()=>{if(!canLearn()||document.querySelector('#learningVault').disabled)return;learningDialog.close();openVault()};
