@@ -86,7 +86,7 @@ def main():
     board=out/"board3d.mjs";board.write_bytes((ROOT/"web/board3d.js").read_bytes())
     entries.append(run_gate("G03-client-syntax",["node","browser-tests/check-syntax.cjs",str(client)],out))
     entries.append(run_gate("G04-webgl-syntax",["node","--check",str(board)],out))
-    entries.append(run_gate("G05-js-tests",["node","--test","browser-tests/geography.test.cjs","browser-tests/journey.test.mjs","browser-tests/layers.test.cjs","browser-tests/presentation.test.cjs","browser-tests/transport.test.cjs","browser-tests/interaction.test.cjs","browser-tests/projection.test.cjs","browser-tests/collections.test.cjs","browser-tests/soundtrack.test.cjs","browser-tests/soundscape.test.cjs","browser-tests/music-director.test.cjs","browser-tests/community.test.cjs","browser-tests/academy.test.cjs","browser-tests/learning-journal.test.cjs"],out))
+    entries.append(run_gate("G05-js-tests",["node","--test","browser-tests/geography.test.cjs","browser-tests/journey.test.mjs","browser-tests/layers.test.cjs","browser-tests/presentation.test.cjs","browser-tests/transport.test.cjs","browser-tests/interaction.test.cjs","browser-tests/projection.test.cjs","browser-tests/collections.test.cjs","browser-tests/soundtrack.test.cjs","browser-tests/soundscape.test.cjs","browser-tests/music-director.test.cjs","browser-tests/community.test.cjs","browser-tests/academy.test.cjs","browser-tests/learning-journal.test.cjs","browser-tests/seasons.test.cjs"],out))
     entries.append(server_gate("G06-http",[PY,"-m","validation.http_checks","protocol"],out))
     extended=[
       ("G07-stockfish",[PY,"-m","validation.http_checks","stockfish"]),
