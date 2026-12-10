@@ -1,6 +1,6 @@
-# Release readiness — integrated RC34 candidate
+# Release readiness — integrated RC51 candidate
 
-**Disposition: HOLD.** RC34 is an acceptance checkpoint, not a stable release. See INTEGRATED_ACCEPTANCE.md for the stack inventory, original RC33 failure, and acceptance plan. Require same-revision full CI, physical review and explicit owner approval. No new chess rules or save format.
+**Disposition: HOLD.** RC51 is an acceptance checkpoint, not a stable release. See RC51_INTEGRATION.md for the cumulative inventory, privacy review and acceptance plan; INTEGRATED_ACCEPTANCE.md preserves the RC34 checkpoint. Require same-revision full CI, physical review and explicit owner approval. No new chess rules or save format.
 
 ## 1. Establish exact revision
 
@@ -28,7 +28,7 @@ python3 benchmark.py --out "$EVIDENCE/benchmark" &&
 python3 -m validation.readiness "$EVIDENCE/functional" "$EVIDENCE/benchmark" --commit "$COMMIT" --out "$EVIDENCE/release-readiness.json"
 ```
 
-The harness uses disposable servers and never opens the player's save. CI produces the same three artifact types. The readiness record binds both summaries to the same revision, requires all ten functional gates and both conformance artifacts, verifies the fixed benchmark fixture and its 450 individual observations across 26 distributions (benchmark protocol v2), recomputes statistics, and marks all physical gates NOT_REVIEWED. Timing values are observations, not universal release budgets. Neither verifier authenticates a dishonest producer; retain original CI artifacts.
+The harness uses disposable servers and never opens the player's save. CI produces the same three artifact types. The readiness record binds both summaries to the same revision, requires all ten functional gates and both conformance artifacts, verifies the fixed benchmark fixture and its 485 individual observations across 30 distributions (benchmark protocol v3, including the private fixture manifest and bounded analysis), recomputes statistics, and marks all physical gates NOT_REVIEWED. Timing values are observations, not universal release budgets. Neither verifier authenticates a dishonest producer; retain original CI artifacts.
 
 ## 3. Physical acceptance on an isolated local game
 
@@ -40,7 +40,7 @@ printf 'Playtest directory: %s\n' "$PLAYTEST"
 SEMANTIC_SAVE_PATH="$PLAYTEST/session.json" SEMANTIC_PORT=0 python3 -u serve.py
 ```
 
-Open the exact loopback URL printed by the server. Keep the directory for evidence. Do not run a second server against the same save. Complete the detailed [physical acceptance record](validation/physical-acceptance.md), including the integrated learning subcases; use PASS, FAIL or NOT RUN, with actual observations. Document hardware, OS, browser, viewport/input devices, microphone, engine version, revision and local evidence. A software screenshot is not a physical check.
+Open the exact loopback URL printed by the server. Keep the directory for evidence. Do not run a second server against the same save. Complete the detailed [physical acceptance record](validation/physical-acceptance.md), including the RC34 integrated learning and RC51 private learning subcases; use PASS, FAIL or NOT RUN, with actual observations. Document hardware, OS, browser, viewport/input devices, microphone, engine version, revision and local evidence. A software screenshot is not a physical check.
 
 ## 4. Admission decision
 
